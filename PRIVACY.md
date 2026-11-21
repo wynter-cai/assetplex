@@ -78,9 +78,10 @@ MCP server configurations can contain API keys or tokens. AssetPlex processes th
 
 ## 6. AI-assisted features are opt-in / AI 辅助功能需你主动启用
 
-Three features make network requests, and only after you explicitly configure an endpoint in the app: **AI skill classification**, **conflict arbitration** (LLM suggests how to resolve a differs conflict in the import wizard), and the **Asset Doctor** (AI diagnosis of one asset plus, on request, a fix draft). The Doctor's mechanical checks run fully offline; only the AI pass sends anything.
+Four features make network requests, and only after you explicitly configure an endpoint in the app: **AI skill classification**, **conflict arbitration** (LLM suggests how to resolve a differs conflict in the import wizard), the **Asset Doctor** (AI diagnosis of one asset plus, on request, a fix draft), and the **identity workbench diagnosis**. The Doctor's and the identity workbench's mechanical checks run fully offline; only the AI pass sends anything.
 
-- Content sent: only the text AssetPlex is asked about — the skill body being classified, the two sides of that one conflicting file, or the single asset being diagnosed, each plus your enabled adjudication criteria. Never unrelated assets, never paths, never your hub as a whole.
+- Content sent: only the text AssetPlex is asked about — the skill body being classified, the two sides of that one conflicting file, the single asset being diagnosed, or your `identity/profile.md` body together with the enabled rule list and your diagnosis preference. Never unrelated assets, never paths, never your hub as a whole.
+- Identity workbench: the diagnosis screen shows the exact `sentChars` and whether the full document is sent (documents over 6,000 characters are truncated by section, and the truncation is disclosed in the report) before you click run. The endpoint is the one you configured; the model name and character count are recorded in every report. Versions (`~/.assetplex/.identity-versions/`), diagnosis reports and the local cache stay on your machine.
 - Destination: **only** the OpenAI-compatible endpoint you configured yourself (base URL / API key / model). AssetPlex has no backend of its own and acts as no relay — there is no third party in between.
 - Results (including arbitration suggestions, diagnosis reports and fix drafts, and their local cache files `skill-ai-classifications.json` / `arbitrations.json` / `doctor-reports.json` / `doctor-drafts.json`) stay in `~/.assetplex/`. Both arbitration and the Asset Doctor are **advisory only**: nothing is ever written by the model itself — applying a fix (and any distribution to your tools) happens only when you explicitly confirm it, and that write/distribute step is entirely local, over no network endpoint.
 - No endpoint configured, or feature not triggered = zero network requests. Everything else remains 100% local.
@@ -99,8 +100,9 @@ Three features make network requests, and only after you explicitly configure an
 > - 只有当你**显式确认收藏**时，AssetPlex 才把所选技能写入你的 Hub（`~/.assetplex/`），并打上出处标记 `github`；覆盖同名已有技能会先备份旧版。
 > - 可选的**智能打标**会把每个候选技能的 `SKILL.md` 正文发往**你上面配置的那一个 OpenAI 兼容端点**——与技能分类同一条红线（只发技能正文，绝不发整个 Hub、不做中转）；未配置则按钮置灰、零请求。
 > - AssetPlex **不内置任何仓库的镜像清单**、不承担内容审查：外部技能完全由你自行添加。请像对待任何不受信任输入一样对待第三方 `SKILL.md` 内容。
-> 有三个功能会发起网络请求，且都必须你先在应用内显式配置端点才可用：**技能智能分类**、**冲突仲裁**（导入向导中由大模型对 differs 冲突给出建议）、以及**资产医生**（对单个资产做 AI 诊断，并在你请求时生成修复草案）。医生的机械检查完全离线，只有 AI 那一趟会发请求。
-> - 发送内容：仅限被询问的文本——待分类的技能正文、该单个冲突文件的两侧内容、或被诊断的那一个资产本体，各自再加上你启用的裁决准则。绝不包含无关资产、路径或整个 Hub。
+> 有四个功能会发起网络请求，且都必须你先在应用内显式配置端点才可用：**技能智能分类**、**冲突仲裁**（导入向导中由大模型对 differs 冲突给出建议）、**资产医生**（对单个资产做 AI 诊断，并在你请求时生成修复草案）、以及**身份工作台诊断**。医生与身份工作台的机械检查完全离线，只有 AI 那一趟会发请求。
+> - 发送内容：仅限被询问的文本——待分类的技能正文、该单个冲突文件的两侧内容、被诊断的那一个资产本体，或你的 `identity/profile.md` 正文加上本次启用的规则清单与诊断偏好。绝不包含无关资产、路径或整个 Hub。
+> - 身份工作台：发起前界面会显示本次实际发送的 `sentChars` 以及是否发送全文（超过 6,000 字按节截断，并在报告中标注「本次只发送了前 N 节」）；模型名与字符数写入每份报告。版本（`~/.assetplex/.identity-versions/`）、诊断报告与本地缓存都只留在你的机器上。
 > - 去向：**只发往你自己配置的** OpenAI 兼容端点。AssetPlex 自身没有任何后端、不做任何中转——中间不存在第三方。
 > - 结果（含仲裁建议、诊断报告与修复草案及其本地缓存文件）保存在 `~/.assetplex/`。仲裁与资产医生均仅为建议（advisory-only）：模型本身永不写盘，应用修复（以及向工具的任何分发）只在你显式确认时才发生，且这一步落盘/分发完全在本地进行、不经任何网络端点。
 > - 未配置端点或未触发功能 = 零网络请求，其余一切依旧 100% 本地。
