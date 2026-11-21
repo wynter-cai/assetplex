@@ -52,7 +52,7 @@ export interface IncrementalPrompt {
   candidateCount: number;
 }
 
-function collectSnippets(findings: RuleFinding[]): string[] {
+export function collectSnippets(findings: RuleFinding[]): string[] {
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const finding of findings) {
@@ -245,6 +245,8 @@ export interface IncrementalDeps {
   llm: LlmClient;
   /** 单次请求字符预算；缺省 INCREMENTAL_CHAR_BUDGET */
   charBudget?: number;
+  /** 自定义拼装（身份工作台用）：预览与实跑必须共用同一个函数 */
+  buildPrompt?: (input: IncrementalInput) => IncrementalPrompt;
 }
 
 export interface IncrementalRunResult {
@@ -265,7 +267,7 @@ export async function runIncrementalChecks(
   const base = { findings: [...input.staticFindings], rejected: 0, candidateCount: candidates.length };
   if (candidates.length === 0) return { ...base, skippedReason: null };
 
-  const prompt = buildIncrementalPrompt(input);
+  const prompt = (deps.buildPrompt ?? buildIncrementalPrompt)(input);
   if (prompt.sentChars > (deps.charBudget ?? INCREMENTAL_CHAR_BUDGET)) {
     return { ...base, skippedReason: 'budget' };
   }
