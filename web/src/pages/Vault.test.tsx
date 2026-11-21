@@ -38,7 +38,7 @@ function renderVault(path: string, options: RenderOptions = {}): ReturnType<type
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        {options.nav === true && <Link to="/vault/identity">切换到身份</Link>}
+        {options.nav === true && <Link to="/vault/mcp">切换到 MCP</Link>}
         <Routes>
           <Route path="/vault" element={<Vault />} />
           <Route path="/vault/:category" element={<Vault />} />
@@ -70,9 +70,10 @@ describe('Vault 类别页标准页头', () => {
     expect(screen.getByRole('heading', { level: 1, name: '规则' })).toBeInTheDocument();
   });
 
-  it('身份类别页呈现 H1「身份」', () => {
+  it('身份旧地址重定向到单例工作台（redesign-identity-workbench T9）', async () => {
     renderVault('/vault/identity');
-    expect(screen.getByRole('heading', { level: 1, name: '身份' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/identity'));
+    expect(screen.queryByRole('heading', { level: 1, name: '身份' })).not.toBeInTheDocument();
   });
 
   it('MCP 类别页呈现 H1「MCP」', () => {
@@ -454,10 +455,10 @@ describe('Vault 三套布局（T4）', () => {
   it('切换类别时重置详情、搜索与筛选', async () => {
     vi.spyOn(api, 'listAssets').mockImplementation(async (params) => {
       const items =
-        params?.category === 'identity'
+        params?.category === 'mcp'
           ? [
-              makeAsset({ id: 'identity/a.md', name: '人设A', category: 'identity' }),
-              makeAsset({ id: 'identity/b.md', name: '人设B', category: 'identity' }),
+              makeAsset({ id: 'mcp/a.json', name: 'MCP A', category: 'mcp' }),
+              makeAsset({ id: 'mcp/b.json', name: 'MCP B', category: 'mcp' }),
             ]
           : [safety, style];
       return { items, total: items.length };
@@ -473,14 +474,14 @@ describe('Vault 三套布局（T4）', () => {
     await screen.findByTestId('detail-overlay');
     fireEvent.change(screen.getByLabelText('按同步状态筛选'), { target: { value: 'synced' } });
 
-    fireEvent.click(screen.getByRole('link', { name: '切换到身份' }));
+    fireEvent.click(screen.getByRole('link', { name: '切换到 MCP' }));
 
-    await screen.findByText('人设A');
+    await screen.findByText('MCP A');
     expect(screen.queryByTestId('detail-overlay')).not.toBeInTheDocument();
     // 搜索词与筛选随类别归零（新类别 URL 无 q，筛选面板随之重挂）
     expect(screen.getByPlaceholderText('搜索资产...')).toHaveValue('');
     expect(screen.getByLabelText('按同步状态筛选')).toHaveValue('all');
-    expect(screen.getByTestId('location').textContent).toBe('/vault/identity');
+    expect(screen.getByTestId('location').textContent).toBe('/vault/mcp');
   });
 });
 

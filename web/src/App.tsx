@@ -14,6 +14,7 @@ import QualityRules from './pages/QualityRules';
 import QualityBatch from './pages/QualityBatch';
 import Activities from './pages/Activities';
 import Onboarding from './pages/Onboarding';
+import IdentityWorkbench from './pages/IdentityWorkbench';
 import { CriteriaView } from './components/criteria/CriteriaView';
 import { FirstRunGate } from './components/onboarding/FirstRunGate';
 import { Toaster } from './components/ui/toast';
@@ -47,6 +48,8 @@ export default function App(): JSX.Element {
         />
         <Route path="/vault" element={<Vault />} />
         <Route path="/vault/:category" element={<Vault />} />
+        {/* 身份工作台（redesign-identity-workbench T9）：单例入口，不再走资产列表 */}
+        <Route path="/identity" element={<IdentityWorkbench />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/duplicates" element={<Duplicates />} />
         {/* 质量中心（refactor-governance-center T1）：体检报告 / 跨类别批量 / 规则与忽略 / 裁决准则 */}
@@ -59,7 +62,7 @@ export default function App(): JSX.Element {
         <Route path="/activities" element={<Activities />} />
 
         {/* 旧 URL 重定向（refactor-home-action-panel T13 / refactor-governance-center T1）：替换式跳转，不新增历史记录 */}
-        <Route path="/identity" element={<Navigate to="/vault/identity" replace />} />
+        <Route path="/vault/identity" element={<Navigate to="/identity" replace />} />
         <Route path="/rules" element={<Navigate to="/vault/rule" replace />} />
         <Route path="/skills" element={<Navigate to="/vault/skill" replace />} />
         <Route path="/mcp" element={<Navigate to="/vault/mcp" replace />} />

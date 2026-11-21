@@ -127,6 +127,25 @@ describe('GET /versions/:version', () => {
   });
 });
 
+describe('POST /save（Scenario 2.3 手动保存）', () => {
+  it('写入正文并生成 manual 版本，返回待分发数', async () => {
+    const h = harness({ versions: ['v1', 'v2'] });
+    const res = await h.post('/save', { hubPath: 'identity/profile.md', content: 'v3 正文' });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ pendingDistribution: 2 });
+    expect(body.version).toMatchObject({ version: 3, origin: 'manual', summary: '手动编辑' });
+    expect(body.content).toBe('v3 正文');
+    expect(h.profile.content).toBe('v3 正文');
+  });
+
+  it('content 不是字符串 → 400；hubPath 不是主档案 → 400', async () => {
+    const h = harness({ versions: ['v1'] });
+    expect((await h.post('/save', { content: 42 })).status).toBe(400);
+    expect((await h.post('/save', { content: 'x', hubPath: 'identity/other.md' })).status).toBe(400);
+  });
+});
+
 describe('POST /restore（Scenario 5.3）', () => {
   it('回退生成新版本，历史保留，返回待分发数', async () => {
     const h = harness({ versions: ['v1', 'v2', 'v3'] });

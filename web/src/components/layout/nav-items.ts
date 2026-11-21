@@ -13,6 +13,7 @@ import {
   Layers,
   ListChecks,
   Scale,
+  User,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -66,9 +67,12 @@ export const NAV_GROUPS: NavGroup[] = [
     to: '/vault',
     label: '资产库',
     icon: Package,
-    // 类别子项由接口清单动态生成，「发现外部技能」固定排在末尾
+    // 类别子项由接口清单动态生成；身份是单例工作台，固定直达（redesign-identity-workbench T9）
     childSource: 'asset-categories',
-    children: [{ to: '/discover', label: '发现外部技能', icon: Compass }],
+    children: [
+      { to: '/identity', label: '身份', icon: User },
+      { to: '/discover', label: '发现外部技能', icon: Compass },
+    ],
     sublistLabel: '资产类别',
   },
   {

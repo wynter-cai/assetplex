@@ -54,7 +54,9 @@ vi.mock('./pages/Onboarding', () => ({ default: (): JSX.Element => <div>page-onb
 // T13 之后这些旧页面不再挂路由，桩仍保留以明确「不再直接渲染」
 vi.mock('./pages/Tools', () => ({ default: (): JSX.Element => <div>page-tools</div> }));
 vi.mock('./pages/Dashboard', () => ({ default: (): JSX.Element => <div>page-dashboard</div> }));
-vi.mock('./pages/Identity', () => ({ default: (): JSX.Element => <div>page-identity</div> }));
+vi.mock('./pages/IdentityWorkbench', () => ({
+  default: (): JSX.Element => <div>page-identity-workbench</div>,
+}));
 vi.mock('./pages/Skills', () => ({ default: (): JSX.Element => <div>page-skills</div> }));
 vi.mock('./pages/Rules', () => ({ default: (): JSX.Element => <div>page-rules</div> }));
 vi.mock('./pages/Mcp', () => ({ default: (): JSX.Element => <div>page-mcp</div> }));
@@ -96,7 +98,7 @@ function renderAt(path: string): ReturnType<typeof render> {
 }
 
 const REDIRECTS: ReadonlyArray<readonly [string, string]> = [
-  ['/identity', '/vault/identity'],
+  ['/vault/identity', '/identity'],
   ['/rules', '/vault/rule'],
   ['/skills', '/vault/skill'],
   ['/mcp', '/vault/mcp'],
@@ -131,6 +133,15 @@ describe('App 旧 URL 重定向', () => {
     expect(probe.textContent).toBe('/vault/skill');
     expect(probe.dataset.navType).toBe('POP');
     expect(await screen.findByText('page-vault')).toBeInTheDocument();
+  });
+});
+
+describe('App 身份工作台路由（redesign-identity-workbench T9）', () => {
+  it('/identity 直接渲染工作台', async () => {
+    renderAt('/identity');
+    const probe = await screen.findByTestId('location');
+    expect(probe.textContent).toBe('/identity');
+    expect(await screen.findByText('page-identity-workbench')).toBeInTheDocument();
   });
 });
 

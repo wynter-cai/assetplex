@@ -106,9 +106,32 @@ import type {
   DuplicateUndoResponse,
   GovernanceSuggestionsResponse,
   HomeDashboardResponse,
+  IdentityDoc,
+  IdentityVersionList,
+  IdentityVersionDetail,
+  RestoreVersionResponse,
+  UndoResponse,
+  DiagnosisConfig,
+  DiagnosisConfigDefaults,
+  PromptPreviewResponse,
+  DiagnosisRunRequest,
+  DiagnosisRunResult,
+  ApplySuggestionsRequest,
+  ApplySuggestionsResponse,
 } from '@/types/api';
 
 const BASE = '/api';
+
+/** 带 HTTP 状态码的接口错误：页面据此区分「空态 404」与真实失败 */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -120,7 +143,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || `HTTP ${res.status}`);
+    throw new ApiError(err.error || `HTTP ${res.status}`, res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -555,6 +578,44 @@ export const api = {
     }),
 
   // GitHub 技能发现（add-github-skill-source：发现/预览/入库/打标，均显式手动触发）
+  // 身份工作台（redesign-identity-workbench T9-T14）
+  getIdentityDoc: () => request<IdentityDoc>('/identity/doc'),
+  listIdentityVersions: () => request<IdentityVersionList>('/identity/versions'),
+  getIdentityVersion: (version: number) =>
+    request<IdentityVersionDetail>(`/identity/versions/${version}`),
+  saveIdentityVersion: (content: string) =>
+    request<RestoreVersionResponse>('/identity/save', {
+      method: 'POST',
+      body: JSON.stringify({ hubPath: 'identity/profile.md', content }),
+    }),
+  restoreIdentityVersion: (version: number) =>
+    request<RestoreVersionResponse>('/identity/restore', {
+      method: 'POST',
+      body: JSON.stringify({ hubPath: 'identity/profile.md', version }),
+    }),
+  undoIdentity: (version: number) =>
+    request<UndoResponse>('/identity/undo', {
+      method: 'POST',
+      body: JSON.stringify({ version }),
+    }),
+  getIdentityDiagnosisConfig: () =>
+    request<DiagnosisConfigDefaults>('/identity/diagnosis/config'),
+  previewIdentityPrompt: (config: DiagnosisConfig) =>
+    request<PromptPreviewResponse>('/identity/diagnosis/preview', {
+      method: 'POST',
+      body: JSON.stringify({ config }),
+    }),
+  runIdentityDiagnosis: (body: DiagnosisRunRequest) =>
+    request<DiagnosisRunResult>('/identity/diagnosis/run', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  applyIdentitySuggestions: (body: ApplySuggestionsRequest) =>
+    request<ApplySuggestionsResponse>('/identity/apply', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
   github: {
     discover: (source: string, force = false) =>
       request<GithubDiscoverResult>('/github/discover', {

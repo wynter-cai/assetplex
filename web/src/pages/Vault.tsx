@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Download, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -139,6 +139,11 @@ export default function Vault(): JSX.Element {
 
   /** 点击卡片切换详情：再点同一张卡片收起右侧面板 */
   const handleView = (asset: Asset): void => {
+    // 身份是单例工作台，列表点击直接进工作台（redesign-identity-workbench T9）
+    if (asset.category === 'identity') {
+      navigate('/identity');
+      return;
+    }
     if (!detailOpen) {
       // 打开时刻记录触发元素：面板渲染后 activeElement 会移走，事后取不到
       detailTriggerRef.current =
@@ -174,6 +179,11 @@ export default function Vault(): JSX.Element {
 
   // 单资产时列表列收窄，避免一张卡拉伸到整宽
   const singleAsset = assets.length === 1;
+
+  // 旧地址 /vault/identity 一律进工作台（spec Scenario 1.2）
+  if (params.category === 'identity') {
+    return <Navigate to="/identity" replace />;
+  }
 
   return (
     <div className="flex h-full min-w-0">

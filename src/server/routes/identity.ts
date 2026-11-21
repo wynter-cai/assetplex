@@ -97,6 +97,32 @@ export function createIdentityRoutes(deps: IdentityRouteDeps = {}): Hono {
     return c.json({ ...detail.version, content: detail.content, ...(diff === '' ? {} : { diffFromCurrent: diff }) });
   });
 
+  routes.post('/save', async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: '请求体必须是 JSON' }, 400);
+    }
+    const p = parseBody(body);
+    if (p === null) return c.json({ error: '请求体必须是 JSON 对象' }, 400);
+    if (p['hubPath'] !== undefined && p['hubPath'] !== MAIN_PROFILE_PATH) {
+      return c.json({ error: `一期只支持主档案：${MAIN_PROFILE_PATH}` }, 400);
+    }
+    const content = p['content'];
+    if (typeof content !== 'string') return c.json({ error: 'content 必须是字符串' }, 400);
+
+    writeProfile(content);
+    const saved = saveIdentityVersion(versionFs, {
+      content,
+      origin: 'manual',
+      summary: '手动编辑',
+      now: now(),
+      retain,
+    });
+    return c.json({ version: saved, content, pendingDistribution: await pendingDistribution(MAIN_PROFILE_PATH) });
+  });
+
   routes.post('/restore', async (c) => {
     let body: unknown;
     try {
