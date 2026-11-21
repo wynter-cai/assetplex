@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -61,6 +62,8 @@ interface SuggestionListProps {
   applying: boolean;
   /** 运行时的降级说明（仅静态 / 语义未完成） */
   notice: string | null;
+  /** 本次是否配置了 AI：决定降级提示给「去配置」还是「检查设置」 */
+  aiConfigured: boolean;
   skippedCount: number;
 }
 
@@ -75,6 +78,7 @@ export function SuggestionList({
   onApply,
   applying,
   notice,
+  aiConfigured,
   skippedCount,
 }: SuggestionListProps): JSX.Element {
   const [openDiff, setOpenDiff] = useState<Set<string>>(new Set());
@@ -107,9 +111,12 @@ export function SuggestionList({
           </span>
         </div>
         {notice !== null && (
-          <p className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-13 text-warning">
-            {notice}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-13 text-warning">
+            <span>{notice}</span>
+            <Link to="/settings" className="shrink-0 font-medium underline underline-offset-2">
+              {aiConfigured ? '检查 AI 设置' : '去配置 AI'}
+            </Link>
+          </div>
         )}
 
         {items.length === 0 && (

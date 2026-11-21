@@ -254,9 +254,12 @@ export function DiagnosisDrawer({
               applying={apply.isPending}
               notice={
                 result.mechanicalOnly
-                  ? '本次只跑了静态规则，语义未评估；配置 AI 后可补做。'
+                  ? result.disclosure.model === ''
+                    ? '本次只跑了静态规则，语义未评估。配置 AI 后可补做。'
+                    : '已配置 AI，但本次语义检查未完成（可能超时或调用失败），当前只含静态结论。'
                   : null
               }
+              aiConfigured={result.disclosure.model !== ''}
               skippedCount={result.skippedRuleIds.length}
             />
           )}

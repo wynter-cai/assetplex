@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { SuggestionList } from './SuggestionList';
 import type { DiagnosisSuggestion } from '@/types/api';
 
@@ -30,21 +31,30 @@ const suggestions: DiagnosisSuggestion[] = [
   },
 ];
 
-function renderList(selected: ReadonlySet<string>, onToggle = vi.fn(), onToggleAll = vi.fn()): ReturnType<typeof render> {
+function renderList(
+  selected: ReadonlySet<string>,
+  onToggle = vi.fn(),
+  onToggleAll = vi.fn(),
+  notice: string | null = null,
+  aiConfigured = false,
+): ReturnType<typeof render> {
   return render(
-    <SuggestionList
-      suggestions={suggestions}
-      selected={selected}
-      onToggle={onToggle}
-      onToggleAll={onToggleAll}
-      onIgnore={vi.fn()}
-      onIgnorePermanent={vi.fn()}
-      onIgnoreAll={vi.fn()}
-      onApply={vi.fn()}
-      applying={false}
-      notice={null}
-      skippedCount={1}
-    />,
+    <MemoryRouter>
+      <SuggestionList
+        suggestions={suggestions}
+        selected={selected}
+        onToggle={onToggle}
+        onToggleAll={onToggleAll}
+        onIgnore={vi.fn()}
+        onIgnorePermanent={vi.fn()}
+        onIgnoreAll={vi.fn()}
+        onApply={vi.fn()}
+        applying={false}
+        notice={notice}
+        aiConfigured={aiConfigured}
+        skippedCount={1}
+      />
+    </MemoryRouter>,
   );
 }
 
@@ -60,6 +70,16 @@ describe('SuggestionList（T12）', () => {
     expect(screen.getByText('已选 2 / 2 条')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '取消全选' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '采纳 2 条并保存为新版' })).toBeEnabled();
+  });
+
+  it('仅静态时给出可点击的 AI 配置入口', () => {
+    renderList(new Set(), vi.fn(), vi.fn(), '本次只跑了静态规则，语义未评估。', false);
+    expect(screen.getByRole('link', { name: '去配置 AI' })).toHaveAttribute('href', '/settings');
+  });
+
+  it('已配置 AI 但语义未完成时提示检查设置', () => {
+    renderList(new Set(), vi.fn(), vi.fn(), '已配置 AI，但本次语义检查未完成。', true);
+    expect(screen.getByRole('link', { name: '检查 AI 设置' })).toBeInTheDocument();
   });
 
   it('证据行号、证据不足标记与并排差异都可见', () => {
