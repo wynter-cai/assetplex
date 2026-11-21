@@ -59,8 +59,10 @@
 
 【输出格式】
 只输出 JSON，不要 Markdown 代码块、不要解释：
-{"findings":[{"ruleId":"ID-03","severity":"high|medium|low","confidence":"high|medium","title":"一句话结论","finding":"哪里有问题","impact":"不修会怎样","suggestion":"最小改法","evidence":[{"line":12,"snippet":"原文片段，必须逐字来自正文"}]}]}
+{"findings":[{"ruleId":"ID-03","severity":"high|medium|low","confidence":"high|medium","title":"一句话结论","finding":"哪里有问题","impact":"不修会怎样","suggestion":"最小改法","evidence":[{"line":12,"snippet":"原文片段，必须逐字来自正文"}],"patch":{"before":"要替换的原文（逐字）","after":"替换后的文本"}}]}
 ```
+
+`patch` 可选：只有能给出可直接替换的原文时才输出，`before` 必须逐字来自正文；`after` 为空串表示删除该段。T7 采纳按该字段落库，`before` 找不到时该条失败并如实回报。
 
 > 设计说明：底座把「静态已命中不重复」「最多 8 条」「low 不输出」写死，直接对应调研里的误报控制结论（LLM 过度判错、解释越多误判越多、降噪优先于召回）。
 

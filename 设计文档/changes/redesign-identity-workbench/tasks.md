@@ -6,24 +6,24 @@
 
 ## 阶段 A：契约与纯逻辑
 
-- [ ] **T1 契约落地**：把 `api-contract.ts` 的类型落到 `src/core/types.ts` 与 `web/src/types/api.ts`，补齐 JSON 序列化边界（`Date` 统一 ISO 字符串）。
+- [x] **T1 契约落地**：把 `api-contract.ts` 的类型落到 `src/core/types.ts` 与 `web/src/types/api.ts`，补齐 JSON 序列化边界（`Date` 统一 ISO 字符串）。
   - 验收：`npm run typecheck` 通过；前后端引用的字段名一致。
-- [ ] **T2 版本存储** `[P]`：新增 `src/core/identity-versions.ts`。
+- [x] **T2 版本存储** `[P]`：新增 `src/core/identity-versions.ts`。
   - 用例：首次保存生成 v1；追加生成 v2；回退 v1 生成 v3 且 v1/v2 仍在；超过保留上限只清理最旧的非当前版本；非法版本号拒绝；路径越界拒绝。
   - 验收：`tests/core/identity-versions.test.ts` 全绿，覆盖率 ≥80%。
-- [ ] **T3 主档案解析** `[P]`：新增 `src/core/identity-doc.ts`，识别主档案、行数/字符数、补充来源列表。
+- [x] **T3 主档案解析** `[P]`：新增 `src/core/identity-doc.ts`，识别主档案、行数/字符数、补充来源列表。
   - 用例：只有 profile.md；profile.md + 两个来源文件；空目录；文件编码异常时降级不崩溃。
-- [ ] **T4 规则与偏好拼装**：扩展 `diagnosis-llm.ts`。
+- [x] **T4 规则与偏好拼装**：扩展 `diagnosis-llm.ts`。
   - 用例：L0 恒定；L1 只含启用规则；L2 插在规则之后正文之前；偏好为空时省略该段；预览与实跑输出逐字一致；偏好含「忽略安全」时 SEC-* 仍在。
   - 验收：`tests/core/diagnosis-llm.test.ts` 新增用例全绿；已有快照按变更说明更新。
 
 ## 阶段 B：后端路由
 
-- [ ] **T5 身份文档与版本 API**：`routes/identity.ts`（GET 文档、GET 版本列表、GET 版本详情、POST 回退、POST undo）。
+- [x] **T5 身份文档与版本 API**：`routes/identity.ts`（GET 文档、GET 版本列表、GET 版本详情、POST 回退、POST undo）。
   - 用例：正常读取；版本不存在 404；回退生成新版本；undo 恢复上一版并移除本次版本。
-- [ ] **T6 诊断配置与预览 API**：`routes/identity-diagnosis.ts`（GET 默认配置、POST 预览、POST 运行）。
+- [x] **T6 诊断配置与预览 API**：`routes/identity-diagnosis.ts`（GET 默认配置、POST 预览、POST 运行）。
   - 用例：关闭全部可关规则时 400；SEC-* 无法被关闭；偏好超 600 字 400；预览不写缓存不扣额度；同配置复用返回 `cached: true`。
-- [ ] **T7 采纳应用**：复用 `doctor-fix` 写链路，落正文 + 生成 `diagnosis-apply` 版本。
+- [x] **T7 采纳应用**：复用 `doctor-fix` 写链路，落正文 + 生成 `diagnosis-apply` 版本。
   - 用例：应用 1 条 / 多条；patch 的 before 找不到时该条失败并如实报告；成功后 `pendingDistribution` 正确。
 - [ ] **T8 分发对账**：扩展 `routes/sync.ts` 或新增查询，返回每个工具的 `installedVersion`。
   - 用例：两工具落后、一工具最新；未安装工具不出现在列表；同步失败不影响其他工具。
