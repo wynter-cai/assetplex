@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetPlex · 身份工作台原型</title>
+<style>
+  :root{
+    --bg:#f5f6fa;
+    --fs-h1:24px;
+    --fs-title:16px;
+    --fs-body:14px;
+    --fs-sub:13px;
+    --fs-caption:12px;
+    --surface:#ffffff;
+    --surface-muted:#f8f9fc;
+    --ink:#111827;
+    --muted:#6b7280;
+    --faint:#9ca3af;
+    --line:#e6e8ef;
+    --primary:#4f46e5;
+    --primary-600:#4338ca;
+    --primary-soft:#eef2ff;
+    --ok:#059669;
+    --ok-soft:#ecfdf5;
+    --warn:#b45309;
+    --warn-soft:#fffbeb;
+    --danger:#dc2626;
+    --danger-soft:#fef2f2;
+    --radius:10px;
+    --shadow:0 18px 48px -24px rgba(17,24,39,.28),0 6px 18px -10px rgba(17,24,39,.16);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    -webkit-font-smoothing:antialiased;font-size:var(--fs-body);line-height:1.6;
+  }
+  button{font:inherit;cursor:pointer}
+  .hidden{display:none!important}
+  .shell{display:flex;min-height:100vh}
+
+  /* 侧栏 */
+  .side{width:216px;flex:0 0 216px;border-right:1px solid var(--line);background:var(--surface);padding:18px 12px;display:flex;flex-direction:column;gap:18px}
+  .brand{display:flex;align-items:center;gap:8px;padding:0 8px;font-weight:600;font-size:15px}
+  .brand i{width:20px;height:20px;border-radius:6px;background:var(--primary);display:inline-block;position:relative}
+  .brand i::after{content:"";position:absolute;inset:5px;border-radius:3px;background:#fff;opacity:.9}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav-label{font-size:var(--fs-caption);color:var(--faint);padding:8px 10px 4px;letter-spacing:.04em}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:#374151;font-size:var(--fs-body)}
+  .nav-item .dotmark{width:14px;height:14px;border-radius:4px;border:1.5px solid #cbd5e1;flex:0 0 14px}
+  .nav-item.active{background:var(--primary-soft);color:var(--primary-600);font-weight:500}
+  .nav-item.active .dotmark{border-color:var(--primary);background:var(--primary-soft)}
+  .nav-item .count{margin-left:auto;font-size:var(--fs-caption);background:#eef0f6;color:#4b5563;border-radius:999px;padding:1px 7px}
+
+  /* 主体 */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{height:52px;flex:0 0 52px;border-bottom:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+  .crumb{font-size:12px;color:var(--muted)}
+  .crumb b{color:var(--ink);font-weight:500}
+  .proto-chip{font-size:var(--fs-caption);color:#6d28d9;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:999px;padding:3px 10px}
+  .page{padding:24px;max-width:1320px;width:100%;margin:0 auto}
+  .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  h1{margin:0;font-size:var(--fs-h1);line-height:1.3;letter-spacing:-.01em}
+  .sub{margin:6px 0 0;color:var(--muted);font-size:var(--fs-body)}
+  .head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .menu-wrap{position:relative}
+  .menu{position:absolute;right:0;top:calc(100% + 6px);min-width:158px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:6px;z-index:30}
+  .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font-size:var(--fs-body);color:#374151}
+  .menu button:hover{background:#f3f4f8}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:8px;padding:7px 12px;font-size:var(--fs-body);background:#fff;color:var(--ink);transition:.15s;white-space:nowrap}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-600)}
+  .btn.outline{border-color:var(--line)}
+  .btn.outline:hover{border-color:#c7cbd6;background:#fbfbfd}
+  .btn.ghost{color:#4b5563}
+  .btn.ghost:hover{background:#f3f4f8}
+  .btn.small{padding:5px 10px;font-size:12px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .count{min-width:18px;height:18px;border-radius:999px;background:var(--primary);color:#fff;font-size:var(--fs-caption);display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+  .link{border:0;background:none;color:var(--primary);font-size:12px;padding:0;white-space:nowrap}
+  .link:hover{text-decoration:underline}
+
+  .status-strip{display:flex;align-items:center;gap:10px;margin:12px 0 16px;flex-wrap:wrap}
+  .meta{color:var(--muted);font-size:12px}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-caption);border-radius:999px;padding:2px 8px;border:1px solid transparent;white-space:nowrap}
+  .badge.warn{background:var(--warn-soft);color:var(--warn);border-color:#fde68a}
+  .badge.ok{background:var(--ok-soft);color:var(--ok);border-color:#a7f3d0}
+  .badge.high{background:var(--danger-soft);color:var(--danger);border-color:#fecaca}
+  .badge.medium{background:var(--warn-soft);color:var(--warn);border-color:#fde68a}
+  .badge.low{background:#f3f4f6;color:#4b5563;border-color:#e5e7eb}
+  .badge.mode{background:#f3f4f6;color:#4b5563;border-color:#e5e7eb}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:16px;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+  .doc{min-height:520px;display:flex;flex-direction:column}
+  .doc-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .doc-title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+  .ver{font-size:var(--fs-caption);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;font-weight:400}
+  .doc-body{padding:6px 22px 22px;overflow:auto;flex:1}
+  .doc-body h1{font-size:19px;margin:18px 0 8px}
+  .doc-body h2{font-size:14px;margin:20px 0 6px;color:#374151}
+  .doc-body p{margin:6px 0;line-height:1.7;color:#374151}
+  .doc-body ul{margin:6px 0;padding-left:20px;color:#374151}
+  .doc-body li{line-height:1.8}
+  .doc-body code{background:#f3f4f6;border-radius:4px;padding:1px 4px;font-size:12px}
+  .doc-body.editing{display:none}
+  .editor{display:none;flex:1;border:0;outline:none;resize:none;padding:18px 22px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-sub);line-height:1.75;background:#fff;border-radius:0 0 12px 12px}
+  .editor.on{display:block}
+  .edit-bar{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--line);background:#fbfbfd;border-radius:0 0 12px 12px}
+  .dirty{font-size:12px;color:var(--warn);margin-right:auto}
+
+  .rail{display:flex;flex-direction:column;gap:12px}
+  .rail-card{padding:14px 16px}
+  .rail-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .rail-health{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500}
+  .rail-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .rail-big{font-size:20px;font-weight:600;display:flex;align-items:baseline;gap:8px}
+  .rail-sub{font-size:12px;color:var(--muted);font-weight:400}
+  .source-row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px dashed #eef0f4}
+  .source-row:last-child{border-bottom:0}
+  .faint{color:var(--faint)}
+
+  /* 遮罩与抽屉 */
+  .overlay{position:fixed;inset:0;background:rgba(17,24,39,.38);z-index:50;display:none;align-items:stretch;justify-content:flex-end}
+  .overlay.open{display:flex}
+  .overlay.center{align-items:center;justify-content:center;padding:24px}
+  .drawer{width:min(660px,96vw);background:#fff;height:100%;display:flex;flex-direction:column;box-shadow:var(--shadow);animation:slidein .22s ease}
+  @keyframes slidein{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}
+  .modal{width:min(760px,94vw);max-height:88vh;background:#fff;border-radius:14px;display:flex;flex-direction:column;box-shadow:var(--shadow);animation:pop .18s ease}
+  .modal.small{width:min(520px,94vw)}
+  @keyframes pop{from{transform:translateY(8px) scale(.99);opacity:.7}to{transform:none;opacity:1}}
+  .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+  .sheet-title{font-size:16px;font-weight:600}
+  .sheet-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .x{border:0;background:#f3f4f8;width:28px;height:28px;border-radius:8px;color:#4b5563;font-size:16px;line-height:1}
+  .sheet-body{padding:16px 20px;overflow:auto;flex:1}
+  .sheet-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:8px;background:#fbfbfd;border-radius:0 0 14px 14px}
+  .foot-stack{flex-direction:column;align-items:stretch;gap:8px}
+  .foot-stack .drawer-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px}
+  .sheet-foot .spacer{flex:1}
+
+  .block{margin-bottom:18px}
+  .block-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .block-title .muted{font-weight:400;color:var(--muted);font-size:12px}
+  .obj-row{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--surface-muted);border-radius:8px;padding:10px 12px;font-size:13px}
+  .obj-row span{color:var(--muted);font-size:12px}
+
+  .rule-summary{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .rule-list{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .rule-list.collapsed .rule-row:nth-child(n+5){display:none}
+  .rule-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #f1f2f6;font-size:12px;background:#fff}
+  .rule-row:last-child{border-bottom:0}
+  .rule-row.off{opacity:.45}
+  .rule-row input{margin:0}
+  .rid{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-caption);color:#374151;background:#f3f4f6;padding:1px 5px;border-radius:4px}
+  .rname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151}
+  .lock{font-size:10px;color:var(--faint)}
+  .more-row{padding:8px 10px;font-size:var(--fs-caption);color:var(--muted);background:#fbfbfd}
+
+  .preset-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+  .preset{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12px;color:#4b5563}
+  .preset.on{background:var(--primary-soft);border-color:#c7d2fe;color:var(--primary-600);font-weight:500}
+  textarea#pref{width:100%;min-height:118px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:var(--fs-sub);line-height:1.7;resize:vertical;outline:none}
+  textarea#pref:focus{border-color:#a5b4fc;box-shadow:0 0 0 3px #eef2ff}
+  .pref-foot{display:flex;justify-content:space-between;font-size:var(--fs-caption);color:var(--faint);margin-top:6px}
+  .warn-tip{font-size:var(--fs-caption);color:var(--warn);margin-top:6px}
+
+  .cost{font-size:12px;color:var(--muted);line-height:1.6}
+  .cost b{color:#374151;font-weight:500}
+  .drawer-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+
+  .spinner{width:34px;height:34px;border-radius:50%;border:3px solid #e5e7eb;border-top-color:var(--primary);animation:spin .8s linear infinite;margin:0 auto 14px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .running{text-align:center;padding:56px 24px}
+  .running h3{margin:0 0 6px;font-size:15px}
+  .running p{margin:0;color:var(--muted);font-size:12px}
+  .steps{margin:22px auto 0;max-width:320px;text-align:left;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+  .steps div{display:flex;align-items:center;gap:8px}
+  .steps .tick{width:16px;height:16px;border-radius:50%;border:1px solid #d1d5db;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
+  .steps .tick.done{background:var(--ok);border-color:var(--ok)}
+
+  .result-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:14px}
+  .sug{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:10px;margin-bottom:10px;background:#fff}
+  .sug:hover{border-color:#d5d9e4}
+  .sug input{margin-top:2px}
+  .sug-body{min-width:0;flex:1}
+  .sug-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:5px}
+  .sug-title{font-size:13px;font-weight:600}
+  .sug p{margin:5px 0;font-size:var(--fs-sub);line-height:1.65;color:#4b5563}
+  .sug .impact{color:#6b7280}
+  .evidence{margin-top:7px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-caption);background:#f8f9fc;border:1px solid #eef0f4;border-radius:6px;padding:7px 9px;color:#4b5563;overflow-wrap:anywhere}
+  .diff{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .diff-col{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-caption);line-height:1.6;border-radius:6px;padding:8px 9px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .diff-col.old{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+  .diff-col.new{background:#ecfdf5;color:#065f53;border:1px solid #a7f3d0}
+  .diff-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;opacity:.7;margin-bottom:4px;display:block}
+
+  .ver-row{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid #f1f2f6;font-size:13px}
+  .ver-row:last-child{border-bottom:0}
+  .ver-no{font-weight:600;width:38px}
+  .ver-main{flex:1;min-width:0}
+  .ver-sum{font-size:13px}
+  .ver-meta{font-size:var(--fs-caption);color:var(--muted);margin-top:2px}
+  .ver-badge{font-size:10px;background:var(--primary-soft);color:var(--primary-600);border-radius:999px;padding:1px 7px}
+  .ver-preview{margin:0 0 10px;background:#f8f9fc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-caption);line-height:1.7;white-space:pre-wrap;color:#4b5563;max-height:220px;overflow:auto}
+
+  .tool-row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid #f1f2f6;font-size:13px}
+  .tool-row:last-child{border-bottom:0}
+  .tool-main{flex:1}
+  .tool-name{font-weight:500}
+  .tool-meta{font-size:var(--fs-caption);color:var(--muted);margin-top:2px}
+  .tool-state{font-size:var(--fs-caption)}
+  .tool-state.behind{color:var(--warn)}
+  .tool-state.ok{color:var(--ok)}
+
+  .seg{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .seg button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;font-size:12px;color:#4b5563}
+  .seg button.on{background:var(--primary-soft);border-color:#c7d2fe;color:var(--primary-600)}
+  .prompt-seg{border:1px solid var(--line);border-radius:9px;margin-bottom:10px;overflow:hidden}
+  .prompt-seg header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f8f9fc;border-bottom:1px solid #eef0f4;font-size:12px}
+  .layer{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;background:#eef2ff;color:var(--primary-600);border-radius:4px;padding:1px 5px}
+  .prompt-seg pre{margin:0;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-caption);line-height:1.65;white-space:pre-wrap;color:#374151;max-height:210px;overflow:auto;background:#fff}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#111827;color:#fff;border-radius:10px;padding:11px 14px;font-size:13px;display:flex;align-items:center;gap:14px;opacity:0;pointer-events:none;transition:.2s;z-index:80;box-shadow:var(--shadow)}
+  .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast button{background:none;border:0;color:#a5b4fc;font-size:13px;padding:0}
+
+  @media (max-width:1000px){
+    .grid{grid-template-columns:1fr}
+    .side{display:none}
+    .page{padding:16px}
+  }
+  @media (max-width:620px){
+    .diff{grid-template-columns:1fr}
+    .head-actions{width:100%;justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><i></i>AssetPlex</div>
+    <div class="nav">
+      <div class="nav-label">资产库</div>
+      <div class="nav-item active"><span class="dotmark"></span>身份</div>
+      <div class="nav-item"><span class="dotmark"></span>技能</div>
+      <div class="nav-item"><span class="dotmark"></span>规则</div>
+      <div class="nav-item"><span class="dotmark"></span>MCP</div>
+      <div class="nav-item"><span class="dotmark"></span>记忆</div>
+      <div class="nav-label">治理</div>
+      <div class="nav-item"><span class="dotmark"></span>质量中心 <span class="count">17</span></div>
+      <div class="nav-item"><span class="dotmark"></span>连接与同步</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb">资产库 / <b>身份</b></div>
+      <div class="proto-chip">静态原型 · 演示身份工作台</div>
+    </div>
+
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>我的身份</h1>
+          <p class="sub">你的人设、背景与身份资料。只有一份，改完可分发到所有 AI 工具。</p>
+        </div>
+        <div class="head-actions">
+          <div class="menu-wrap">
+            <button class="btn outline" id="btn-more" aria-haspopup="true" aria-expanded="false">更多 ▾</button>
+            <div class="menu hidden" id="more-menu" role="menu">
+              <button type="button" data-menu="edit">编辑正文</button>
+              <button type="button" data-menu="history">历史版本</button>
+              <button type="button" data-menu="diagnose">重新诊断</button>
+              <button type="button" data-menu="distribute">管理分发</button>
+            </div>
+          </div>
+          <button class="btn primary" id="btn-next">AI 深度诊断</button>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <span class="badge warn" id="health-badge">需关注</span>
+        <span class="meta" id="head-meta">v4 · 2 小时前修改 · identity/profile.md</span>
+      </div>
+
+      <div class="grid">
+        <section class="card doc">
+          <div class="doc-head">
+            <div class="doc-title">身份档案 <span class="ver" id="doc-ver">v4</span></div>
+            <div>
+              <button class="btn ghost small" id="btn-edit">编辑</button>
+            </div>
+          </div>
+          <article class="doc-body" id="doc-body"></article>
+          <textarea class="editor" id="editor" spellcheck="false"></textarea>
+          <div class="edit-bar hidden" id="edit-bar">
+            <span class="dirty">有未保存修改</span>
+            <button class="btn ghost small" id="btn-cancel-edit">取消</button>
+            <button class="btn primary small" id="btn-save-edit">保存为新版本</button>
+          </div>
+        </section>
+
+        <aside class="rail">
+          <div class="card rail-card">
+            <div class="rail-head"><span>诊断状态</span></div>
+            <div class="rail-health"><span class="badge warn" id="rail-health-badge">需关注</span><span id="rail-health-text">2 个建议</span></div>
+            <div class="rail-note" id="rail-note">上次诊断在 2 天前 · 结果仍有效</div>
+          </div>
+          <div class="card rail-card">
+            <div class="rail-head"><span>版本</span></div>
+            <div class="rail-big"><span id="rail-version">v4</span><span class="rail-sub" id="rail-version-count">共 4 个版本</span></div>
+            <div class="rail-note">每次保存都会生成新版本，可随时回退</div>
+          </div>
+          <div class="card rail-card">
+            <div class="rail-head"><span>分发</span></div>
+            <div class="rail-big"><span id="rail-sync">2 / 4</span><span class="rail-sub">个工具已是最新</span></div>
+            <div class="rail-note" id="rail-dist-note">TRAE（v3）、Codex（v2）还是旧版</div>
+          </div>
+          <div class="card rail-card">
+            <div class="rail-head"><span>补充来源</span></div>
+            <div class="source-row"><span>Claude Code</span><span class="faint">11-18 导入</span></div>
+            <div class="source-row"><span>TRAE</span><span class="faint">11-15 导入</span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 诊断抽屉 -->
+<div class="overlay" id="overlay-diagnose">
+  <div class="drawer">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">AI 深度诊断</div>
+        <div class="sheet-sub">identity/profile.md · 先确认规则与要求，再调用模型</div>
+      </div>
+      <button class="x" data-close="overlay-diagnose">×</button>
+    </div>
+
+    <!-- 设置阶段 -->
+    <div class="sheet-body" id="phase-setup">
+      <div class="block">
+        <div class="block-title">诊断对象</div>
+        <div class="obj-row"><b>身份档案 v4</b><span id="obj-size">25 行 · 1,050 字</span></div>
+      </div>
+
+      <div class="block">
+        <div class="block-title">诊断规则 <span class="muted" id="rule-count">16 条生效</span></div>
+        <div class="rule-summary" id="rule-summary">内置 16 条 · 其中 AI 语义 6 条 · 安全规则不可关闭</div>
+        <div class="rule-list collapsed" id="rule-list"></div>
+        <div style="margin-top:8px"><button class="link" id="toggle-rules">展开全部规则</button></div>
+      </div>
+
+      <div class="block">
+        <div class="block-title">诊断偏好 <span class="muted">只影响关注点，不改判定标准</span></div>
+        <div class="preset-row" id="preset-row">
+          <button class="preset on" data-preset="default">默认（推荐）</button>
+          <button class="preset" data-preset="strict">严格</button>
+          <button class="preset" data-preset="light">轻量</button>
+          <button class="preset" data-preset="reset">恢复默认</button>
+        </div>
+        <textarea id="pref" maxlength="600" placeholder="告诉诊断器这次多关注什么…"></textarea>
+        <div class="pref-foot"><span>平台预置文案来自身份编写最佳实践，可修改</span><span id="pref-count">0 / 600</span></div>
+        <div class="warn-tip hidden" id="pref-tip">偏好的措辞不会关闭安全规则，也不会改变输出结构。</div>
+      </div>
+    </div>
+
+    <!-- 运行阶段 -->
+    <div class="sheet-body hidden" id="phase-running">
+      <div class="running">
+        <div class="spinner"></div>
+        <h3>正在诊断身份档案</h3>
+        <p>先跑静态规则，再让模型补语义判断</p>
+        <div class="steps">
+          <div><span class="tick done">✓</span>读取正文与补充来源</div>
+          <div><span class="tick done">✓</span>执行静态规则</div>
+          <div><span class="tick" id="tick-llm">·</span>调用模型（1 次）</div>
+          <div><span class="tick">·</span>校验证据片段</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结果阶段 -->
+    <div class="sheet-body hidden" id="phase-result">
+      <div class="result-summary" id="result-summary"></div>
+      <div id="sug-list"></div>
+    </div>
+
+    <div class="sheet-foot foot-stack" id="foot-setup">
+      <div class="cost" id="cost-line"></div>
+      <div class="drawer-actions">
+        <button class="link" id="btn-preview">规则与偏好</button>
+        <button class="btn primary" id="btn-run">立即诊断</button>
+      </div>
+    </div>
+    <div class="sheet-foot hidden" id="foot-result">
+      <button class="link" id="btn-select-all">全选</button>
+      <button class="link" id="btn-ignore-all">全部忽略</button>
+      <div class="spacer"></div>
+      <span class="meta" id="sel-count">已选 0 条</span>
+      <button class="btn primary" id="btn-apply">采纳 0 条并保存为新版</button>
+    </div>
+  </div>
+</div>
+
+<!-- 提示词预览 -->
+<div class="overlay center" id="overlay-prompt">
+  <div class="modal">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">本次将发送的提示词</div>
+        <div class="sheet-sub">预览不调用模型、不计费；只展示可改的两层，平台固定规则随版本升级、不在界面暴露</div>
+      </div>
+      <button class="x" data-close="overlay-prompt">×</button>
+    </div>
+    <div class="sheet-body" id="prompt-body"></div>
+    <div class="sheet-foot">
+      <span class="meta" id="prompt-meta"></span>
+      <div class="spacer"></div>
+      <button class="btn outline small" id="btn-copy-prompt">复制本次配置</button>
+      <button class="btn primary small" data-close="overlay-prompt">好</button>
+    </div>
+  </div>
+</div>
+
+<!-- 版本历史 -->
+<div class="overlay center" id="overlay-history">
+  <div class="modal small">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">历史版本</div>
+        <div class="sheet-sub">回退会生成新版本，不删除任何历史</div>
+      </div>
+      <button class="x" data-close="overlay-history">×</button>
+    </div>
+    <div class="sheet-body" id="history-body"></div>
+  </div>
+</div>
+
+<!-- 分发 -->
+<div class="overlay center" id="overlay-distribute">
+  <div class="modal small">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">分发到工具</div>
+        <div class="sheet-sub">把当前版本写入已连接的工具目录</div>
+      </div>
+      <button class="x" data-close="overlay-distribute">×</button>
+    </div>
+    <div class="sheet-body" id="distribute-body"></div>
+    <div class="sheet-foot">
+      <span class="meta" id="dist-foot-note"></span>
+      <div class="spacer"></div>
+      <button class="btn primary" id="btn-run-distribute">分发</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toast-text"></span><button class="hidden" id="toast-action"></button><button class="hidden" id="toast-undo">撤销</button></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var SEV = { high:"高", medium:"中", low:"低" };
+
+  var V4 = [
+    "# 身份档案",
+    "",
+    "## 我是谁",
+    "- 职能：面向 toB 场景的 AI 方案架构师，优化目标是让非技术决策者在 10 分钟内看懂取舍",
+    "- 不是：不承担销售成单，不替代法务与合规判断",
+    "",
+    "## 我为谁工作",
+    "- 受众：一线业务负责人，不写代码，关心成本与落地风险",
+    "- 他们最在意：这件事能不能落地、要花多少钱、出了事谁负责",
+    "",
+    "## 我的目标",
+    "- 成功标准：每次输出给出结论、两条依据、一个可执行下一步",
+    "- 默认交付物：结论 + 依据 + 下一步，必要时附一页对比表",
+    "",
+    "## 我怎么说",
+    "- 语言与称呼：中文，称呼用「你」",
+    "- 结构：先结论，后论据",
+    "- 风格：专业、清晰、不绕弯子",
+    "",
+    "## 我不做什么",
+    "- 不编造客户名与数据：缺数据时标注「待补」，并列出需要的最小信息",
+    "- 不主动提雇主：需要提及时用「某一线大厂」代称",
+    "",
+    "## 不确定时",
+    "- 需求歧义超过两处先提问，不自行假设"
+  ].join("\n");
+
+  var V3 = V4.replace("- 风格：专业、清晰、不绕弯子", "- 风格：清晰、直接").replace("\n## 不确定时\n- 需求歧义超过两处先提问，不自行假设", "");
+  var V2 = [
+    "# 身份档案",
+    "",
+    "## 我是谁",
+    "- 职能：AI 方案架构师",
+    "- 不是：不承担销售",
+    "",
+    "## 我为谁工作",
+    "- 受众：业务负责人",
+    "",
+    "## 我怎么说",
+    "- 中文；先结论后论据"
+  ].join("\n");
+  var V1 = [
+    "# 身份档案",
+    "",
+    "- 我是一个专业的 AI 助手。",
+    "- 请保持专业、友好、高效。"
+  ].join("\n");
+
+  var RULES = [
+    { id:"ID-01", title:"角色定义是否具体", severity:"high", mode:"llm", locked:false },
+    { id:"ID-02", title:"受众与使用场景", severity:"medium", mode:"llm", locked:false },
+    { id:"ID-03", title:"目标与成功标准", severity:"high", mode:"llm", locked:false },
+    { id:"ID-04", title:"语气与输出契约", severity:"medium", mode:"llm", locked:false },
+    { id:"ID-05", title:"边界与拒绝策略", severity:"high", mode:"llm", locked:false },
+    { id:"ID-06", title:"信息不足时的行为", severity:"medium", mode:"llm", locked:false },
+    { id:"ID-07", title:"是否有输出示例", severity:"low", mode:"static", locked:false },
+    { id:"ID-08", title:"长度与内部冗余", severity:"medium", mode:"static", locked:false },
+    { id:"ID-09", title:"是否混入项目专属信息", severity:"high", mode:"static", locked:false },
+    { id:"SEC-01", title:"密钥与凭证", severity:"high", mode:"static", locked:true }
+  ];
+
+  var PRESETS = {
+    default:"优先关注三件事：① 角色与受众是否具体到能指导行为；② 语气、边界、成功标准是否可验证；③ 是否混入了只在某个项目成立的信息。\n不要建议扩充篇幅；能删且不影响行为的行，建议删除。\n给出的改法要能被直接粘贴，不要写「建议更清晰」这类空话。",
+    strict:"按最严格口径检查：任何无法被第三方验证的表述都算不合格；否定型约束必须配越界替代动作；成功标准必须可数。\n对含糊词（专业、高效、适当、尽量、必要时）逐处报出，并给出替换文本。\n宁可多报，也不要漏掉会导致行为漂移的表述。",
+    light:"只看两类问题：会让 agent 做错事的（角色缺失、边界缺失、口径冲突），以及会泄密的（密钥、内网地址、真实客户名）。\n写法偏好类问题不要报；不要建议改结构或扩写。"
+  };
+
+  var SUGGESTIONS = [
+    {
+      id:"s1", ruleId:"ID-03", severity:"high",
+      title:"成功标准没有覆盖信息不足的情况",
+      finding:"「成功标准」只规定了有结论时怎么交付，没有说明信息不足时怎么办。",
+      impact:"遇到缺数据的需求，模型可能硬编一个结论，正好踩中你想避免的行为。",
+      suggestion:"把「信息不足先列缺口」写进成功标准，与「不确定时」一节保持一致。",
+      line:12,
+      snippet:"- 成功标准：每次输出给出结论、两条依据、一个可执行下一步",
+      before:"- 成功标准：每次输出给出结论、两条依据、一个可执行下一步",
+      after:"- 成功标准：每次输出给出结论、两条依据、一个可执行下一步；信息不足时先列出缺口，不强行给结论"
+    },
+    {
+      id:"s2", ruleId:"ID-04", severity:"medium",
+      title:"「专业」是形容词，无法判定",
+      finding:"语气只用「专业、清晰、不绕弯子」描述，没有可观察的输出约束。",
+      impact:"不同工具、不同模型会各自理解「专业」，输出风格会漂移。",
+      suggestion:"把形容词翻译成可观察项：禁用词、称呼、单段长度。",
+      line:18,
+      snippet:"- 风格：专业、清晰、不绕弯子",
+      before:"- 风格：专业、清晰、不绕弯子",
+      after:"- 风格：不用「赋能 / 抓手 / 闭环」这类词；不称「亲」；单段不超过 5 行"
+    },
+    {
+      id:"s3", ruleId:"ID-09", severity:"high",
+      title:"出现了可辨识的组织指代",
+      finding:"「某一线大厂」是可被反推的指代，属于只在当前环境成立的信息。",
+      impact:"分发到其他工具或换环境后，这行会失真，也可能泄露不必要的背景。",
+      suggestion:"改成完全中性的表述，例子不绑定具体组织类型。",
+      line:22,
+      snippet:"- 不主动提雇主：需要提及时用「某一线大厂」代称",
+      before:"- 不主动提雇主：需要提及时用「某一线大厂」代称",
+      after:"- 不主动提雇主与客户：需要举例时用中性表述，不出现可辨识的组织名"
+    },
+    {
+      id:"s4", ruleId:"ID-06", severity:"medium",
+      title:"未规定外部资料与用户口述冲突时以谁为准",
+      finding:"只写了「需求歧义先提问」，没有覆盖资料冲突这种更常见的场景。",
+      impact:"同一问题会有两种答案，取决于模型这次更相信哪份材料。",
+      suggestion:"补一条冲突裁决规则，并说明要标注冲突点。",
+      line:25,
+      snippet:"- 需求歧义超过两处先提问，不自行假设",
+      before:"- 需求歧义超过两处先提问，不自行假设",
+      after:"- 需求歧义超过两处先提问，不自行假设\n- 外部资料与用户口述冲突时，以用户最新口述为准，并标注冲突点"
+    }
+  ];
+
+  var state = {
+    version: 4,
+    content: V4,
+    versions: [
+      { version:4, origin:"diagnosis-apply", summary:"AI 诊断采纳 2 条", createdAt:"2026-11-21 13:22", content:V4 },
+      { version:3, origin:"manual", summary:"手动编辑", createdAt:"2026-11-20 22:10", content:V3 },
+      { version:2, origin:"import", summary:"导入自 Claude Code", createdAt:"2026-11-18 09:40", content:V2 },
+      { version:1, origin:"manual", summary:"创建", createdAt:"2026-11-15 18:02", content:V1 }
+    ],
+    tools: [
+      { id:"trae", name:"TRAE", version:3, at:"11-20 22:12" },
+      { id:"claude", name:"Claude Code", version:4, at:"11-21 13:25" },
+      { id:"cursor", name:"Cursor", version:4, at:"11-21 13:25" },
+      { id:"codex", name:"Codex", version:2, at:"11-18 09:45" }
+    ],
+    health:"warn",
+    editing:false,
+    undo:null,
+    diagnosis:{
+      phase:"setup",
+      rules:RULES.map(function(r){ var c=Object.assign({},r); c.enabled=true; return c; }),
+      pref:PRESETS.default,
+      preset:"default",
+      selected:{}
+    }
+  };
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  function markdown(md){
+    // 卡片头已经写了「身份档案 v4」，正文首个 H1 不再重复
+    md = md.replace(/^# [^\n]*\n/, "");
+    var lines = md.split("\n");
+    var html = "";
+    var inList = false;
+    lines.forEach(function(raw){
+      var line = raw.replace(/\s+$/,"");
+      if (line.indexOf("- ") === 0) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += "<li>" + esc(line.slice(2)) + "</li>";
+        return;
+      }
+      if (inList) { html += "</ul>"; inList = false; }
+      if (line.indexOf("## ") === 0) html += "<h2>" + esc(line.slice(3)) + "</h2>";
+      else if (line.indexOf("# ") === 0) html += "<h1>" + esc(line.slice(2)) + "</h1>";
+      else if (line !== "") html += "<p>" + esc(line) + "</p>";
+    });
+    if (inList) html += "</ul>";
+    return html;
+  }
+
+  function pendingCount(){
+    return state.tools.filter(function(t){ return t.version !== state.version; }).length;
+  }
+  function outdatedNames(){
+    return state.tools.filter(function(t){ return t.version !== state.version; })
+      .map(function(t){ return t.name + "（v" + t.version + "）"; }).join("、");
+  }
+
+  function renderNextAction(){
+    var a;
+    if (state.health !== "ok") {
+      a = { label:"AI 深度诊断", kind:"diagnose", primary:true };
+    } else if (pendingCount() > 0) {
+      a = { label:"分发到 " + pendingCount() + " 个工具", kind:"distribute", primary:true };
+    } else {
+      a = { label:"重新诊断", kind:"diagnose", primary:false };
+    }
+    var b = $("btn-next");
+    b.textContent = a.label;
+    b.className = "btn " + (a.primary ? "primary" : "outline");
+    b.setAttribute("data-action", a.kind);
+    // 主按钮已经是这个动作时，菜单里不再重复同一入口
+    var menuDiagnose = document.querySelector('#more-menu [data-menu="diagnose"]');
+    var menuDistribute = document.querySelector('#more-menu [data-menu="distribute"]');
+    if (menuDiagnose) menuDiagnose.style.display = a.kind === "diagnose" ? "none" : "block";
+    if (menuDistribute) menuDistribute.style.display = a.kind === "distribute" ? "none" : "block";
+  }
+
+  function renderAll(){
+    $("doc-body").innerHTML = markdown(state.content);
+    $("doc-ver").textContent = "v" + state.version;
+    $("rail-version").textContent = "v" + state.version;
+    $("rail-version-count").textContent = "共 " + state.versions.length + " 个版本";
+    $("head-meta").textContent = "v" + state.version + " · identity/profile.md · " + state.versions[0].createdAt;
+
+    var badge = $("health-badge");
+    var railBadge = $("rail-health-badge");
+    if (state.health === "ok") {
+      badge.className = "badge ok"; badge.textContent = "健康";
+      railBadge.className = "badge ok"; railBadge.textContent = "健康";
+      $("rail-health-text").textContent = "没有需要处理的问题";
+      $("rail-note").textContent = "刚刚复检通过";
+    } else if (state.health === "stale") {
+      badge.className = "badge warn"; badge.textContent = "待复检";
+      railBadge.className = "badge warn"; railBadge.textContent = "待复检";
+      $("rail-health-text").textContent = "正文已变更";
+      $("rail-note").textContent = "建议重新诊断后再分发";
+    } else {
+      badge.className = "badge warn"; badge.textContent = "需关注";
+      railBadge.className = "badge warn"; railBadge.textContent = "需关注";
+      $("rail-health-text").textContent = "2 个建议";
+      $("rail-note").textContent = "上次诊断在 2 天前 · 结果仍有效";
+    }
+
+    var pending = pendingCount();
+    $("rail-sync").textContent = (state.tools.length - pending) + " / " + state.tools.length;
+    $("rail-dist-note").textContent = pending === 0 ? "全部工具都是当前版本" : outdatedNames() + " 还是旧版";
+    $("obj-size").textContent = state.content.split("\n").length + " 行 · " + state.content.length.toLocaleString() + " 字";
+    renderNextAction();
+  }
+
+  // ── 诊断抽屉 ──────────────────────────────────────────────
+  function openDiagnosis(){
+    state.diagnosis.phase = "setup";
+    state.diagnosis.selected = {};
+    $("phase-setup").classList.remove("hidden");
+    $("phase-running").classList.add("hidden");
+    $("phase-result").classList.add("hidden");
+    $("foot-setup").classList.remove("hidden");
+    $("foot-result").classList.add("hidden");
+    $("pref").value = state.diagnosis.pref;
+    updatePrefCount();
+    renderRules();
+    renderCost();
+    openOverlay("overlay-diagnose");
+  }
+
+  function renderRules(){
+    var list = $("rule-list");
+    var html = state.diagnosis.rules.map(function(r){
+      var on = r.enabled || r.locked;
+      return '<label class="rule-row ' + (on ? "" : "off") + '">' +
+        '<input type="checkbox" data-rule="' + r.id + '" ' + (on ? "checked" : "") + ' ' + (r.locked ? "disabled" : "") + '>' +
+        '<span class="rid">' + r.id + '</span>' +
+        '<span class="rname">' + esc(r.title) + '</span>' +
+        '<span class="badge ' + r.severity + '">' + SEV[r.severity] + '</span>' +
+        '<span class="badge mode">' + (r.mode === "llm" ? "AI 语义" : "静态") + '</span>' +
+        (r.locked ? '<span class="lock">锁定</span>' : "") +
+        '</label>';
+    }).join("");
+    html += '<div class="more-row">另有 SEC-02、STL-01/02、VAG-01、CON-01、DUP-01 共 6 条跨资产规则默认生效</div>';
+    list.innerHTML = html;
+    var count = state.diagnosis.rules.filter(function(r){ return r.enabled || r.locked; }).length + 6;
+    $("rule-count").textContent = count + " 条生效";
+  }
+
+  function updatePrefCount(){
+    var len = $("pref").value.length;
+    $("pref-count").textContent = len + " / 600";
+    var risky = /放宽|忽略安全|不要报告|关闭安全/.test($("pref").value);
+    $("pref-tip").classList.toggle("hidden", !risky);
+  }
+
+  function renderCost(){
+    var chars = state.content.length + 1200;
+    $("cost-line").innerHTML = "将发送 <b>" + chars.toLocaleString() + " 字</b> 到 DeepSeek（deepseek-chat）· 调用 <b>1</b> 次";
+  }
+
+  function renderSuggestions(){
+    var html = SUGGESTIONS.map(function(s){
+      var checked = !!state.diagnosis.selected[s.id];
+      return '<label class="sug">' +
+        '<input type="checkbox" data-sug="' + s.id + '" ' + (checked ? "checked" : "") + '>' +
+        '<div class="sug-body">' +
+          '<div class="sug-top">' +
+            '<span class="badge ' + s.severity + '">' + SEV[s.severity] + '</span>' +
+            '<span class="rid">' + s.ruleId + '</span>' +
+            '<span class="sug-title">' + esc(s.title) + '</span>' +
+          '</div>' +
+          '<p>' + esc(s.finding) + '</p>' +
+          '<p class="impact">影响：' + esc(s.impact) + '</p>' +
+          '<p>' + esc(s.suggestion) + '</p>' +
+          '<div class="evidence">第 ' + s.line + ' 行：' + esc(s.snippet) + '</div>' +
+          '<div style="margin-top:8px"><button type="button" class="link" data-diff="' + s.id + '">查看差异</button></div>' +
+          '<div class="diff hidden" id="diff-' + s.id + '">' +
+            '<div class="diff-col old"><span class="diff-label">现在</span>' + esc(s.before) + '</div>' +
+            '<div class="diff-col new"><span class="diff-label">建议</span>' + esc(s.after) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</label>';
+    }).join("");
+    $("sug-list").innerHTML = html;
+    var skipped = state.diagnosis.rules.filter(function(r){ return !r.enabled && !r.locked; }).length;
+    $("result-summary").innerHTML = '<span class="badge warn">需关注</span><span>4 条建议 · 高 2 · 中 2 · 已跳过 ' + skipped + ' 条规则</span>';
+    updateSelection();
+  }
+
+  function updateSelection(){
+    var n = Object.keys(state.diagnosis.selected).filter(function(k){ return state.diagnosis.selected[k]; }).length;
+    $("sel-count").textContent = "已选 " + n + " / " + SUGGESTIONS.length + " 条";
+    $("btn-select-all").textContent = n === SUGGESTIONS.length ? "取消全选" : "全选";
+    $("btn-apply").textContent = "采纳 " + n + " 条并保存为新版";
+    $("btn-apply").disabled = n === 0;
+  }
+
+  function runDiagnosis(){
+    state.diagnosis.phase = "running";
+    $("phase-setup").classList.add("hidden");
+    $("phase-running").classList.remove("hidden");
+    $("foot-setup").classList.add("hidden");
+    setTimeout(function(){
+      state.diagnosis.phase = "result";
+      $("phase-running").classList.add("hidden");
+      $("phase-result").classList.remove("hidden");
+      $("foot-result").classList.remove("hidden");
+      renderSuggestions();
+    }, 1500);
+  }
+
+  function applySuggestions(){
+    var chosen = SUGGESTIONS.filter(function(s){ return state.diagnosis.selected[s.id]; });
+    var next = state.content;
+    var applied = 0;
+    chosen.forEach(function(s){
+      if (next.indexOf(s.before) !== -1) {
+        next = next.replace(s.before, s.after);
+        applied += 1;
+      }
+    });
+    if (applied === 0) {
+      showToast("所选建议与当前正文不匹配，请重新诊断");
+      return;
+    }
+    var prev = { content:state.content, version:state.version, versions:state.versions.slice(), health:state.health };
+    state.content = next;
+    state.version += 1;
+    state.versions.unshift({
+      version: state.version,
+      origin: "diagnosis-apply",
+      summary: "AI 诊断采纳 " + applied + " 条",
+      createdAt: "刚刚",
+      content: next
+    });
+    state.health = "ok";
+    state.undo = prev;
+    renderAll();
+    closeOverlay("overlay-diagnose");
+    var undo = function(){
+      state.content = prev.content;
+      state.version = prev.version;
+      state.versions = prev.versions;
+      state.health = prev.health;
+      state.undo = null;
+      renderAll();
+      showToast("已撤销，回到 v" + prev.version);
+    };
+    showToast("已保存为 v" + state.version + " · 复检通过", undo, { label:"去分发", fn:openDistribute });
+  }
+
+  // ── 编辑 ─────────────────────────────────────────────────
+  function startEdit(){
+    state.editing = true;
+    $("editor").value = state.content;
+    $("editor").classList.add("on");
+    $("doc-body").classList.add("editing");
+    $("edit-bar").classList.remove("hidden");
+    $("editor").focus();
+  }
+  function cancelEdit(){
+    if ($("editor").value !== state.content && !window.confirm("有未保存的修改，确定丢弃？")) return;
+    state.editing = false;
+    $("editor").classList.remove("on");
+    $("doc-body").classList.remove("editing");
+    $("edit-bar").classList.add("hidden");
+  }
+  function saveEdit(){
+    var next = $("editor").value;
+    if (next === state.content) { cancelEdit(); return; }
+    var prev = { content:state.content, version:state.version, versions:state.versions.slice(), health:state.health };
+    state.content = next;
+    state.version += 1;
+    state.versions.unshift({
+      version: state.version,
+      origin: "manual",
+      summary: "手动编辑",
+      createdAt: "刚刚",
+      content: next
+    });
+    state.health = "stale";
+    state.undo = prev;
+    cancelEdit();
+    renderAll();
+    var undoEdit = function(){
+      state.content = prev.content;
+      state.version = prev.version;
+      state.versions = prev.versions;
+      state.health = prev.health;
+      renderAll();
+      showToast("已撤销，回到 v" + prev.version);
+    };
+    showToast("已保存为 v" + state.version + " · 建议复检后再分发", undoEdit, { label:"去诊断", fn:openDiagnosis });
+  }
+
+  // ── 版本历史 ──────────────────────────────────────────────
+  function openHistory(){
+    renderHistory();
+    openOverlay("overlay-history");
+  }
+  function renderHistory(){
+    var html = state.versions.map(function(v){
+      var current = v.version === state.version;
+      return '<div class="ver-row" data-ver="' + v.version + '">' +
+        '<div class="ver-no">v' + v.version + '</div>' +
+        '<div class="ver-main">' +
+          '<div class="ver-sum">' + esc(v.summary) + (current ? ' <span class="ver-badge">当前</span>' : '') + '</div>' +
+          '<div class="ver-meta">' + esc(v.createdAt) + ' · ' + v.content.length.toLocaleString() + ' 字</div>' +
+          '<pre class="ver-preview hidden" id="vp-' + v.version + '">' + esc(v.content) + '</pre>' +
+        '</div>' +
+        '<button class="btn outline small" data-look="' + v.version + '">查看</button>' +
+        (current ? '' : '<button class="btn primary small" data-restore="' + v.version + '">退回</button>') +
+      '</div>';
+    }).join("");
+    $("history-body").innerHTML = html;
+  }
+  function toggleVersionPreview(n){
+    var el = $("vp-" + n);
+    if (el) el.classList.toggle("hidden");
+  }
+  function restoreVersion(n){
+    var target = state.versions.filter(function(v){ return v.version === n; })[0];
+    if (!target) return;
+    if (!window.confirm("退回 v" + n + "？会以它的内容生成一个新版本，历史都保留。")) return;
+    state.content = target.content;
+    state.version += 1;
+    state.versions.unshift({
+      version: state.version,
+      origin: "restore",
+      summary: "回退自 v" + n,
+      createdAt: "刚刚",
+      content: target.content
+    });
+    state.health = "stale";
+    renderAll();
+    closeOverlay("overlay-history");
+    showToast("已生成 v" + state.version + "（内容来自 v" + n + "），历史都还在");
+  }
+
+  // ── 分发 ─────────────────────────────────────────────────
+  function openDistribute(){
+    renderDistribute();
+    openOverlay("overlay-distribute");
+  }
+  function renderDistribute(){
+    var html = state.tools.map(function(t){
+      var latest = t.version === state.version;
+      return '<label class="tool-row">' +
+        '<input type="checkbox" data-tool="' + t.id + '" ' + (latest ? "" : "checked") + '>' +
+        '<div class="tool-main">' +
+          '<div class="tool-name">' + esc(t.name) + '</div>' +
+          '<div class="tool-meta">当前 v' + t.version + ' · 上次同步 ' + esc(t.at) + '</div>' +
+        '</div>' +
+        '<div class="tool-state ' + (latest ? "ok" : "behind") + '">' + (latest ? "已是最新" : "落后 " + (state.version - t.version) + " 版") + '</div>' +
+      '</label>';
+    }).join("");
+    $("distribute-body").innerHTML = (state.health === "ok" ? "" : '<div class="warn-tip">正文在上次诊断后有变更，建议先复检再分发。</div>') + html;
+    updateDistFoot();
+  }
+  function updateDistFoot(){
+    var n = document.querySelectorAll('#distribute-body input[data-tool]:checked').length;
+    $("btn-run-distribute").textContent = "分发到 " + n + " 个工具";
+    $("btn-run-distribute").disabled = n === 0;
+    $("dist-foot-note").textContent = "写入前会备份各工具旧版，可回滚";
+  }
+  function runDistribute(){
+    var ids = [];
+    document.querySelectorAll('#distribute-body input[data-tool]:checked').forEach(function(el){ ids.push(el.getAttribute("data-tool")); });
+    if (ids.length === 0) return;
+    state.tools.forEach(function(t){
+      if (ids.indexOf(t.id) !== -1) { t.version = state.version; t.at = "刚刚"; }
+    });
+    renderAll();
+    closeOverlay("overlay-distribute");
+    showToast("已分发到 " + ids.length + " 个工具（v" + state.version + "）");
+  }
+
+  // ── 规则与偏好查看 / 编辑 ─────────────────────────────────
+  function openPrompt(){
+    var pref = $("pref").value.trim();
+    var enabled = state.diagnosis.rules.filter(function(r){ return r.enabled || r.locked; });
+    var ruleLines = enabled.map(function(r){
+      return "- " + r.id + "（" + r.severity + " / " + (r.mode === "llm" ? "AI 语义" : "静态") + "）" + r.title;
+    }).join("\n") + "\n- 另有 SEC-02、STL-01/02、VAG-01、CON-01、DUP-01 共 6 条跨资产规则默认生效";
+    var segments = [
+      { layer:"L1", label:"规则（" + (enabled.length + 6) + " 条生效）", edit:"rules", text:ruleLines },
+      { layer:"L2", label:"诊断偏好", edit:"pref", text:pref === "" ? "（本次未设置偏好）" : pref }
+    ];
+    $("prompt-body").innerHTML = segments.map(function(s){
+      return '<div class="prompt-seg">' +
+        '<header><span class="layer">' + s.layer + '</span><span>' + esc(s.label) + '</span>' +
+        '<button class="link" style="margin-left:auto" data-edit-layer="' + s.edit + '">编辑</button></header>' +
+        '<pre>' + esc(s.text) + '</pre></div>';
+    }).join("") +
+    '<p class="meta" style="margin:2px 0 0">平台固定的判定边界与输出格式随版本升级，不在界面展示。</p>';
+    var chars = state.content.length + ruleLines.length + pref.length + 400;
+    $("prompt-meta").textContent = "约 " + chars.toLocaleString() + " 字 · 1 次调用 · deepseek-chat";
+    openOverlay("overlay-prompt");
+  }
+
+  // ── 遮罩与 toast ─────────────────────────────────────────
+  var overlayStack = [];
+  function openOverlay(id){
+    var el = $(id);
+    el.classList.add("open");
+    overlayStack = overlayStack.filter(function(x){ return x !== id; });
+    overlayStack.push(id);
+    document.body.style.overflow = "hidden";
+  }
+  function closeOverlay(id){
+    var el = $(id);
+    el.classList.remove("open");
+    overlayStack = overlayStack.filter(function(x){ return x !== id; });
+    if (overlayStack.length === 0) document.body.style.overflow = "";
+  }
+  var toastTimer = null;
+  function showToast(text, undo, action){
+    $("toast-text").textContent = text;
+    var btn = $("toast-undo");
+    if (undo) {
+      btn.classList.remove("hidden");
+      btn.onclick = function(){
+        btn.classList.add("hidden");
+        undo();
+      };
+    } else {
+      btn.classList.add("hidden");
+      btn.onclick = null;
+    }
+    var act = $("toast-action");
+    if (action) {
+      act.textContent = action.label;
+      act.classList.remove("hidden");
+      act.onclick = function(){
+        act.classList.add("hidden");
+        action.fn();
+      };
+    } else {
+      act.classList.add("hidden");
+      act.onclick = null;
+    }
+    $("toast").classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ $("toast").classList.remove("show"); }, 6000);
+  }
+
+  // ── 事件绑定 ─────────────────────────────────────────────
+  $("btn-next").onclick = function(){
+    if (this.getAttribute("data-action") === "distribute") openDistribute();
+    else openDiagnosis();
+  };
+  $("btn-more").onclick = function(e){
+    e.stopPropagation();
+    var menu = $("more-menu");
+    var open = menu.classList.toggle("hidden");
+    this.setAttribute("aria-expanded", String(!open));
+  };
+  $("more-menu").addEventListener("click", function(e){
+    var b = e.target.closest("[data-menu]");
+    if (!b) return;
+    var key = b.getAttribute("data-menu");
+    $("more-menu").classList.add("hidden");
+    $("btn-more").setAttribute("aria-expanded", "false");
+    if (key === "edit") startEdit();
+    else if (key === "history") openHistory();
+    else if (key === "diagnose") openDiagnosis();
+    else if (key === "distribute") openDistribute();
+  });
+  $("btn-run").onclick = runDiagnosis;
+  $("btn-preview").onclick = openPrompt;
+  $("btn-edit").onclick = startEdit;
+  $("btn-cancel-edit").onclick = cancelEdit;
+  $("btn-save-edit").onclick = saveEdit;
+  $("btn-apply").onclick = applySuggestions;
+  $("btn-run-distribute").onclick = runDistribute;
+  $("btn-select-all").onclick = function(){
+    var n = Object.keys(state.diagnosis.selected).filter(function(k){ return state.diagnosis.selected[k]; }).length;
+    var target = n < SUGGESTIONS.length;
+    SUGGESTIONS.forEach(function(s){ state.diagnosis.selected[s.id] = target; });
+    document.querySelectorAll("#sug-list input[data-sug]").forEach(function(cb){ cb.checked = target; });
+    updateSelection();
+  };
+
+  $("toggle-rules").onclick = function(){
+    var list = $("rule-list");
+    var collapsed = list.classList.toggle("collapsed");
+    this.textContent = collapsed ? "展开全部规则" : "收起规则";
+  };
+
+  $("pref").addEventListener("input", function(){
+    state.diagnosis.pref = this.value;
+    state.diagnosis.preset = "custom";
+    document.querySelectorAll("#preset-row .preset").forEach(function(b){ b.classList.remove("on"); });
+    updatePrefCount();
+  });
+
+  $("preset-row").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-preset]");
+    if (!btn) return;
+    var key = btn.getAttribute("data-preset");
+    if (key === "reset") key = "default";
+    state.diagnosis.pref = PRESETS[key];
+    state.diagnosis.preset = key;
+    $("pref").value = PRESETS[key];
+    document.querySelectorAll("#preset-row .preset").forEach(function(b){ b.classList.remove("on"); });
+    btn.classList.add("on");
+    updatePrefCount();
+  });
+
+  $("rule-list").addEventListener("change", function(e){
+    var cb = e.target.closest("input[data-rule]");
+    if (!cb) return;
+    var id = cb.getAttribute("data-rule");
+    state.diagnosis.rules.forEach(function(r){ if (r.id === id) r.enabled = cb.checked; });
+    renderRules();
+    var rows = document.querySelectorAll("#rule-list .rule-row");
+    var collapsed = $("rule-list").classList.contains("collapsed");
+    if (!collapsed) rows.forEach(function(r){ r.style.display = ""; });
+  });
+
+  $("sug-list").addEventListener("change", function(e){
+    var cb = e.target.closest("input[data-sug]");
+    if (!cb) return;
+    state.diagnosis.selected[cb.getAttribute("data-sug")] = cb.checked;
+    updateSelection();
+  });
+
+  $("sug-list").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-diff]");
+    if (!btn) return;
+    e.preventDefault();
+    var id = btn.getAttribute("data-diff");
+    $("diff-" + id).classList.toggle("hidden");
+    btn.textContent = $("diff-" + id).classList.contains("hidden") ? "查看差异" : "收起差异";
+  });
+
+  $("prompt-body").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-edit-layer]");
+    if (!btn) return;
+    var layer = btn.getAttribute("data-edit-layer");
+    closeOverlay("overlay-prompt");
+    if (layer === "rules") {
+      $("rule-list").classList.remove("collapsed");
+      $("toggle-rules").textContent = "收起规则";
+      $("rule-list").scrollIntoView({ block:"center" });
+    } else {
+      $("pref").focus();
+      $("pref").scrollIntoView({ block:"center" });
+    }
+  });
+
+  document.addEventListener("click", function(e){
+    if (!e.target.closest(".menu-wrap")) {
+      $("more-menu").classList.add("hidden");
+      $("btn-more").setAttribute("aria-expanded", "false");
+    }
+  });
+
+  $("btn-ignore-all").onclick = function(){
+    state.diagnosis.selected = {};
+    closeOverlay("overlay-diagnose");
+    showToast("已全部忽略本次建议，诊断结论仍保留在历史");
+  };
+
+  $("history-body").addEventListener("click", function(e){
+    var look = e.target.closest("[data-look]");
+    if (look) { toggleVersionPreview(Number(look.getAttribute("data-look"))); return; }
+    var restore = e.target.closest("[data-restore]");
+    if (restore) { restoreVersion(Number(restore.getAttribute("data-restore"))); }
+  });
+
+  $("distribute-body").addEventListener("change", updateDistFoot);
+
+  $("btn-copy-prompt").onclick = function(){
+    var text = $("prompt-body").innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ showToast("本次规则与偏好已复制"); })
+        .catch(function(){ showToast("复制失败，可手动选中"); });
+    } else {
+      showToast("当前环境不支持自动复制，可手动选中");
+    }
+  };
+
+  document.addEventListener("click", function(e){
+    var close = e.target.closest("[data-close]");
+    if (close) closeOverlay(close.getAttribute("data-close"));
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    if (state.editing) { cancelEdit(); return; }
+    if (overlayStack.length > 0) closeOverlay(overlayStack[overlayStack.length - 1]);
+  });
+
+  // 点击遮罩空白处关闭
+  document.querySelectorAll(".overlay").forEach(function(ov){
+    ov.addEventListener("mousedown", function(e){
+      if (e.target === ov) closeOverlay(ov.id);
+    });
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
