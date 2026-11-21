@@ -1777,7 +1777,6 @@ export type DistributeAction = 'create' | 'overwrite' | 'conflict' | 'unchanged'
 
 // ========== 身份工作台（redesign-identity-workbench） ==========
 
-export type DiagnosisRuleMode = 'static' | 'llm';
 
 export interface IdentitySupplement {
   hubPath: string;
