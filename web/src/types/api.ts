@@ -1774,3 +1774,212 @@ export interface SyncRunResponse {
 export type DistributeAction = 'create' | 'overwrite' | 'conflict' | 'unchanged';
 
 
+
+// ========== 身份工作台（redesign-identity-workbench） ==========
+
+export type DiagnosisRuleMode = 'static' | 'llm';
+
+export interface IdentitySupplement {
+  hubPath: string;
+  sourceTool: string;
+  importedAt: string;
+  chars: number;
+}
+
+export interface IdentityDoc {
+  hubPath: string;
+  name: string;
+  content: string;
+  lines: number;
+  chars: number;
+  lastModifiedAt: string;
+  currentVersion: number;
+  supplements: IdentitySupplement[];
+}
+
+export type IdentityVersionOrigin = 'manual' | 'diagnosis-apply' | 'restore' | 'import';
+
+export interface IdentityVersion {
+  version: number;
+  createdAt: string;
+  origin: IdentityVersionOrigin;
+  summary: string;
+  reportId?: string;
+  restoredFrom?: number;
+  chars: number;
+}
+
+export interface IdentityVersionList {
+  currentVersion: number;
+  versions: IdentityVersion[];
+  retain: number;
+}
+
+export interface IdentityVersionDetail extends IdentityVersion {
+  content: string;
+  diffFromCurrent?: string;
+}
+
+export interface DiagnosisRuleOption {
+  id: string;
+  severity: DiagnosisSeverity;
+  mode: DiagnosisRuleMode;
+  category: string;
+  signal: string;
+  recommendation: string;
+  origin: 'builtin' | 'user';
+  overridesBuiltin: boolean;
+  lockable: boolean;
+}
+
+export interface DiagnosisPreset {
+  id: 'default' | 'strict' | 'light';
+  label: string;
+  preference: string;
+}
+
+export interface DiagnosisConfig {
+  enabledRuleIds: string[];
+  preference: string;
+  presetId: DiagnosisPreset['id'] | 'custom';
+  charBudget: number;
+}
+
+export interface DiagnosisConfigDefaults {
+  rules: DiagnosisRuleOption[];
+  presets: DiagnosisPreset[];
+  config: DiagnosisConfig;
+  counts: {
+    builtin: number;
+    user: number;
+    llm: number;
+    static: number;
+    locked: number;
+  };
+}
+
+export interface PromptPreviewRequest {
+  config: DiagnosisConfig;
+}
+
+export interface PromptSegment {
+  layer: 'L0' | 'L1' | 'L2' | 'DOC';
+  label: string;
+  editable: boolean;
+  text: string;
+}
+
+export interface PromptPreviewResponse {
+  segments: PromptSegment[];
+  system: string;
+  user: string;
+  sentChars: number;
+  model: string;
+  fullDocument: boolean;
+  truncatedSections?: string[];
+}
+
+export interface DiagnosisEvidence {
+  line?: number;
+  snippet: string;
+}
+
+export interface DiagnosisSuggestion {
+  id: string;
+  ruleId: string;
+  severity: DiagnosisSeverity;
+  confidence: 'high' | 'medium';
+  title: string;
+  finding: string;
+  impact: string;
+  suggestion: string;
+  evidence: DiagnosisEvidence[];
+  patch?: { before: string; after: string };
+  insufficientEvidence?: boolean;
+}
+
+export interface DiagnosisRunRequest {
+  hubPath: string;
+  config: DiagnosisConfig;
+  previousReportId?: string;
+  force?: boolean;
+}
+
+export interface DiagnosisRunResult {
+  reportId: string;
+  overall: DiagnosisOverall;
+  mechanicalOnly: boolean;
+  suggestions: DiagnosisSuggestion[];
+  skippedRuleIds: string[];
+  rejectedCount: number;
+  disclosure: {
+    rulesVersion: string;
+    preferenceHash: string;
+    rulesFingerprint: string;
+    model: string;
+    sentChars: number;
+    fullDocument: boolean;
+    generatedAt: string;
+    cached: boolean;
+  };
+}
+
+export interface ApplySuggestionsRequest {
+  hubPath: string;
+  reportId: string;
+  suggestionIds: string[];
+  overrides?: Array<{ suggestionId: string; after: string }>;
+}
+
+export interface ApplySuggestionsResponse {
+  version: IdentityVersion;
+  content: string;
+  undoToken: string;
+  pendingDistribution: number;
+}
+
+export interface UndoResponse {
+  restoredVersion: number;
+  content: string;
+}
+
+export interface RestoreVersionRequest {
+  hubPath: string;
+  version: number;
+}
+
+export interface RestoreVersionResponse {
+  version: IdentityVersion;
+  content: string;
+  pendingDistribution: number;
+}
+
+export interface DistributionTarget {
+  toolId: string;
+  toolName: string;
+  installedVersion: number | null;
+  lastSyncedAt: string | null;
+  outdated: boolean;
+  supported: boolean;
+}
+
+export interface DistributionOverview {
+  currentVersion: number;
+  targets: DistributionTarget[];
+  pending: number;
+}
+
+export interface DistributeRequest {
+  hubPath: string;
+  version: number;
+  toolIds: string[];
+}
+
+export interface DistributeResult {
+  toolId: string;
+  ok: boolean;
+  syncedVersion?: number;
+  message?: string;
+}
+
+
