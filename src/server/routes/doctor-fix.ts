@@ -24,7 +24,12 @@ import {
 } from '../../core/doctor-fix.js';
 import type { DoctorCacheStore } from '../../core/doctor-cache.js';
 import { listCriteria, type CriterionAsset } from '../../core/criteria.js';
-import { loadAiClassifyConfig, type AiConfigStore } from '../../core/ai-config.js';
+import {
+  loadAiClassifyConfig,
+  diagnosisThinking,
+  diagnosisTimeoutMs,
+  type AiConfigStore,
+} from '../../core/ai-config.js';
 import { loadRouteRuleSet } from '../lib/rule-registry.js';
 import type { DiagnosisRuleSet } from '../../core/types.js';
 import type { LlmClient } from '../../core/skill-ai-classification.js';
@@ -138,7 +143,12 @@ export function createDoctorFixRoutes(deps: DoctorFixRouteDeps = {}): Hono {
     }
 
     const config = loadAiConfig(deps);
-    const llm = deps.llmClient ?? createOpenAiLlmClient(config);
+    // 修复建议按诊断深度偏好决定是否放开思考
+    const llm =
+      deps.llmClient ??
+      createOpenAiLlmClient(config, diagnosisTimeoutMs(config), undefined, {
+        thinking: diagnosisThinking(config),
+      });
     try {
       const report = await diagnoseAsset(parsed.input, {
         fs,

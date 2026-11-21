@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AiConfigDialog, type AiConfigPreset } from '@/components/skills/AiConfigDialog';
+import { AiConfigDialog, AI_PRESETS } from '@/components/skills/AiConfigDialog';
 import { SkillsCheckupSection } from '@/components/doctor/SkillsCheckupSection';
 import { cn } from '@/lib/utils';
 import { countBySeverity, groupHealthIssues } from '@/lib/issue-groups';
@@ -42,14 +42,6 @@ import {
 } from './ScreenFrame';
 import { api } from '@/lib/api';
 import type { GovernanceHealth } from '@/types/api';
-
-/** 厂商预设（与原型一致；只填地址与模型，Key 由用户自填） */
-export const AI_PRESETS: AiConfigPreset[] = [
-  { id: 'deepseek', label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-  { id: 'doubao', label: '豆包', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3', model: 'doubao-seed-1-6' },
-  { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-  { id: 'ollama', label: '本地 Ollama', baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:14b' },
-];
 
 function gradeLabel(health: GovernanceHealth): string {
   switch (health.grade) {

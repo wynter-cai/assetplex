@@ -15,7 +15,12 @@ import type { GithubHttpClient, GithubRawResponse } from '../../../src/core/gith
 import type { AiClassifyConfig } from '../../../src/core/ai-config.js';
 
 const RAW = 'https://raw.githubusercontent.com';
-const CFG: AiClassifyConfig = { baseUrl: 'https://llm.test/v1', apiKey: 'k', model: 'm' };
+const CFG: AiClassifyConfig = {
+  baseUrl: 'https://llm.test/v1',
+  apiKey: 'k',
+  model: 'm',
+  diagnosisDepth: 'quality',
+};
 
 class MemoryCache implements AiClassifyCacheStore {
   data: Record<string, AiClassifyCacheEntry> = {};

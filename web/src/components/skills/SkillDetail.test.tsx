@@ -178,7 +178,7 @@ describe('SkillDetail 收藏来源徽章', () => {
 });
 
 describe('SkillDetail AI 智能分类', () => {
-  const aiConfig = { baseUrl: 'https://api.example.com/v1', model: 'lite-model', hasApiKey: true };
+  const aiConfig = { baseUrl: 'https://api.example.com/v1', model: 'lite-model', hasApiKey: true, diagnosisDepth: 'quality' as const };
 
   beforeEach(() => {
     vi.spyOn(api, 'getSkill').mockResolvedValue({ skill: marketSkill, rawContent: '# airbnb\n内容' });
@@ -209,7 +209,7 @@ describe('SkillDetail AI 智能分类', () => {
   });
 
   it('未配置时单条分类弹配置对话框，不发起分类请求', async () => {
-    vi.spyOn(api, 'getAiClassifyConfig').mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false });
+    vi.spyOn(api, 'getAiClassifyConfig').mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false, diagnosisDepth: 'quality' });
     const classifySpy = vi.spyOn(api, 'aiClassifySkills');
     renderDetail(marketSkill);
     fireEvent.click(await screen.findByRole('button', { name: 'AI 分类' }));
@@ -218,7 +218,7 @@ describe('SkillDetail AI 智能分类', () => {
   });
 
   it('配置保存成功后自动续跑单条分类', async () => {
-    vi.spyOn(api, 'getAiClassifyConfig').mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false });
+    vi.spyOn(api, 'getAiClassifyConfig').mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false, diagnosisDepth: 'quality' });
     vi.spyOn(api, 'saveAiClassifyConfig').mockResolvedValue(aiConfig);
     vi.spyOn(api, 'aiClassifySkills').mockResolvedValue({
       classified: [], cacheHits: 0, skipped: [], failed: [],
@@ -237,7 +237,7 @@ describe('SkillDetail AI 智能分类', () => {
 describe('SkillDetail 资产医生入口', () => {
   beforeEach(() => {
     vi.spyOn(api, 'getSkill').mockResolvedValue({ skill: librarySelfBuilt, rawContent: '# mine\n内容' });
-    vi.spyOn(api, 'getAiClassifyConfig').mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false });
+    vi.spyOn(api, 'getAiClassifyConfig').mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false, diagnosisDepth: 'quality' });
     vi.spyOn(api, 'getDoctorSummary').mockResolvedValue({
       kind: 'skill',
       hubRelativePath: 'skills/mine/SKILL.md',

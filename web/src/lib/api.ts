@@ -49,6 +49,8 @@ import type {
   CurateBatchResult,
   AiClassifyConfigView,
   SaveAiClassifyConfigInput,
+  AiConnectionTestInput,
+  AiConnectionTestResult,
   ScanWithInsights,
   SyncRunResponse,
   OnboardingStateResponse,
@@ -369,6 +371,11 @@ export const api = {
   saveAiClassifyConfig: (body: SaveAiClassifyConfigInput) =>
     request<AiClassifyConfigView>('/skills/ai-classify/config', {
       method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  testAiConnection: (body: AiConnectionTestInput) =>
+    request<AiConnectionTestResult>('/skills/ai-classify/test', {
+      method: 'POST',
       body: JSON.stringify(body),
     }),
   aiClassifySkills: (ids?: string[]) =>

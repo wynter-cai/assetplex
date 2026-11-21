@@ -2,8 +2,10 @@
  * OpenAI 兼容 LLM 客户端测试
  *
  * 关键约束：火山方舟 doubao-seed-2.x 系列默认开启深度思考，分类闭集任务
- * 不需要思考链（并发下思考延迟会撞 30s 超时），请求体必须显式
- * thinking.type=disabled（方舟 Chat API 扩展字段，OpenAI 兼容服务会忽略未知字段）。
+ * 不需要思考链（并发下思考延迟会撞 30s 超时），请求体显式
+ * thinking.type=disabled。该字段是方舟扩展参数，其他厂商模型（glm、deepseek 等）
+ * 会直接 400（实证：glm-5.3-flash 报 "thinking.type disabled is not supported"），
+ * 因此只对方舟 doubao-seed-2 系列发送。
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createOpenAiLlmClient } from '../../../src/server/lib/openai-llm-client.js';
@@ -13,6 +15,7 @@ const config: AiClassifyConfig = {
   baseUrl: 'https://ark.example.com/api/v3/',
   apiKey: 'test-key',
   model: 'doubao-test',
+  diagnosisDepth: 'quality',
 };
 
 interface Capture {
@@ -49,11 +52,14 @@ describe('createOpenAiLlmClient', () => {
     expect(headers['Content-Type']).toBe('application/json');
   });
 
-  it('请求体显式关闭深度思考 thinking.type=disabled，并带模型/消息/确定性参数', async () => {
+  it('方舟 doubao-seed-2 请求体关闭深度思考 thinking.type=disabled，并带模型/消息/确定性参数', async () => {
     vi.stubGlobal('fetch', mockFetchOk());
-    await createOpenAiLlmClient(config).chat({ system: 'sys', user: 'usr' });
+    await createOpenAiLlmClient({ ...config, model: 'doubao-seed-2-0-lite' }).chat({
+      system: 'sys',
+      user: 'usr',
+    });
     expect(mockCapture.body).toMatchObject({
-      model: 'doubao-test',
+      model: 'doubao-seed-2-0-lite',
       temperature: 0,
       stream: false,
       thinking: { type: 'disabled' },
@@ -62,6 +68,25 @@ describe('createOpenAiLlmClient', () => {
         { role: 'user', content: 'usr' },
       ],
     });
+  });
+
+  it('诊断类任务传 thinking=default 时不强制关思考（doubao-seed-2 也不带该字段）', async () => {
+    vi.stubGlobal('fetch', mockFetchOk());
+    await createOpenAiLlmClient({ ...config, model: 'doubao-seed-2-0-lite' }, 90_000, undefined, {
+      thinking: 'default',
+    }).chat({ system: 's', user: 'u' });
+    expect(mockCapture.body).toMatchObject({ model: 'doubao-seed-2-0-lite', stream: false });
+    expect(mockCapture.body).not.toHaveProperty('thinking');
+  });
+
+  it('非方舟 seed-2 模型不发送 thinking 字段（避免 glm/deepseek 等 400）', async () => {
+    vi.stubGlobal('fetch', mockFetchOk());
+    await createOpenAiLlmClient({ ...config, model: 'glm-5.3-flash' }).chat({
+      system: 's',
+      user: 'u',
+    });
+    expect(mockCapture.body).toMatchObject({ model: 'glm-5.3-flash', temperature: 0, stream: false });
+    expect(mockCapture.body).not.toHaveProperty('thinking');
   });
 
   it('成功时返回 choices[0].message.content 文本', async () => {

@@ -141,12 +141,17 @@ function buildApp(opts: AppOptions = {}) {
 }
 
 describe('GET/PUT /api/skills/ai-classify/config', () => {
-  it('未配置时读取返回空配置（hasApiKey=false，无错误）', async () => {
+  it('未配置时读取返回空配置（hasApiKey=false，诊断深度默认 quality）', async () => {
     const { app } = buildApp();
     const res = await app.request('/api/skills/ai-classify/config');
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ baseUrl: '', model: '', hasApiKey: false });
+    expect(body).toEqual({
+      baseUrl: '',
+      model: '',
+      hasApiKey: false,
+      diagnosisDepth: 'quality',
+    });
   });
 
   it('保存成功返回脱敏视图，读取不回传 apiKey 明文', async () => {
@@ -158,7 +163,12 @@ describe('GET/PUT /api/skills/ai-classify/config', () => {
     });
     expect(put.status).toBe(200);
     const putBody = await put.json();
-    expect(putBody).toEqual({ baseUrl: 'https://api.example.com/v1', model: 'lite', hasApiKey: true });
+    expect(putBody).toEqual({
+      baseUrl: 'https://api.example.com/v1',
+      model: 'lite',
+      hasApiKey: true,
+      diagnosisDepth: 'quality',
+    });
     expect(JSON.stringify(putBody)).not.toContain('sk-secret');
 
     const get = await app.request('/api/skills/ai-classify/config');
@@ -201,6 +211,114 @@ describe('GET/PUT /api/skills/ai-classify/config', () => {
     });
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/baseUrl/);
+  });
+
+  it('可保存诊断深度 speed 并回读；非法取值返回 400', async () => {
+    const { app } = buildApp();
+    const put = await app.request('/api/skills/ai-classify/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseUrl: 'https://a.com/v1',
+        apiKey: 'sk-x',
+        model: 'm',
+        diagnosisDepth: 'speed',
+      }),
+    });
+    expect(put.status).toBe(200);
+    expect((await put.json()).diagnosisDepth).toBe('speed');
+
+    const get = await app.request('/api/skills/ai-classify/config');
+    expect((await get.json()).diagnosisDepth).toBe('speed');
+
+    const bad = await app.request('/api/skills/ai-classify/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseUrl: 'https://a.com/v1',
+        apiKey: 'sk-x',
+        model: 'm',
+        diagnosisDepth: 'ultra',
+      }),
+    });
+    expect(bad.status).toBe(400);
+  });
+});
+
+describe('POST /api/skills/ai-classify/test', () => {
+  const READY_CONFIG = { baseUrl: 'https://api.example.com/v1', apiKey: 'sk-test', model: 'lite-model' };
+
+  it('已保存完整配置时可直接测试，返回 ok 与模型名', async () => {
+    const { app, llm } = buildApp({ config: READY_CONFIG });
+    const res = await app.request('/api/skills/ai-classify/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+    expect(body.model).toBe('lite-model');
+    expect(typeof body.latencyMs).toBe('number');
+    expect(llm.calls).toBe(1);
+  });
+
+  it('保存前可用草稿三项直接测试（apiKey 明文只用于本次请求）', async () => {
+    const { app, llm } = buildApp();
+    const res = await app.request('/api/skills/ai-classify/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseUrl: 'https://draft.example.com/v1',
+        apiKey: 'sk-draft',
+        model: 'draft-model',
+      }),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+    expect(body.model).toBe('draft-model');
+    expect(llm.calls).toBe(1);
+  });
+
+  it('草稿 apiKey 留空时沿用已保存的 Key', async () => {
+    const { app, llm } = buildApp({ config: READY_CONFIG });
+    const res = await app.request('/api/skills/ai-classify/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseUrl: 'https://new.example.com/v1', apiKey: '', model: 'new-model' }),
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json()).ok).toBe(true);
+    expect(llm.calls).toBe(1);
+  });
+
+  it('缺 apiKey 且无已存值：400 且不调模型', async () => {
+    const { app, llm } = buildApp();
+    const res = await app.request('/api/skills/ai-classify/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseUrl: 'https://a.com/v1', model: 'm' }),
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/apiKey/);
+    expect(llm.calls).toBe(0);
+  });
+
+  it('模型调用失败时返回 ok=false 与原因，不抛 500', async () => {
+    const { app } = buildApp({
+      config: READY_CONFIG,
+      llm: makeLlm([new Error('LLM 返回 401：invalid api key')]),
+    });
+    const res = await app.request('/api/skills/ai-classify/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(body.message).toMatch(/401/);
   });
 });
 

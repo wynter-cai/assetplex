@@ -40,7 +40,12 @@ const RULE_SET: DiagnosisRuleSet = {
   ],
 };
 
-const CONFIG: AiClassifyConfig = { baseUrl: 'https://demo.local/v1', apiKey: 'k', model: 'demo-model' };
+const CONFIG: AiClassifyConfig = {
+  baseUrl: 'https://demo.local/v1',
+  apiKey: 'k',
+  model: 'demo-model',
+  diagnosisDepth: 'quality',
+};
 
 function memoryCache(): DoctorCacheStore & { size(): number } {
   let data: Record<string, never> = {};

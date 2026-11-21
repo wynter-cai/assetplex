@@ -50,6 +50,7 @@ import {
 import {
   loadAiClassifyConfig,
   isAiConfigComplete,
+  resolveAiConnectionTestConfig,
   saveAiClassifyConfig,
   toAiConfigView,
 } from '../../core/ai-config.js';
@@ -466,22 +467,90 @@ export function skillsRouteFactory(
     } catch {
       return c.json({ error: '请求体必须是 JSON' }, 400);
     }
-    const parsed = body as { baseUrl?: unknown; apiKey?: unknown; model?: unknown } | null;
+    const parsed = body as {
+      baseUrl?: unknown;
+      apiKey?: unknown;
+      model?: unknown;
+      diagnosisDepth?: unknown;
+    } | null;
     if (typeof parsed?.baseUrl !== 'string' || typeof parsed?.model !== 'string') {
       return c.json({ error: 'baseUrl 与 model 必须是字符串' }, 400);
     }
     if (parsed.apiKey !== undefined && typeof parsed.apiKey !== 'string') {
       return c.json({ error: 'apiKey 必须是字符串或缺省（缺省保留旧值）' }, 400);
     }
+    if (
+      parsed.diagnosisDepth !== undefined &&
+      parsed.diagnosisDepth !== 'quality' &&
+      parsed.diagnosisDepth !== 'speed'
+    ) {
+      return c.json({ error: 'diagnosisDepth 只能是 quality 或 speed' }, 400);
+    }
     try {
       const view = saveAiClassifyConfig(deps.aiConfigStore ?? nodeAiConfigStore, {
         baseUrl: parsed.baseUrl,
         apiKey: parsed.apiKey as string | undefined,
         model: parsed.model,
+        ...(parsed.diagnosisDepth === undefined
+          ? {}
+          : { diagnosisDepth: parsed.diagnosisDepth as 'quality' | 'speed' }),
       });
       return c.json(view);
     } catch (err) {
       return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
+    }
+  });
+
+  /** 连通性测试：支持草稿覆盖（apiKey 留空沿用已保存值），只发一次最小请求 */
+  routes.post('/ai-classify/test', async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: '请求体必须是 JSON' }, 400);
+    }
+    const parsed = (body ?? {}) as { baseUrl?: unknown; apiKey?: unknown; model?: unknown };
+    if (
+      (parsed.baseUrl !== undefined && typeof parsed.baseUrl !== 'string') ||
+      (parsed.apiKey !== undefined && typeof parsed.apiKey !== 'string') ||
+      (parsed.model !== undefined && typeof parsed.model !== 'string')
+    ) {
+      return c.json({ error: 'baseUrl/apiKey/model 必须是字符串或缺省' }, 400);
+    }
+
+    let config: ReturnType<typeof resolveAiConnectionTestConfig>;
+    try {
+      config = resolveAiConnectionTestConfig(
+        loadAiClassifyConfig(deps.aiConfigStore ?? nodeAiConfigStore),
+        {
+          baseUrl: parsed.baseUrl as string | undefined,
+          apiKey: parsed.apiKey as string | undefined,
+          model: parsed.model as string | undefined,
+        },
+      );
+    } catch (err) {
+      return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
+    }
+
+    // 测试是用户点了按钮在等结果，超时压短且不重试
+    const llm =
+      deps.llmClient ??
+      createOpenAiLlmClient(config, 15_000, {
+        maxRetries: 0,
+        baseDelayMs: 0,
+        sleep: () => Promise.resolve(),
+      });
+    const startedAt = Date.now();
+    try {
+      await llm.chat({ system: '你是连通性测试助手。', user: '请只回复 OK' });
+      return c.json({ ok: true, latencyMs: Date.now() - startedAt, model: config.model });
+    } catch (err) {
+      return c.json({
+        ok: false,
+        latencyMs: Date.now() - startedAt,
+        model: config.model,
+        message: err instanceof Error ? err.message : String(err),
+      });
     }
   });
 

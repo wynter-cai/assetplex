@@ -17,6 +17,8 @@ vi.mock('@/lib/api', () => ({
   api: {
     getHubConfig: vi.fn(),
     saveHubConfig: vi.fn(),
+    getAiClassifyConfig: vi.fn(),
+    saveAiClassifyConfig: vi.fn(),
   },
 }));
 
@@ -57,6 +59,7 @@ function renderPage(): RenderResult {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(api.getHubConfig).mockResolvedValue(CONFIG);
+  vi.mocked(api.getAiClassifyConfig).mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false, diagnosisDepth: 'quality' });
 });
 
 describe('设置页版本号（I6）', () => {

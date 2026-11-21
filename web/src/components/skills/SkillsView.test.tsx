@@ -421,8 +421,8 @@ describe('SkillsView 批量收藏', () => {
 });
 
 describe('SkillsView AI 智能分类', () => {
-  const aiConfig = { baseUrl: 'https://api.example.com/v1', model: 'lite-model', hasApiKey: true };
-  const emptyConfig = { baseUrl: '', model: '', hasApiKey: false };
+  const aiConfig = { baseUrl: 'https://api.example.com/v1', model: 'lite-model', hasApiKey: true, diagnosisDepth: 'quality' as const };
+  const emptyConfig = { baseUrl: '', model: '', hasApiKey: false, diagnosisDepth: 'quality' as const };
 
   beforeEach(() => {
     vi.spyOn(api, 'listSkills').mockResolvedValue(result);
@@ -500,6 +500,7 @@ describe('SkillsView AI 智能分类', () => {
         baseUrl: 'https://api.example.com/v1',
         apiKey: 'sk-xxx',
         model: 'lite-model',
+        diagnosisDepth: 'quality',
       });
     });
     await waitFor(() => {
@@ -525,6 +526,7 @@ describe('SkillsView AI 智能分类', () => {
         baseUrl: 'https://api.example.com/v1',
         apiKey: undefined,
         model: 'lite-model',
+        diagnosisDepth: 'quality',
       });
     });
   });

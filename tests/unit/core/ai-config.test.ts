@@ -30,9 +30,9 @@ class MemoryAiConfigStore implements AiConfigStore {
 }
 
 describe('loadAiClassifyConfig', () => {
-  it('从未保存过时返回空配置，不抛错', () => {
+  it('从未保存过时返回空配置，不抛错（诊断深度默认 quality）', () => {
     const config = loadAiClassifyConfig(new MemoryAiConfigStore());
-    expect(config).toEqual({ baseUrl: '', apiKey: '', model: '' });
+    expect(config).toEqual({ baseUrl: '', apiKey: '', model: '', diagnosisDepth: 'quality' });
   });
 
   it('保存后读取返回完整配置（含 apiKey，供服务端调用 LLM 使用）', () => {
@@ -42,7 +42,14 @@ describe('loadAiClassifyConfig', () => {
       baseUrl: 'https://api.example.com/v1',
       apiKey: 'sk-xxx',
       model: 'lite',
+      diagnosisDepth: 'quality',
     });
+  });
+
+  it('老配置文件无 diagnosisDepth 字段时按 quality 处理', () => {
+    const store = new MemoryAiConfigStore();
+    store.data = { baseUrl: 'https://old.com/v1', apiKey: 'sk-old', model: 'old' };
+    expect(loadAiClassifyConfig(store).diagnosisDepth).toBe('quality');
   });
 });
 
@@ -54,7 +61,39 @@ describe('saveAiClassifyConfig', () => {
       apiKey: 'sk-xxx',
       model: 'lite-model',
     });
-    expect(view).toEqual({ baseUrl: 'https://api.example.com/v1', model: 'lite-model', hasApiKey: true });
+    expect(view).toEqual({
+      baseUrl: 'https://api.example.com/v1',
+      model: 'lite-model',
+      hasApiKey: true,
+      diagnosisDepth: 'quality',
+    });
+  });
+
+  it('可显式保存诊断深度，后续保存未传时保留原值', () => {
+    const store = new MemoryAiConfigStore();
+    saveAiClassifyConfig(store, {
+      baseUrl: 'https://a.com/v1',
+      apiKey: 'sk-x',
+      model: 'm1',
+      diagnosisDepth: 'speed',
+    });
+    expect(loadAiClassifyConfig(store).diagnosisDepth).toBe('speed');
+
+    saveAiClassifyConfig(store, { baseUrl: 'https://a.com/v1', model: 'm1' });
+    expect(loadAiClassifyConfig(store).diagnosisDepth).toBe('speed');
+  });
+
+  it('诊断深度取值非法时抛错且不写入', () => {
+    const store = new MemoryAiConfigStore();
+    expect(() =>
+      saveAiClassifyConfig(store, {
+        baseUrl: 'https://a.com/v1',
+        apiKey: 'sk-x',
+        model: 'm1',
+        diagnosisDepth: 'fast' as unknown as 'speed',
+      }),
+    ).toThrow(/diagnosisDepth/);
+    expect(store.saves).toBe(0);
   });
 
   it('apiKey 缺省时保留已存值（合并语义）', () => {
@@ -112,11 +151,12 @@ describe('saveAiClassifyConfig', () => {
 });
 
 describe('toAiConfigView', () => {
-  it('未配置时 hasApiKey=false', () => {
-    expect(toAiConfigView({ baseUrl: '', apiKey: '', model: '' })).toEqual({
+  it('未配置时 hasApiKey=false，诊断深度回传 quality', () => {
+    expect(toAiConfigView({ baseUrl: '', apiKey: '', model: '', diagnosisDepth: 'quality' })).toEqual({
       baseUrl: '',
       model: '',
       hasApiKey: false,
+      diagnosisDepth: 'quality',
     });
   });
 });

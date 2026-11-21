@@ -2,9 +2,9 @@
  * OpenAI 兼容 LLM 客户端（LlmClient 的 Node fetch 实现）
  *
  * POST {baseUrl}/chat/completions，Bearer 鉴权，非流式。
- * 默认 thinking.type=disabled：火山方舟 doubao-seed-2.x 系列默认开启深度思考，
- * 九分类闭集任务不需要思维链，思考延迟在并发下会撞超时；该字段是方舟 Chat API
- * 扩展参数，标准 OpenAI 兼容服务对未知字段通常忽略。
+ * 仅对火山方舟 doubao-seed-2.x 发送 thinking.type=disabled：该系列默认开启
+ * 深度思考，九分类闭集任务不需要思维链，思考延迟在并发下会撞超时。
+ * 这是方舟扩展参数，其他厂商（glm/deepseek 等）不认识会直接 400，故按模型名收窄。
  * 429 限流按指数退避自动重试（优先采用 Retry-After），实测 Agent Plan 账号级
  * 频率墙是瞬态的；其他非 2xx / 结构错误 / 超时不重试，直接抛出计入 failed。
  */
@@ -41,6 +41,20 @@ function parseRetryAfterMs(header: string | null): number | null {
   return Number(header.trim()) * 1000;
 }
 
+/** 方舟 doubao-seed-2.x 支持并需要显式关闭深度思考；其他模型不认这个扩展字段 */
+function shouldDisableThinking(model: string): boolean {
+  return model.trim().toLowerCase().startsWith('doubao-seed-2');
+}
+
+/**
+ * 思考策略（只对支持该扩展的方舟 doubao-seed-2 生效）：
+ * - disabled（默认）：强制关闭——闭集分类等简单任务，快且省
+ * - default：不下发该字段，沿用模型/服务端默认——诊断、修复建议等需要推理的任务
+ */
+export interface LlmThinkingOptions {
+  thinking?: 'disabled' | 'default';
+}
+
 /** 创建 OpenAI 兼容客户端 */
 export function createOpenAiLlmClient(
   config: AiClassifyConfig,
@@ -50,7 +64,9 @@ export function createOpenAiLlmClient(
     baseDelayMs: DEFAULT_RETRY_BASE_DELAY_MS,
     sleep: realSleep,
   },
+  options: LlmThinkingOptions = {},
 ): LlmClient {
+  const disableThinking = (options.thinking ?? 'disabled') === 'disabled' && shouldDisableThinking(config.model);
   return {
     async chat(input: { system: string; user: string }): Promise<string> {
       const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
@@ -62,7 +78,7 @@ export function createOpenAiLlmClient(
         ],
         temperature: 0,
         stream: false,
-        thinking: { type: 'disabled' },
+        ...(disableThinking ? { thinking: { type: 'disabled' } } : {}),
       });
 
       let lastError = '';

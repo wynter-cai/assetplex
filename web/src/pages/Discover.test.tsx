@@ -62,7 +62,7 @@ beforeEach(() => {
   github.preview.mockResolvedValue({ skillPath: 'skills/foo/SKILL.md', name: 'foo', description: 'Foo 技能', content: '正文', contentTruncated: false, supportingFiles: [] });
   github.curate.mockResolvedValue({ created: [{ id: 'foo', name: 'foo' }], skipped: [], failed: [], backupRefs: [], suggestDoctor: true } as unknown as GithubCurateResult);
   (api.listSkills as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [], total: 0 });
-  (api.getAiClassifyConfig as ReturnType<typeof vi.fn>).mockResolvedValue({ baseUrl: 'https://llm.test/v1', model: 'm', hasApiKey: true });
+  (api.getAiClassifyConfig as ReturnType<typeof vi.fn>).mockResolvedValue({ baseUrl: 'https://llm.test/v1', model: 'm', hasApiKey: true, diagnosisDepth: 'quality' });
 });
 
 describe('Discover 页', () => {
@@ -97,7 +97,7 @@ describe('Discover 页', () => {
   });
 
   it('未配置 AI：智能打标按钮置灰', async () => {
-    (api.getAiClassifyConfig as ReturnType<typeof vi.fn>).mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false });
+    (api.getAiClassifyConfig as ReturnType<typeof vi.fn>).mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false, diagnosisDepth: 'quality' });
     renderPage();
     await toCandidateStep();
     expect(screen.getByRole('button', { name: /智能打标/ })).toBeDisabled();

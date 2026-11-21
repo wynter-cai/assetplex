@@ -22,7 +22,12 @@ import {
 } from '../../core/arbitration.js';
 import type { CriterionAsset } from '../../core/criteria.js';
 import { listCriteria } from '../../core/criteria.js';
-import { loadAiClassifyConfig, type AiConfigStore } from '../../core/ai-config.js';
+import {
+  loadAiClassifyConfig,
+  diagnosisThinking,
+  diagnosisTimeoutMs,
+  type AiConfigStore,
+} from '../../core/ai-config.js';
 import { AiConfigIncompleteError, type LlmClient } from '../../core/skill-ai-classification.js';
 import type { ArbitrationCacheStore } from '../../core/arbitration-cache.js';
 import { nodeAiConfigStore, nodeArbitrationCacheStore } from '../lib/node-ai-classify-store.js';
@@ -113,7 +118,12 @@ export function createArbitrationRoutes(deps: ArbitrationRouteDeps = {}): Hono {
 
     const aiConfigStore = deps.aiConfigStore ?? nodeAiConfigStore;
     const config = loadAiClassifyConfig(aiConfigStore);
-    const llm = deps.llmClient ?? createOpenAiLlmClient(config);
+    // 冲突仲裁属于分析任务，按诊断深度偏好决定是否放开思考
+    const llm =
+      deps.llmClient ??
+      createOpenAiLlmClient(config, diagnosisTimeoutMs(config), undefined, {
+        thinking: diagnosisThinking(config),
+      });
 
     try {
       const outcome = await arbitrateConflict(parsed.input, {

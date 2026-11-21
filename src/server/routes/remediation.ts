@@ -41,7 +41,13 @@ import {
   type DoctorDispatchItem,
 } from '../../core/doctor-apply.js';
 import { hashCriteria, listCriteria, type CriterionAsset } from '../../core/criteria.js';
-import { loadAiClassifyConfig, isAiConfigComplete, type AiConfigStore } from '../../core/ai-config.js';
+import {
+  loadAiClassifyConfig,
+  isAiConfigComplete,
+  diagnosisThinking,
+  diagnosisTimeoutMs,
+  type AiConfigStore,
+} from '../../core/ai-config.js';
 import type { LlmClient } from '../../core/skill-ai-classification.js';
 import { invalidateDistributionIndex } from '../../core/distribution-index.js';
 import { appendActivity, type AppendActivityInput } from '../../core/activity-log.js';
@@ -399,7 +405,11 @@ const prepareDraftFor = async (
       fs: { read: deps.read },
       getCriteria: deps.getCriteria ?? listCriteria,
       cache: deps.fixCache ?? nodeFixDraftCacheStore,
-      llm: deps.llmClient ?? createOpenAiLlmClient(config),
+      llm:
+        deps.llmClient ??
+        createOpenAiLlmClient(config, diagnosisTimeoutMs(config), undefined, {
+          thinking: diagnosisThinking(config),
+        }),
       config,
       ...(deps.now === undefined ? {} : { now: deps.now }),
     },

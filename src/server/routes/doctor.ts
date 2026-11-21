@@ -29,6 +29,8 @@ import { readDoctorSummary } from '../../core/doctor-summary.js';
 import {
   loadAiClassifyConfig,
   isAiConfigComplete,
+  diagnosisThinking,
+  diagnosisTimeoutMs,
   type AiConfigStore,
 } from '../../core/ai-config.js';
 import type { LlmClient } from '../../core/skill-ai-classification.js';
@@ -158,7 +160,12 @@ export function createDoctorRoutes(deps: DoctorRouteDeps = {}): Hono {
     }
 
     const config = loadAiClassifyConfig(deps.aiConfigStore ?? nodeAiConfigStore);
-    const llm = deps.llmClient ?? createOpenAiLlmClient(config);
+    // 诊断按用户选的深度偏好决定是否放开思考；深度模式给足超时
+    const llm =
+      deps.llmClient ??
+      createOpenAiLlmClient(config, diagnosisTimeoutMs(config), undefined, {
+        thinking: diagnosisThinking(config),
+      });
 
     try {
       const report = await diagnoseAsset(parsed.input, {

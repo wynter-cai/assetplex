@@ -83,7 +83,12 @@ const SOURCES: SkillSources = {
   workspaceDirs: [],
 };
 
-const CONFIG: AiClassifyConfig = { baseUrl: 'https://api.example.com/v1', apiKey: 'sk-test', model: 'lite-model' };
+const CONFIG: AiClassifyConfig = {
+  baseUrl: 'https://api.example.com/v1',
+  apiKey: 'sk-test',
+  model: 'lite-model',
+  diagnosisDepth: 'quality',
+};
 const NOW = () => '2026-10-06T00:00:00.000Z';
 
 function baseFiles(): Record<string, string> {

@@ -620,11 +620,15 @@ export interface SkillDistributionExecuteResponse {
   distributionIndexRefreshed: boolean;
 }
 
+/** 诊断深度偏好：quality=优先深度（更准更慢），speed=优先速度（更快更省） */
+export type DiagnosisDepth = 'quality' | 'speed';
+
 /** AI 分类配置视图（apiKey 脱敏，明文永不回传） */
 export interface AiClassifyConfigView {
   baseUrl: string;
   model: string;
   hasApiKey: boolean;
+  diagnosisDepth: DiagnosisDepth;
 }
 
 /** 保存 AI 分类配置入参：apiKey 缺省表示保留已存值 */
@@ -632,6 +636,23 @@ export interface SaveAiClassifyConfigInput {
   baseUrl: string;
   apiKey?: string;
   model: string;
+  /** 缺省表示保留当前偏好 */
+  diagnosisDepth?: DiagnosisDepth;
+}
+
+/** AI 连通性测试入参：字段缺省或留空时沿用已保存配置 */
+export interface AiConnectionTestInput {
+  baseUrl?: string;
+  apiKey?: string;
+  model?: string;
+}
+
+/** AI 连通性测试结果：参数问题才 400，模型侧失败用 ok=false 携带原因 */
+export interface AiConnectionTestResult {
+  ok: boolean;
+  latencyMs: number;
+  model: string;
+  message?: string;
 }
 
 /** AI 分类单条失败明细 */
@@ -1773,10 +1794,7 @@ export interface SyncRunResponse {
 /** 分发四分类（纯函数 onboarding-distribute 派生） */
 export type DistributeAction = 'create' | 'overwrite' | 'conflict' | 'unchanged';
 
-
-
 // ========== 身份工作台（redesign-identity-workbench） ==========
-
 
 export interface IdentitySupplement {
   hubPath: string;
