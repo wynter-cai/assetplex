@@ -1953,6 +1953,8 @@ export interface ApplySuggestionsResponse {
   content: string;
   undoToken: string;
   pendingDistribution: number;
+  applied: string[];
+  failed: Array<{ suggestionId: string; reason: string }>;
 }
 
 export interface UndoResponse {

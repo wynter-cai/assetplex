@@ -367,6 +367,8 @@ export interface RuleFinding {
   impact: string;
   suggestion: string;
   evidence: FindingEvidence[];
+  /** 可由模型给出的逐字替换对（身份诊断采纳用；静态规则通常没有） */
+  patch?: { before: string; after: string };
   /** true = 证据不足：不计分、不可修复、不进建议 */
   insufficientEvidence: boolean;
   fixable: boolean;
@@ -539,7 +541,7 @@ export interface DiagnosisSuggestion {
   impact: string;
   suggestion: string;
   evidence: DiagnosisEvidence[];
-  /** 原文 → 建议后的替换对，供前端 diff 与一键采纳 */
+  /** 原文与建议后的替换对，供前端 diff 与一键采纳 */
   patch?: { before: string; after: string };
   /** 证据不足时不得以确定语气呈现 */
   insufficientEvidence?: boolean;
@@ -578,10 +580,14 @@ export interface ApplySuggestionsRequest {
 export interface ApplySuggestionsResponse {
   version: IdentityVersion;
   content: string;
-  /** 供 undo 使用 */
+  /** 供 undo 使用（当前实现为本次生成的版本号字符串） */
   undoToken: string;
   /** 应用后仍有未分发工具 */
   pendingDistribution: number;
+  /** 已应用的建议 id（按应用顺序） */
+  applied: string[];
+  /** 未能应用的条目与原因（如「原文片段已变化」） */
+  failed: Array<{ suggestionId: string; reason: string }>;
 }
 
 export interface UndoResponse {

@@ -224,6 +224,7 @@ export function suggestionFromFinding(finding: RuleFinding): DiagnosisSuggestion
       ...(evidence.line === null ? {} : { line: evidence.line }),
       snippet: evidence.snippet,
     })),
+    ...(finding.patch === undefined ? {} : { patch: finding.patch }),
     ...(finding.insufficientEvidence ? { insufficientEvidence: true } : {}),
   };
 }

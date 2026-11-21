@@ -35,7 +35,8 @@ export const IDENTITY_SYSTEM_PROMPT = [
   '',
   '【输出格式】',
   '只输出 JSON，不要 Markdown 代码块、不要解释：',
-  '{"findings":[{"ruleId":"ID-03","severity":"high|medium|low","confidence":"high|medium","title":"一句话结论","finding":"哪里有问题","impact":"不修会怎样","suggestion":"最小改法","evidence":[{"line":12,"snippet":"原文片段，必须逐字来自正文"}]}]}',
+  '{"findings":[{"ruleId":"ID-03","severity":"high|medium|low","confidence":"high|medium","title":"一句话结论","finding":"哪里有问题","impact":"不修会怎样","suggestion":"最小改法","evidence":[{"line":12,"snippet":"原文片段，必须逐字来自正文"}],"patch":{"before":"要替换的原文（逐字，可为一行或一段）","after":"替换后的文本（可多行）"}}]}',
+  'patch 可选：只有能给出可直接替换的原文时才输出；before 必须逐字来自正文，after 为空串表示删除该段。',
 ].join('\n');
 
 /** L2 偏好块的权限边界（偏好不能改变判定标准与安全规则） */

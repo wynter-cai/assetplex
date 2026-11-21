@@ -179,3 +179,46 @@ describe('预览与实跑一致（Requirement 4.2）', () => {
     expect(prompts[0]?.user).toBe(expected.user);
   });
 });
+
+describe('可选 patch（T7 采纳依据）', () => {
+  const withPatch = JSON.stringify({
+    findings: [
+      {
+        ruleId: 'ID-01',
+        severity: 'high',
+        confidence: 'high',
+        finding: '没有角色陈述',
+        impact: '无法判断扮演谁',
+        suggestion: '补职能',
+        evidence: [{ line: 3, snippet: '一名架构师。' }],
+        patch: { before: '一名架构师。', after: '一名 AI 方案架构师。' },
+      },
+      {
+        ruleId: 'ID-07',
+        severity: 'low',
+        confidence: 'medium',
+        finding: '没有示例',
+        impact: '',
+        suggestion: '补示例',
+        evidence: [{ line: 3, snippet: '一名架构师。' }],
+        patch: { before: '', after: 'x' },
+      },
+    ],
+  });
+
+  it('合法 patch 透传；before 为空的 patch 视为无效但保留该条结论', async () => {
+    const llm: LlmClient = { chat: async () => withPatch };
+    const result = await runIncrementalChecks(
+      {
+        kind: 'identity',
+        hubRelativePath: 'identity/profile.md',
+        content: CONTENT,
+        staticFindings: [],
+        ruleSet: { version: '1.0.0', updatedAt: '2026-11-21', rules: RULES },
+      },
+      { llm },
+    );
+    expect(result.findings[0]?.patch).toEqual({ before: '一名架构师。', after: '一名 AI 方案架构师。' });
+    expect(result.findings[1]?.patch).toBeUndefined();
+  });
+});

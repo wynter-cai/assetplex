@@ -13,6 +13,11 @@ import { ensureDir, safeRemove } from '../../utils/fs.js';
 import { listHubFiles, readHubFile, writeHubFile } from '../../core/hub-files.js';
 import { MAIN_PROFILE_PATH, type IdentitySourceFile } from '../../core/identity-doc.js';
 import type { VersionFs } from '../../core/identity-versions.js';
+import {
+  readIdentityReport,
+  saveIdentityReport,
+  type IdentityReportStore,
+} from '../../core/identity-apply.js';
 
 /** 版本根目录（Hub 内） */
 export const IDENTITY_VERSIONS_DIR = '.identity-versions';
@@ -74,6 +79,11 @@ export const nodeIdentitySource = {
         return { hubPath: file.relativePath, content, modifiedAt: file.modified };
       });
   },
+};
+
+export const nodeIdentityReportStore: IdentityReportStore = {
+  save: (record) => saveIdentityReport(nodeIdentityVersionFs, record),
+  read: (reportId) => readIdentityReport(nodeIdentityVersionFs, reportId),
 };
 
 export const nodeIdentityProfile = {

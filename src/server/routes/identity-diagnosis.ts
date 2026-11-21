@@ -37,7 +37,8 @@ import type { LlmClient } from '../../core/skill-ai-classification.js';
 import type { DiagnosisConfig, DiagnosisRuleSet, DiagnosisRunRequest } from '../../core/types.js';
 import { loadRouteRuleSet } from '../lib/rule-registry.js';
 import { nodeAiConfigStore, nodeDoctorCacheStore } from '../lib/node-ai-classify-store.js';
-import { nodeIdentitySource } from '../lib/node-identity-store.js';
+import { nodeIdentityReportStore, nodeIdentitySource } from '../lib/node-identity-store.js';
+import type { IdentityReportStore } from '../../core/identity-apply.js';
 import { createOpenAiLlmClient } from '../lib/openai-llm-client.js';
 
 export interface IdentityDiagnosisRouteDeps {
@@ -47,6 +48,8 @@ export interface IdentityDiagnosisRouteDeps {
   aiConfigStore?: AiConfigStore;
   llmClient?: LlmClient;
   cache?: DoctorCacheStore;
+  /** 诊断报告留档（采纳应用按 reportId 取回） */
+  reportStore?: IdentityReportStore;
   listSourceFiles?: () => IdentitySourceFile[];
   now?: () => string;
 }
@@ -61,6 +64,7 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
   const listSourceFiles = deps.listSourceFiles ?? nodeIdentitySource.list;
   const aiConfigStore = deps.aiConfigStore ?? nodeAiConfigStore;
   const cache = deps.cache ?? nodeDoctorCacheStore;
+  const reportStore = deps.reportStore ?? nodeIdentityReportStore;
   const now = deps.now ?? (() => new Date().toISOString());
 
   /** 规则集不可用时的统一出口 */
@@ -212,11 +216,17 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
       }
     }
 
+    const reportId = identityReportId(fingerprint, contentHash, generatedAt);
+    const suggestions = findings.filter((finding) => !finding.ignored).map(suggestionFromFinding);
+    if (suggestions.length > 0) {
+      reportStore.save({ reportId, generatedAt, contentHash, suggestions });
+    }
+
     return c.json({
-      reportId: identityReportId(fingerprint, contentHash, generatedAt),
+      reportId,
       overall: overallFromFindings([], findings),
       mechanicalOnly,
-      suggestions: findings.filter((finding) => !finding.ignored).map(suggestionFromFinding),
+      suggestions,
       skippedRuleIds: skippedIdentityRuleIds(ruleSet, config),
       rejectedCount,
       disclosure: {

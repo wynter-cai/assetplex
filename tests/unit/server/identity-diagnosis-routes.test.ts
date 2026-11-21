@@ -11,6 +11,7 @@ import { IDENTITY_SYSTEM_PROMPT } from '../../../src/core/identity-prompt.js';
 import type { AiConfigStore, AiClassifyConfig } from '../../../src/core/ai-config.js';
 import type { LlmClient } from '../../../src/core/skill-ai-classification.js';
 import type { DoctorCacheStore, DoctorCacheEntry } from '../../../src/core/doctor-cache.js';
+import type { IdentityReportRecord } from '../../../src/core/identity-apply.js';
 import type { DiagnosisRuleSet } from '../../../src/core/types.js';
 import type { IdentitySourceFile } from '../../../src/core/identity-doc.js';
 
@@ -78,6 +79,7 @@ const VALID_OUTPUT = JSON.stringify({
 interface Harness {
   calls: number;
   cache: DoctorCacheStore;
+  reports: Map<string, IdentityReportRecord>;
   prompts: Array<{ system: string; user: string }>;
   get: (path: string) => Promise<{ status: number; json: () => Promise<Record<string, unknown>> }>;
   post: (path: string, body: unknown) => Promise<{ status: number; json: () => Promise<Record<string, unknown>> }>;
@@ -104,12 +106,19 @@ function harness(opts: { ai?: boolean; llmOutput?: string } = {}): Harness {
     },
   };
   const sources = (): IdentitySourceFile[] => [{ hubPath: HUB_PATH, content: CONTENT, modifiedAt: '2026-11-21T00:00:00.000Z' }];
+  const reports = new Map<string, IdentityReportRecord>();
   const routes = createIdentityDiagnosisRoutes({
     ruleSet: RULE_SET,
     aiConfigStore,
     cache,
     llmClient: llm,
     listSourceFiles: sources,
+    reportStore: {
+      save: (record) => {
+        reports.set(record.reportId, record);
+      },
+      read: (id) => reports.get(id) ?? null,
+    },
     now: () => '2026-11-21T12:00:00.000Z',
   });
   const get = async (path: string) => {
@@ -131,6 +140,7 @@ function harness(opts: { ai?: boolean; llmOutput?: string } = {}): Harness {
       return calls;
     },
     cache,
+    reports,
     prompts,
     get,
     post,
@@ -225,6 +235,15 @@ describe('POST /run（Requirement 5.3）', () => {
     const second = await (await h.post('/run', { hubPath: HUB_PATH, config })).json();
     expect((second.disclosure as { cached: boolean }).cached).toBe(true);
     expect(h.calls).toBe(1);
+  });
+
+  it('报告留档：run 返回的 reportId 可按 id 取回同批建议', async () => {
+    const h = harness();
+    const { config } = (await defaults(h)) as { config: Record<string, unknown> };
+    const body = await (await h.post('/run', { hubPath: HUB_PATH, config })).json();
+    const stored = h.reports.get(String(body.reportId));
+    expect(stored).toBeDefined();
+    expect(stored?.suggestions).toEqual(body.suggestions);
   });
 
   it('偏好变化让缓存失效（指纹入 key）', async () => {

@@ -138,6 +138,15 @@ function parseEvidenceList(raw: unknown): RawEvidence[] {
   return out;
 }
 
+/** 可选 patch：before 必须非空（after 允许为空串＝删除该段），超长视为模型噪声丢弃 */
+function parsePatch(raw: unknown): { before: string; after: string } | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const p = raw as Record<string, unknown>;
+  if (!isNonEmptyString(p['before']) || typeof p['after'] !== 'string') return undefined;
+  if (p['before'].length > 2000 || p['after'].length > 4000) return undefined;
+  return { before: p['before'], after: p['after'] };
+}
+
 function buildFinding(
   rule: DiagnosisRule,
   entry: Record<string, unknown>,
@@ -154,6 +163,7 @@ function buildFinding(
   }
   const first = located[0];
   if (first === undefined) return null;
+  const patch = parsePatch(entry['patch']);
   return {
     id: `${rule.id}:${context.hubRelativePath}:${first.line}:${index}`,
     ruleId: rule.id,
@@ -166,6 +176,7 @@ function buildFinding(
     impact: isNonEmptyString(entry['impact']) ? entry['impact'] : '',
     suggestion: entry['suggestion'],
     evidence: located.map((item) => evidenceAt(context.hubRelativePath, context.doc.lines, item.line)),
+    ...(patch === undefined ? {} : { patch }),
     insufficientEvidence: false,
     fixable: true,
     ignored: false,

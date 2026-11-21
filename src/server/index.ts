@@ -32,6 +32,7 @@ import { createDoctorFixRoutes } from './routes/doctor-fix.js';
 import { createDiagnosisRoutes } from './routes/diagnosis.js';
 import { identityRoutes } from './routes/identity.js';
 import { createIdentityDiagnosisRoutes } from './routes/identity-diagnosis.js';
+import { identityApplyRoutes } from './routes/identity-apply.js';
 import { loadMergedRuleSet } from './lib/rule-registry.js';
 import { createGovernanceRoutes } from './routes/governance.js';
 import { createHomeRoutes } from './routes/home.js';
@@ -98,6 +99,7 @@ export async function startServer(options: ServerOptions = {}): Promise<void> {
   );
   app.route('/api/doctor', createDoctorFixRoutes({ ruleSet: mergedRules.ruleSet }));
   app.route('/api/identity', identityRoutes);
+  app.route('/api/identity', identityApplyRoutes);
   app.route(
     '/api/identity/diagnosis',
     createIdentityDiagnosisRoutes({
