@@ -4,7 +4,7 @@
  * 只存配置与摘要，不存正文；localStorage 不可用或内容损坏时静默降级为 null。
  */
 
-import type { DiagnosisConfig } from '@/types/api';
+import type { DiagnosisConfig, DiagnosisConfigDefaults } from '@/types/api';
 import type { LastDiagnosis } from './identity-status';
 
 const PREFS_KEY = 'assetplex.identity.diagnosis.v1';
@@ -48,6 +48,22 @@ export function loadDiagnosisPrefs(): DiagnosisConfig | null {
 
 export function saveDiagnosisPrefs(config: DiagnosisConfig): void {
   writeJson(PREFS_KEY, config);
+}
+
+/** 把本机保存的偏好转成可用配置：规则集变化后丢弃失效 ruleId，全失效时回退默认 */
+export function mergeDiagnosisConfig(
+  defaults: DiagnosisConfigDefaults,
+  saved: DiagnosisConfig | null,
+): DiagnosisConfig {
+  if (saved === null) return defaults.config;
+  const allowed = new Set(defaults.rules.map((rule) => rule.id));
+  const enabled = saved.enabledRuleIds.filter((id) => allowed.has(id));
+  return {
+    enabledRuleIds: enabled.length > 0 ? enabled : defaults.config.enabledRuleIds,
+    preference: saved.preference,
+    presetId: saved.presetId,
+    charBudget: saved.charBudget,
+  };
 }
 
 function isLastDiagnosis(value: unknown): value is LastDiagnosis {

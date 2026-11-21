@@ -6,10 +6,10 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/lib/toast-store';
 import { api } from '@/lib/api';
+import { mergeDiagnosisConfig } from '@/lib/identity-prefs';
 import { useIdentityDiagnosis, useIdentityWriteActions } from '@/lib/use-identity-workbench';
 import type {
   ApplySuggestionsResponse,
@@ -20,20 +20,9 @@ import type {
 } from '@/types/api';
 import { DiagnosisSetup } from './DiagnosisSetup';
 import { DiagnosisFooter } from './DiagnosisFooter';
+import { DiagnosisRunning } from './DiagnosisRunning';
 import { PromptPreviewDialog } from './PromptPreviewDialog';
 import { SuggestionList } from './SuggestionList';
-
-function mergeConfig(defaults: DiagnosisConfigDefaults, saved: DiagnosisConfig | null): DiagnosisConfig {
-  if (saved === null) return defaults.config;
-  const allowed = new Set(defaults.rules.map((rule) => rule.id));
-  const enabled = saved.enabledRuleIds.filter((id) => allowed.has(id));
-  return {
-    enabledRuleIds: enabled.length > 0 ? enabled : defaults.config.enabledRuleIds,
-    preference: saved.preference,
-    presetId: saved.presetId,
-    charBudget: saved.charBudget,
-  };
-}
 
 interface DiagnosisDrawerProps {
   open: boolean;
@@ -75,7 +64,7 @@ export function DiagnosisDrawer({
 
   useEffect(() => {
     if (!open || defaults === undefined) return;
-    setConfig((current) => current ?? mergeConfig(defaults, savedConfig));
+    setConfig((current) => current ?? mergeDiagnosisConfig(defaults, savedConfig));
   }, [open, defaults, savedConfig]);
 
   useEffect(() => {
@@ -190,12 +179,11 @@ export function DiagnosisDrawer({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {phase === 'running' && (
-            <div className="flex flex-col items-center gap-3 py-16 text-center">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <h3 className="text-16 font-medium">正在诊断身份档案</h3>
-              <p className="text-13 text-muted-foreground">先跑静态规则，再让模型补语义判断</p>
-              {!aiConfigured && <p className="text-13 text-warning">本次仅静态检查</p>}
-            </div>
+            <DiagnosisRunning
+              aiConfigured={aiConfigured}
+              model={previewData?.model ?? ''}
+              sentChars={previewData === null ? null : previewData.sentChars}
+            />
           )}
 
           {phase === 'setup' && (
@@ -260,6 +248,16 @@ export function DiagnosisDrawer({
                   : null
               }
               aiConfigured={result.disclosure.model !== ''}
+              provenance={
+                result.mechanicalOnly
+                  ? null
+                  : {
+                      model: result.disclosure.model,
+                      sentChars: result.disclosure.sentChars,
+                      cached: result.disclosure.cached,
+                      generatedAt: result.disclosure.generatedAt,
+                    }
+              }
               skippedCount={result.skippedRuleIds.length}
             />
           )}

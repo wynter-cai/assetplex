@@ -37,6 +37,7 @@ function renderList(
   onToggleAll = vi.fn(),
   notice: string | null = null,
   aiConfigured = false,
+  provenance: { model: string; sentChars: number; cached: boolean; generatedAt: string } | null = null,
 ): ReturnType<typeof render> {
   return render(
     <MemoryRouter>
@@ -52,6 +53,7 @@ function renderList(
         applying={false}
         notice={notice}
         aiConfigured={aiConfigured}
+        provenance={provenance}
         skippedCount={1}
       />
     </MemoryRouter>,
@@ -80,6 +82,19 @@ describe('SuggestionList（T12）', () => {
   it('已配置 AI 但语义未完成时提示检查设置', () => {
     renderList(new Set(), vi.fn(), vi.fn(), '已配置 AI，但本次语义检查未完成。', true);
     expect(screen.getByRole('link', { name: '检查 AI 设置' })).toBeInTheDocument();
+  });
+
+  it('AI 成功参与时展示模型、字数与时间，让用户确认调用成功', () => {
+    renderList(new Set(), vi.fn(), vi.fn(), null, true, {
+      model: 'demo-model',
+      sentChars: 6173,
+      cached: false,
+      generatedAt: '2026-11-21T14:30:00.000Z',
+    });
+    const line = screen.getByTestId('diagnosis-provenance');
+    expect(line).toHaveTextContent('AI 语义已参与');
+    expect(line).toHaveTextContent('demo-model');
+    expect(line).toHaveTextContent('6,173 字');
   });
 
   it('证据行号、证据不足标记与并排差异都可见', () => {

@@ -64,6 +64,8 @@ interface SuggestionListProps {
   notice: string | null;
   /** 本次是否配置了 AI：决定降级提示给「去配置」还是「检查设置」 */
   aiConfigured: boolean;
+  /** AI 实际参与时的来源信息：让用户确认调用成功 */
+  provenance: { model: string; sentChars: number; cached: boolean; generatedAt: string } | null;
   skippedCount: number;
 }
 
@@ -79,6 +81,7 @@ export function SuggestionList({
   applying,
   notice,
   aiConfigured,
+  provenance,
   skippedCount,
 }: SuggestionListProps): JSX.Element {
   const [openDiff, setOpenDiff] = useState<Set<string>>(new Set());
@@ -110,6 +113,13 @@ export function SuggestionList({
             {skippedCount > 0 ? ` · 已跳过 ${skippedCount} 条规则` : ''}
           </span>
         </div>
+        {provenance !== null && (
+          <p className="text-12 text-muted-foreground" data-testid="diagnosis-provenance">
+            {provenance.cached ? '复用上次 AI 结论' : 'AI 语义已参与'} · {provenance.model} · 发送{' '}
+            {provenance.sentChars.toLocaleString()} 字 ·{' '}
+            {new Date(provenance.generatedAt).toLocaleString('zh-CN', { hour12: false })}
+          </p>
+        )}
         {notice !== null && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-13 text-warning">
             <span>{notice}</span>

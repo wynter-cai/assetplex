@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadDiagnosisPrefs, loadLastDiagnosis, saveDiagnosisPrefs, saveLastDiagnosis } from './identity-prefs';
-import type { DiagnosisConfig } from '@/types/api';
+import { loadDiagnosisPrefs, loadLastDiagnosis, mergeDiagnosisConfig, saveDiagnosisPrefs, saveLastDiagnosis } from './identity-prefs';
+import type { DiagnosisConfig, DiagnosisConfigDefaults } from '@/types/api';
 
 const config: DiagnosisConfig = {
   enabledRuleIds: ['ID-01', 'ID-03'],
@@ -41,5 +41,38 @@ describe('identity-prefs', () => {
     };
     saveLastDiagnosis(last);
     expect(loadLastDiagnosis()).toEqual(last);
+  });
+});
+
+describe('mergeDiagnosisConfig', () => {
+  const defaults: DiagnosisConfigDefaults = {
+    rules: [
+      { id: 'ID-01', severity: 'high', mode: 'llm', category: 'identity', signal: 's', recommendation: 'r', origin: 'builtin', overridesBuiltin: false, lockable: true },
+      { id: 'SEC-01', severity: 'high', mode: 'static', category: 'security', signal: 's', recommendation: 'r', origin: 'builtin', overridesBuiltin: false, lockable: false },
+    ],
+    presets: [],
+    config: { enabledRuleIds: ['ID-01', 'SEC-01'], preference: '', presetId: 'default', charBudget: 6000 },
+    counts: { builtin: 2, user: 0, llm: 1, static: 1, locked: 1 },
+  };
+
+  it('丢弃规则集里已不存在的 ruleId', () => {
+    const merged = mergeDiagnosisConfig(defaults, {
+      enabledRuleIds: ['ID-01', 'ID-99'],
+      preference: '保留我',
+      presetId: 'custom',
+      charBudget: 6000,
+    });
+    expect(merged.enabledRuleIds).toEqual(['ID-01']);
+    expect(merged.preference).toBe('保留我');
+  });
+
+  it('保存的规则全部失效时回退默认配置', () => {
+    const merged = mergeDiagnosisConfig(defaults, {
+      enabledRuleIds: ['ID-99'],
+      preference: '',
+      presetId: 'custom',
+      charBudget: 6000,
+    });
+    expect(merged.enabledRuleIds).toEqual(['ID-01', 'SEC-01']);
   });
 });
