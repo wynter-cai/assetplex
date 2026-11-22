@@ -16,7 +16,8 @@ const kwFile = process.argv[2] || '.privacy-keywords.local';
 const ref = process.argv[3] || 'HEAD';
 
 // 已知中性占位（脱敏后合法存在，通用形态命中这些不算泄露）
-const PLACEHOLDER = /^(?:demo|testuser|tester|samplesubject|sample|test|example|public|admin|wynter)$/i;
+// me / user / username 为通用代词占位（如 C:\Users\me），不含任何可识别身份信息
+const PLACEHOLDER = /^(?:demo|testuser|tester|samplesubject|sample|test|example|public|admin|wynter|me|user|username)$/i;
 
 function run(args) {
   try { return execFileSync('git', args, { encoding: 'utf-8', maxBuffer: 512 * 1024 * 1024 }); }

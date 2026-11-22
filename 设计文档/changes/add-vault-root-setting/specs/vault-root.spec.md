@@ -28,7 +28,7 @@
 ### Requirement 2：修改资产库位置并可迁移现有资产
 
 #### Scenario 2.1 迁移到空目录
-- Given 当前库在 `C:\Users\me\.assetplex`，其中有 12 个资产文件
+- Given 当前库在 `C:\Users\demo\.assetplex`，其中有 12 个资产文件
 - When 用户在设置页输入 `D:\AssetPlex` 并勾选「迁移现有资产」后保存
 - Then 现有资产被完整复制到 `D:\AssetPlex`，指针文件写入新路径
 - And 原目录保留不删除，界面提示「已迁移 N 个文件，原目录仍保留可手工清理」
