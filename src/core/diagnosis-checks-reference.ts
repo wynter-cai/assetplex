@@ -99,19 +99,39 @@ const STL_02: StaticCheck = {
   },
 };
 
+const DATE_TOKEN = /\b20\d{2}-\d{2}-\d{2}\b/;
+/** 指针语境：路径是被引用的事实源，不是本机实现细节，降级而非判错 */
+const POINTER_CONTEXT = /见|详见|参见|以[^，。；]{0,40}为准|唯一事实源|指针|指向/;
+
 const ID_09: StaticCheck = {
   ruleId: 'ID-09',
   run(ctx) {
     const hits: CheckHit[] = [];
-    const patterns: Array<{ pattern: RegExp; detail: string }> = [
-      { pattern: ABSOLUTE_PATH, detail: '人设里出现本机绝对路径：身份只保留跨项目稳定内容' },
-      { pattern: TICKET_ID, detail: '人设里出现工单/项目编号：项目信息应下沉到规则或对话' },
-      { pattern: /\b20\d{2}-\d{2}-\d{2}\b/, detail: '人设里出现具体日期：时效性内容不属于身份' },
-      { pattern: /客户|项目代号|内部项目/, detail: '人设里出现客户或项目代号：不可跨项目稳定成立' },
-    ];
-    for (const item of patterns) {
-      const line = lineOfMatch(ctx.doc.lines, item.pattern);
-      if (line !== null) hits.push({ line, detail: item.detail });
+    const pathLine = lineOfMatch(ctx.doc.lines, ABSOLUTE_PATH);
+    if (pathLine !== null) {
+      const text = ctx.doc.lines[pathLine - 1] ?? '';
+      hits.push({
+        line: pathLine,
+        detail: '人设里出现本机绝对路径：身份只保留跨项目稳定内容',
+        ...(POINTER_CONTEXT.test(text) ? { severity: 'low' as const } : {}),
+      });
+    }
+    const ticketLine = lineOfMatch(ctx.doc.lines, TICKET_ID);
+    if (ticketLine !== null) {
+      hits.push({ line: ticketLine, detail: '人设里出现工单/项目编号：项目信息应下沉到规则或对话' });
+    }
+    const dateLine = lineOfMatch(ctx.doc.lines, DATE_TOKEN);
+    if (dateLine !== null) {
+      // 日期常是「某日定/某日明确」的溯源标注或版本记录，降为 low，不作为高风险必报
+      hits.push({
+        line: dateLine,
+        detail: '人设里出现具体日期：确认是溯源标注还是时效性内容（时效性内容不属于身份）',
+        severity: 'low',
+      });
+    }
+    const clientLine = lineOfMatch(ctx.doc.lines, /客户|项目代号|内部项目/);
+    if (clientLine !== null) {
+      hits.push({ line: clientLine, detail: '人设里出现客户或项目代号：不可跨项目稳定成立' });
     }
     return hits;
   },

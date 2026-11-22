@@ -173,6 +173,17 @@ describe('引用组', () => {
     expect(ids(run('identity', 'identity/profile.md', '- 相关工单 FEAT-12 与 d:/demo/path'))).toContain('ID-09');
   });
 
+  it('降级：溯源日期与指针型绝对路径报 low，实现型绝对路径仍为 high', () => {
+    const date = hitFor(run('identity', 'identity/profile.md', '- 写作口径（demo-user 2026-01-15 确认，长期有效）：结论先行'), 'ID-09');
+    expect(date.severity).toBe('low');
+
+    const pointer = hitFor(run('identity', 'identity/profile.md', '- 平台规则以 d:/demo/rules.md 为准'), 'ID-09');
+    expect(pointer.severity).toBe('low');
+
+    const impl = hitFor(run('identity', 'identity/profile.md', '- 扩展目录已迁到 d:/demo/extensions'), 'ID-09');
+    expect(impl.severity).toBe('high');
+  });
+
   it('反例：引用文件存在时不报 SK-09', () => {
     const content = `${GOOD_SKILL}\n\n细节见 references/detail.md\n`;
     expect(ids(run('skill', 'skills/demo-skill/SKILL.md', content, { exists: () => true }))).not.toContain('SK-09');

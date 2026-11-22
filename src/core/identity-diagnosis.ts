@@ -21,8 +21,12 @@ import type {
   RuleFinding,
 } from './types.js';
 
-/** 身份档案单次发送字符预算（与 IDENTITY_DOC_CHAR_LIMIT 同口径） */
-export const IDENTITY_CHAR_BUDGET = 6000;
+/**
+ * 身份档案单次发送字符预算（整条 user 消息口径，含规则块、偏好块与正文）。
+ * 正文上限 IDENTITY_DOC_CHAR_LIMIT=6000，另有规则块 / 偏好块 / 行号等约 2-3k 拼装开销，
+ * 预算必须覆盖「正文上限 + 拼装开销」，否则正文稍长的档案会被静默跳过 AI 诊断。
+ */
+export const IDENTITY_CHAR_BUDGET = 10000;
 
 /** 偏好文本上限 */
 export const PREFERENCE_MAX_CHARS = 600;

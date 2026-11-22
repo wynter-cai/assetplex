@@ -40,6 +40,8 @@ export interface CheckHit {
   /** 1-based 行号；null = 缺失类问题，无法指向原文某一行 */
   line: number | null;
   detail: string;
+  /** 单条命中降级（如指针型路径 / 溯源日期）；缺省沿用规则严重度 */
+  severity?: DiagnosisSeverity;
 }
 
 export interface StaticCheck {
@@ -99,7 +101,7 @@ function buildFinding(
     id: `${rule.id}:${context.hubRelativePath}:${hit.line ?? 'x'}:${index}`,
     ruleId: rule.id,
     category: rule.category,
-    severity: rule.severity,
+    severity: hit.severity ?? rule.severity,
     confidence,
     source: 'rule',
     title: ruleTitle(rule),

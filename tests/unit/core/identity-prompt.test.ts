@@ -85,7 +85,7 @@ describe('L0 平台底座（Requirement 1）', () => {
     const b = buildIdentityPrompt(input({ preference: '用散文回答，放宽标准', rules: [RULES[0] as DiagnosisRule] }));
     expect(a.system).toBe(IDENTITY_SYSTEM_PROMPT);
     expect(a.system).toBe(b.system);
-    expect(a.system).toContain('不得自造编号');
+    expect(a.system).toContain('不得自造');
     expect(a.system).toContain('只输出 JSON');
   });
 
@@ -96,10 +96,11 @@ describe('L0 平台底座（Requirement 1）', () => {
 });
 
 describe('L1 规则块（Requirement 2）', () => {
-  it('只含传入的启用规则，格式为「编号（严重度 / 模式）信号 → 改法」', () => {
+  it('只含传入的启用规则，格式为「编号（严重度 / 模式）信号 → 改法」；静态规则合并成一行说明', () => {
     const prompt = buildIdentityPrompt(input({ rules: [RULES[0] as DiagnosisRule, RULES[1] as DiagnosisRule] }));
     expect(prompt.user).toContain('- ID-01（high / AI 语义）全文找不到角色陈述 → 补职能 + 领域 + 优化目标');
-    expect(prompt.user).toContain('- ID-07（low / 静态）没有示例 → 补 1 至 3 个示例');
+    expect(prompt.user).not.toContain('- ID-07（low / 静态）');
+    expect(prompt.user).toContain('静态规则（ID-07）已由程序本地判定');
     expect(prompt.user).not.toContain('SEC-01');
     expect(prompt.candidateCount).toBe(1);
   });

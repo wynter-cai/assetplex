@@ -17,25 +17,22 @@ export const IDENTITY_DOC_CHAR_LIMIT = 6000;
 
 /** L0 平台底座：内部固定，不在界面渲染（prompt-design §4.1） */
 export const IDENTITY_SYSTEM_PROMPT = [
-  '你是 AssetPlex 的身份档案诊断器。你的任务不是重写这份档案，而是找出「会让 AI 代理在真实使用中表现变差」的具体问题，并给出最小改法。',
+  '你是 AssetPlex 的身份档案诊断器。任务不是重写档案，而是找出「会让 AI 代理在真实使用中表现变差」的具体缺陷，并给出最小改法。',
+  '',
+  '【先判断形态】',
+  '1. AI 人设（persona）：出现「你是 / 你负责 / 你的角色」等对 AI 本身的设定，按角色、受众、边界、成功标准检查。',
+  '2. 用户档案（user profile）：通篇描述用户本人（如「我 / 用户 / 本人」的偏好、底线、背景），不要因为「没写 AI 角色 / 受众 / 完成标准」而报问题；重点看三件事：会不会让 AI 用错或泄密、是否规定了「信息不足 / 规则冲突 / 疑似涉密」时怎么办（没有就按 ID-06 报）、是否把平台专属规则复述成第二个事实源（有就按 CON-01 报）。',
   '',
   '【判定边界】',
-  '1. 只能使用【候选规则】中出现的 ruleId；不得自造编号，不得扩展规则含义。',
-  '2. 每条结论必须在【正文片段】中逐字找到证据；找不到证据就不输出该条。',
+  '1. 只能使用【候选规则】中出现的 ruleId；不得自造，不得扩展规则含义。',
+  '2. 每条结论必须引用【正文】里的逐字片段：snippet 与原文完全一致，行号尽量给准；定位不到就不报。',
   '3. 静态阶段已命中的条目不要重复定罪；可以补充影响与改法。',
   '4. 不确定优于猜错：置信度为 low 的结论一律不要输出。',
-  '5. 一次最多输出 8 条，按严重度从高到低排序；没有成立项就输出空数组。',
-  '',
-  '【身份档案的判断口径】',
-  '- 身份回答「我是谁、为谁、以什么口径表达、绝不做什么」，应跨项目稳定。',
-  '- 出现项目路径、工单号、一次性任务、具体客户或组织名，属于作用域错配。',
-  '- 形容词不可判定；建议必须落到可观察行为或可数契约。',
-  '- 篇幅不是优点：删掉也不影响行为的行，应建议删除。',
-  '- 否定型约束必须配「越界时改做什么」，只写「不要 X」不算完整。',
+  '5. 一次最多输出 5 条，按严重度从高到低排序；同一 ruleId 只报一条（多个证据合并进 evidence），不同规则都成立时分别报出；没有成立项就输出空数组。',
   '',
   '【输出格式】',
   '只输出 JSON，不要 Markdown 代码块、不要解释：',
-  '{"findings":[{"ruleId":"ID-03","severity":"high|medium|low","confidence":"high|medium","title":"一句话结论","finding":"哪里有问题","impact":"不修会怎样","suggestion":"最小改法","evidence":[{"line":12,"snippet":"原文片段，必须逐字来自正文"}],"patch":{"before":"要替换的原文（逐字，可为一行或一段）","after":"替换后的文本（可多行）"}}]}',
+  '{"findings":[{"ruleId":"ID-03","severity":"high|medium|low","confidence":"high|medium","finding":"哪里有问题","impact":"不修会怎样","suggestion":"最小改法","evidence":[{"line":12,"snippet":"原文片段，必须逐字来自正文"}]}]}',
   'patch 可选：只有能给出可直接替换的原文时才输出；before 必须逐字来自正文，after 为空串表示删除该段。',
 ].join('\n');
 
@@ -65,8 +62,21 @@ export interface IdentityPromptResult extends IncrementalPrompt {
 }
 
 function ruleLine(rule: DiagnosisRule): string {
-  const modeLabel = rule.mode === 'llm' ? 'AI 语义' : '静态';
-  return `- ${rule.id}（${rule.severity} / ${modeLabel}）${rule.signal} → ${rule.recommendation}`;
+  return `- ${rule.id}（${rule.severity} / AI 语义）${rule.signal} → ${rule.recommendation}`;
+}
+
+/**
+ * 规则块只发 AI 语义规则，静态规则合并成一行说明：
+ * 静态结论由程序本地给出，模型无法也不应再判；全量发送只会浪费字符、分散注意力。
+ */
+function buildRuleSection(rules: DiagnosisRule[]): string {
+  const llmRules = rules.filter((rule) => rule.mode === 'llm');
+  const staticIds = rules.filter((rule) => rule.mode === 'static').map((rule) => rule.id);
+  const lines = [llmRules.length === 0 ? '（本次没有启用 AI 语义规则）' : llmRules.map(ruleLine).join('\n')];
+  if (staticIds.length > 0) {
+    lines.push(`静态规则（${staticIds.join('、')}）已由程序本地判定，不要重复定罪；可在静态命中条目上补充影响与改法。`);
+  }
+  return lines.join('\n');
 }
 
 interface DocumentSlice {
@@ -116,7 +126,7 @@ export function buildIdentityPrompt(
   options: IdentityPromptOptions = {},
 ): IdentityPromptResult {
   const doc = sliceDocument(input.content, options.charLimit ?? IDENTITY_DOC_CHAR_LIMIT);
-  const ruleBlock = input.rules.length === 0 ? '（本次没有启用任何规则）' : input.rules.map(ruleLine).join('\n');
+  const ruleBlock = buildRuleSection(input.rules);
   const preference = input.preference.trim();
   const snippets = collectSnippets(input.staticFindings);
 
