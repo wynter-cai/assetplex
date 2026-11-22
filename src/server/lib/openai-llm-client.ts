@@ -53,6 +53,13 @@ function shouldDisableThinking(model: string): boolean {
  */
 export interface LlmThinkingOptions {
   thinking?: 'disabled' | 'default';
+  /**
+   * 思考预算（OpenAI 兼容 reasoning_effort）。火山方舟 glm-5.3 系列强制深度思考且无法关闭
+   * （thinking.type=disabled 返回 400），但支持用 reasoning_effort 收窄思考量：
+   * 实测同一诊断 prompt 下，不下发时 300s 内只思考不产出，low 约 1-2k 字思考后正常输出。
+   * 不传则不下发该字段。
+   */
+  reasoningEffort?: 'low' | 'medium' | 'high';
 }
 
 /** 创建 OpenAI 兼容客户端 */
@@ -79,6 +86,7 @@ export function createOpenAiLlmClient(
         temperature: 0,
         stream: false,
         ...(disableThinking ? { thinking: { type: 'disabled' } } : {}),
+        ...(options.reasoningEffort === undefined ? {} : { reasoning_effort: options.reasoningEffort }),
       });
 
       let lastError = '';

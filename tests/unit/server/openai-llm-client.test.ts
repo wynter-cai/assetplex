@@ -89,6 +89,22 @@ describe('createOpenAiLlmClient', () => {
     expect(mockCapture.body).not.toHaveProperty('thinking');
   });
 
+  it('诊断任务传 reasoningEffort 时下发 reasoning_effort（GLM 强制思考的收窄开关）', async () => {
+    vi.stubGlobal('fetch', mockFetchOk());
+    await createOpenAiLlmClient({ ...config, model: 'glm-5.3-flash' }, 90_000, undefined, {
+      thinking: 'default',
+      reasoningEffort: 'medium',
+    }).chat({ system: 's', user: 'u' });
+    expect(mockCapture.body).toMatchObject({ model: 'glm-5.3-flash', reasoning_effort: 'medium' });
+    expect(mockCapture.body).not.toHaveProperty('thinking');
+  });
+
+  it('不传 reasoningEffort 时不下发 reasoning_effort', async () => {
+    vi.stubGlobal('fetch', mockFetchOk());
+    await createOpenAiLlmClient({ ...config, model: 'glm-5.3-flash' }).chat({ system: 's', user: 'u' });
+    expect(mockCapture.body).not.toHaveProperty('reasoning_effort');
+  });
+
   it('成功时返回 choices[0].message.content 文本', async () => {
     vi.stubGlobal('fetch', mockFetchOk());
     const out = await createOpenAiLlmClient(config).chat({ system: 's', user: 'u' });

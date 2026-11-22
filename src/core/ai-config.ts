@@ -142,7 +142,7 @@ export function diagnosisThinking(config: AiClassifyConfig): 'disabled' | 'defau
   return config.diagnosisDepth === 'speed' ? 'disabled' : 'default';
 }
 
-/** 诊断类任务超时：深度模式给思考留足时间，速度模式沿用短超时 */
+/** 诊断类任务超时：深度模式给思考留足时间（实测 glm-5.3 思考型模型 35-90s+），速度模式沿用短超时 */
 export function diagnosisTimeoutMs(config: AiClassifyConfig): number {
-  return config.diagnosisDepth === 'speed' ? 30_000 : 90_000;
+  return config.diagnosisDepth === 'speed' ? 30_000 : 180_000;
 }

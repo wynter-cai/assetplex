@@ -85,7 +85,7 @@ interface Harness {
   post: (path: string, body: unknown) => Promise<{ status: number; json: () => Promise<Record<string, unknown>> }>;
 }
 
-function harness(opts: { ai?: boolean; llmOutput?: string } = {}): Harness {
+function harness(opts: { ai?: boolean; llmOutput?: string; llmError?: string } = {}): Harness {
   let calls = 0;
   let entries: Record<string, DoctorCacheEntry> = {};
   const prompts: Array<{ system: string; user: string }> = [];
@@ -102,6 +102,7 @@ function harness(opts: { ai?: boolean; llmOutput?: string } = {}): Harness {
     chat: async (req) => {
       calls += 1;
       prompts.push({ system: req.system, user: req.user });
+      if (opts.llmError !== undefined) throw new Error(opts.llmError);
       return opts.llmOutput ?? VALID_OUTPUT;
     },
   };
@@ -159,7 +160,7 @@ describe('GET /config', () => {
     expect(rules.find((rule) => rule.id === 'SEC-01')?.lockable).toBe(false);
     expect(rules.find((rule) => rule.id === 'ID-01')?.lockable).toBe(true);
     expect(body.counts).toEqual({ builtin: 4, user: 0, llm: 2, static: 2, locked: 1 });
-    expect(body.config).toMatchObject({ presetId: 'default', charBudget: 6000 });
+    expect(body.config).toMatchObject({ presetId: 'default', charBudget: 10000 });
     expect((body.config as { enabledRuleIds: string[] }).enabledRuleIds).toEqual(['ID-01', 'ID-02', 'ID-07', 'SEC-01']);
     expect((body.presets as Array<{ id: string }>).map((preset) => preset.id)).toEqual(['default', 'strict', 'light']);
   });
@@ -253,6 +254,15 @@ describe('POST /run（Requirement 5.3）', () => {
     await h.post('/run', { hubPath: HUB_PATH, config: { ...config, preference: '只关注受众' } });
     expect(h.calls).toBe(2);
     expect(h.prompts[1]?.user).toContain('只关注受众');
+  });
+
+  it('AI 超时降级：mechanicalOnly=true 且不写缓存（避免降级结果被当成 AI 结论复用）', async () => {
+    const h = harness({ llmError: 'LLM 请求失败：timeout' });
+    const { config } = (await defaults(h)) as { config: Record<string, unknown> };
+    const body = await (await h.post('/run', { hubPath: HUB_PATH, config })).json();
+    expect(body.mechanicalOnly).toBe(true);
+    expect(h.calls).toBe(1);
+    expect(Object.keys(h.cache.load())).toHaveLength(0);
   });
 
   it('未配置 AI：只跑静态，mechanicalOnly=true，零调用零缓存', async () => {

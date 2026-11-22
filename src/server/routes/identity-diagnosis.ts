@@ -32,7 +32,13 @@ import {
   sanitizeDoctorEntries,
   type DoctorCacheStore,
 } from '../../core/doctor-cache.js';
-import { isAiConfigComplete, loadAiClassifyConfig, type AiConfigStore } from '../../core/ai-config.js';
+import {
+  diagnosisThinking,
+  diagnosisTimeoutMs,
+  isAiConfigComplete,
+  loadAiClassifyConfig,
+  type AiConfigStore,
+} from '../../core/ai-config.js';
 import type { LlmClient } from '../../core/skill-ai-classification.js';
 import type { DiagnosisConfig, DiagnosisRuleSet, DiagnosisRunRequest } from '../../core/types.js';
 import { loadRouteRuleSet } from '../lib/rule-registry.js';
@@ -193,7 +199,12 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
         rejectedCount = hit.rejected;
         cached = true;
       } else {
-        const llm = deps.llmClient ?? createOpenAiLlmClient(aiConfig);
+        const llm =
+          deps.llmClient ??
+          createOpenAiLlmClient(aiConfig, diagnosisTimeoutMs(aiConfig), undefined, {
+            thinking: diagnosisThinking(aiConfig),
+            reasoningEffort: aiConfig.diagnosisDepth === 'speed' ? 'low' : 'medium',
+          });
         const run = await runIncrementalChecks(
           { kind: 'identity', hubRelativePath: doc.hubPath, content: doc.content, staticFindings: staticResult.findings, ruleSet: scopedRuleSet },
           { llm, charBudget: config.charBudget, buildPrompt: () => prompt },
@@ -202,7 +213,7 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
         rejectedCount = run.rejected;
         // 超时 / 超预算：保留静态结论，如实标为「只有静态」，不落缓存
         if (run.skippedReason !== null) mechanicalOnly = true;
-        if (run.candidateCount > 0 && run.rejected === 0) {
+        if (run.skippedReason === null && run.candidateCount > 0 && run.rejected === 0) {
           entries[key] = {
             findings: run.findings,
             rejected: run.rejected,
