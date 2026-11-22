@@ -32,17 +32,16 @@ import {
   type WorkspacesConfig,
   type WorkspacesOverview,
 } from '../../core/workspaces-config.js';
-import { expandHome } from '../../utils/paths.js';
+import { getHubRoot } from '../../utils/paths.js';
 
 export interface WorkspaceConfigStore {
   load(): WorkspacesConfig;
   save(config: WorkspacesConfig): void;
 }
 
-/** 解析 Hub 元数据目录下的文件路径：$ASSETPLEX_DIR/<name> */
+/** 解析 Hub 元数据目录下的文件路径：<Hub 根目录>/<name> */
 function resolveAssetplexFile(name: string): string {
-  const hubRoot = process.env.ASSETPLEX_DIR ?? '~/.assetplex';
-  return resolve(expandHome(hubRoot), name);
+  return resolve(getHubRoot(), name);
 }
 
 export function createNodeWorkspacesConfigStore(

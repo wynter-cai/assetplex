@@ -9,12 +9,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { SKILL_FUNCTIONS, type SkillFunction, type SkillOverrideStore } from '../../core/skills-inventory.js';
-import { expandHome } from '../../utils/paths.js';
+import { getHubRoot } from '../../utils/paths.js';
 
-/** 解析覆盖文件路径：$ASSETPLEX_DIR/skill-overrides.json */
+/** 解析覆盖文件路径：<Hub 根目录>/skill-overrides.json */
 export function resolveSkillOverridesPath(): string {
-  const hubRoot = process.env.ASSETPLEX_DIR ?? '~/.assetplex';
-  return resolve(expandHome(hubRoot), 'skill-overrides.json');
+  return resolve(getHubRoot(), 'skill-overrides.json');
 }
 
 /** 过滤掉不属于合法职能枚举的条目，防御脏数据 */

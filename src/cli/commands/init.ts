@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { log } from '../../utils/logger.js';
 import { getHubRoot, hubPath } from '../../utils/paths.js';
+import { registerVaultRootIfNeeded } from '../../core/vault-root.js';
 import {
   PROFILE_TEMPLATE,
   COMMUNICATION_STYLE_TEMPLATE,
@@ -149,6 +150,8 @@ const HUB_INITIAL_FILES: Array<{ path: string[]; content: string; overwrite: boo
  * assetplex init 实现
  */
 export async function initCommand(options: InitOptions = {}, deps: InitDeps = {}): Promise<InitSummary> {
+  // 首次初始化时把位置固定下来（优先非系统盘），避免后续启动路径漂移
+  registerVaultRootIfNeeded();
   const hubRoot = getHubRoot();
 
   log.info(`正在初始化 AssetPlex...`);

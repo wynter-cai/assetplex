@@ -23,6 +23,8 @@ interface AssetEditorProps {
   asset?: (Asset & { content?: string }) | null;
   category?: string;
   mode: 'view' | 'edit' | 'create';
+  /** 资产库根目录（展示实际落盘位置；不可用时只显示相对路径） */
+  vaultRoot?: string;
   onClose: () => void;
   onSave: (data: { name: string; category: string; content: string }) => Promise<void>;
   onSwitchToEdit?: () => void;
@@ -30,10 +32,19 @@ interface AssetEditorProps {
   onDistribute?: (asset: Asset) => void;
 }
 
+/** 把 Hub 相对路径拼成绝对路径展示（Windows 用反斜杠，其余用正斜杠） */
+function joinDisplayPath(root: string, relative: string): string {
+  const sep = /^[A-Za-z]:/.test(root) ? '\\' : '/';
+  const trimmedRoot = root.replace(/[\\/]+$/, '');
+  const trimmedRel = relative.replace(/^[\\/]+/, '');
+  return `${trimmedRoot}${sep}${trimmedRel.split(/[\\/]/).join(sep)}`;
+}
+
 export function AssetEditor({
   asset,
   category,
   mode,
+  vaultRoot,
   onClose,
   onSave,
   onSwitchToEdit,
@@ -50,6 +61,17 @@ export function AssetEditor({
   }, [asset]);
 
   const cat = getCategoryConfig(asset?.category ?? category ?? 'skill');
+
+  // 新建时预告实际落盘位置，避免「不知道存到哪」（add-vault-root-setting）
+  const createCategory = asset?.category ?? category ?? 'skill';
+  const createHubDir = getCategoryConfig(createCategory)?.hubDir ?? createCategory;
+  const createExt = createCategory === 'mcp' ? '.json' : '.md';
+  const createTargetPath =
+    vaultRoot !== undefined && vaultRoot !== ''
+      ? joinDisplayPath(vaultRoot, `${createHubDir}/${name.trim() === '' ? '<名称>' : name.trim()}${createExt}`)
+      : null;
+  const absoluteAssetPath =
+    vaultRoot !== undefined && vaultRoot !== '' && asset ? joinDisplayPath(vaultRoot, asset.hubPath) : null;
 
   // 医生入口（add-asset-doctor G3 走查缺口）：只读视图的 rule/identity 类提供体检
   const doctorKind = isReadOnly && asset ? doctorKindOf(asset.category) : null;
@@ -86,20 +108,27 @@ export function AssetEditor({
         </CardHeader>
         <CardContent className="px-4 pb-3 pt-0 space-y-2">
           {mode === 'create' ? (
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="资产名称（如 react-expert）"
-              className="h-8 text-sm"
-            />
+            <>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="资产名称（如 react-expert）"
+                className="h-8 text-sm"
+              />
+              {createTargetPath !== null && (
+                <p className="text-xs text-muted-foreground font-mono break-all" data-testid="create-target-path">
+                  将保存到：{createTargetPath}
+                </p>
+              )}
+            </>
           ) : (
             <div className="text-sm font-medium">{asset?.name}</div>
           )}
           {isReadOnly && asset && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>最后修改：{new Date(asset.lastModifiedAt).toLocaleString('zh-CN')}</span>
               <span>·</span>
-              <span>路径：{asset.hubPath}</span>
+              <span className="break-all">路径：{absoluteAssetPath ?? asset.hubPath}</span>
             </div>
           )}
         </CardContent>

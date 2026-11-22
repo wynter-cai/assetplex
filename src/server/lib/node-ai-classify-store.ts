@@ -40,12 +40,11 @@ import {
   sanitizeIgnoredFindings,
   type DiagnosisIgnoreStore,
 } from '../../core/diagnosis-ignore.js';
-import { expandHome } from '../../utils/paths.js';
+import { getHubRoot } from '../../utils/paths.js';
 
-/** 解析 Hub 元数据目录下的文件路径：$ASSETPLEX_DIR/<name> */
+/** 解析 Hub 元数据目录下的文件路径：<Hub 根目录>/<name> */
 function resolveAssetplexFile(name: string): string {
-  const hubRoot = process.env.ASSETPLEX_DIR ?? '~/.assetplex';
-  return resolve(expandHome(hubRoot), name);
+  return resolve(getHubRoot(), name);
 }
 
 /** 读 JSON 文件为 unknown，缺失/损坏返回 null */

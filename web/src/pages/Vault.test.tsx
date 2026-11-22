@@ -14,6 +14,18 @@ import type { Asset, SkillListResult } from '@/types/api';
  */
 beforeEach(() => {
   vi.spyOn(api, 'listAssets').mockResolvedValue({ items: [], total: 0 });
+  // 新建面板会读取资产库根目录展示落盘路径；测试里给固定值，避免真实网络
+  vi.spyOn(api, 'getVaultRoot').mockResolvedValue({
+    root: 'D:\\AssetPlex',
+    source: 'pointer',
+    envLocked: false,
+    suggestedRoot: 'D:\\AssetPlex',
+    onSystemDrive: false,
+    isVault: true,
+    exists: true,
+    assetFileCount: 0,
+    totalBytes: 0,
+  });
   // 详情打开会拉正文；缺省给一份空正文，避免测试里打到真实网络
   vi.spyOn(api, 'getAsset').mockImplementation(async (id: string) => ({
     ...makeAsset({ id }),
@@ -506,7 +518,8 @@ describe('Vault 单资产深链（T5）', () => {
 
     expect(await screen.findByTestId('detail-overlay')).toBeInTheDocument();
     expect(await screen.findByText('查看资产')).toBeInTheDocument();
-    expect(screen.getByText('路径：rules/safety.md')).toBeInTheDocument();
+    // 资产库位置可配置后，路径展示为绝对路径（add-vault-root-setting）
+    expect(screen.getByText('路径：D:\\AssetPlex\\rules\\safety.md')).toBeInTheDocument();
   });
 
   it('关闭详情移除 asset 参数，且打开/关闭都走 replace 不新增历史', async () => {

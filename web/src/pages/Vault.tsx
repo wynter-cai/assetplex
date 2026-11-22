@@ -50,6 +50,13 @@ export default function Vault(): JSX.Element {
   const detailTriggerRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
+  // 资产库根目录：新建资产时展示实际落盘位置（add-vault-root-setting）
+  const { data: vaultRoot } = useQuery({
+    queryKey: ['vault-root'],
+    queryFn: api.getVaultRoot,
+    staleTime: 60_000,
+  });
+
   // 获取资产列表（外部类别由专用视图自行取数）
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['assets', selectedCategory, search],
@@ -279,6 +286,7 @@ export default function Vault(): JSX.Element {
               asset={assetDetail ?? selectedAsset}
               category={selectedCategory ?? 'skill'}
               mode={viewMode === 'create' ? 'create' : viewMode === 'edit' ? 'edit' : 'view'}
+              vaultRoot={vaultRoot?.root}
               onClose={closeDetail}
               onSave={handleSave}
               onSwitchToEdit={toggleEdit}

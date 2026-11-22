@@ -9,7 +9,7 @@ import { z } from 'zod';
 import * as TOML from '@iarna/toml';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { expandHome } from '../utils/paths.js';
+import { getHubRoot } from '../utils/paths.js';
 
 /** 同步策略枚举 */
 export const SyncStrategySchema = z.enum([
@@ -131,8 +131,7 @@ export function loadHubConfig(configPath?: string): HubConfig {
 
 /** 获取默认 hub.toml 路径 */
 export function resolveHubConfigPath(): string {
-  const hubRoot = process.env.ASSETPLEX_DIR ?? '~/.assetplex';
-  return resolve(expandHome(hubRoot), 'hub.toml');
+  return resolve(getHubRoot(), 'hub.toml');
 }
 
 /**

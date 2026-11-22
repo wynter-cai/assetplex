@@ -1,13 +1,32 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { homedir } from 'node:os';
-import { resolve, normalize } from 'node:path';
-import { expandHome, getHubRoot, hubPath } from '../../../src/utils/paths.js';
+import { join, resolve, normalize } from 'node:path';
+import {
+  expandHome,
+  getHubRoot,
+  hubPath,
+  describeHubRoot,
+  resetHubRootCache,
+  readVaultRootPointer,
+  writeVaultRootPointer,
+} from '../../../src/utils/paths.js';
 
 describe('paths utils', () => {
   let originalAssetPlexDir: string | undefined;
+  let originalPointer: string | undefined;
+  let tempDir: string;
+  let pointerPath: string;
 
   beforeEach(() => {
     originalAssetPlexDir = process.env.ASSETPLEX_DIR;
+    originalPointer = process.env.ASSETPLEX_ROOT_POINTER;
+    // 指针文件隔离到临时目录：避免读到本机真实配置，测试互不影响
+    tempDir = mkdtempSync(join(tmpdir(), 'assetplex-paths-'));
+    pointerPath = join(tempDir, 'vault-root.json');
+    process.env.ASSETPLEX_ROOT_POINTER = pointerPath;
+    resetHubRootCache();
   });
 
   afterEach(() => {
@@ -16,6 +35,13 @@ describe('paths utils', () => {
     } else {
       process.env.ASSETPLEX_DIR = originalAssetPlexDir;
     }
+    if (originalPointer === undefined) {
+      delete process.env.ASSETPLEX_ROOT_POINTER;
+    } else {
+      process.env.ASSETPLEX_ROOT_POINTER = originalPointer;
+    }
+    resetHubRootCache();
+    rmSync(tempDir, { recursive: true, force: true });
   });
 
   describe('expandHome', () => {
@@ -48,7 +74,7 @@ describe('paths utils', () => {
   });
 
   describe('getHubRoot', () => {
-    it('默认返回 ~/.assetplex', () => {
+    it('无环境变量、无指针时返回默认位置', () => {
       delete process.env.ASSETPLEX_DIR;
       expect(getHubRoot()).toBe(resolve(homedir(), '.assetplex'));
     });
@@ -63,6 +89,41 @@ describe('paths utils', () => {
     it('ASSETPLEX_DIR 支持 ~/ 展开', () => {
       process.env.ASSETPLEX_DIR = '~/my-hub';
       expect(getHubRoot()).toBe(resolve(homedir(), 'my-hub'));
+    });
+
+    it('指针文件生效：读写都指向指针里的目录', () => {
+      delete process.env.ASSETPLEX_DIR;
+      writeFileSync(pointerPath, JSON.stringify({ root: join(tempDir, 'vault') }), 'utf-8');
+      resetHubRootCache();
+
+      expect(readVaultRootPointer()).toBe(join(tempDir, 'vault'));
+      expect(getHubRoot()).toBe(resolve(tempDir, 'vault'));
+      expect(describeHubRoot().source).toBe('pointer');
+    });
+
+    it('环境变量优先于指针文件', () => {
+      process.env.ASSETPLEX_DIR = join(tempDir, 'env-vault');
+      writeFileSync(pointerPath, JSON.stringify({ root: join(tempDir, 'pointer-vault') }), 'utf-8');
+      resetHubRootCache();
+
+      expect(getHubRoot()).toBe(resolve(tempDir, 'env-vault'));
+      expect(describeHubRoot().source).toBe('env');
+    });
+
+    it('指针文件损坏时回退默认位置', () => {
+      delete process.env.ASSETPLEX_DIR;
+      writeFileSync(pointerPath, '{not-json', 'utf-8');
+      resetHubRootCache();
+
+      expect(readVaultRootPointer()).toBeNull();
+      expect(getHubRoot()).toBe(resolve(homedir(), '.assetplex'));
+    });
+
+    it('writeVaultRootPointer 写入后立即生效', () => {
+      delete process.env.ASSETPLEX_DIR;
+      writeVaultRootPointer(join(tempDir, 'new-vault'));
+      expect(getHubRoot()).toBe(resolve(tempDir, 'new-vault'));
+      expect(describeHubRoot().source).toBe('pointer');
     });
   });
 

@@ -5,6 +5,7 @@
  */
 
 import { startServer } from '../../server/index.js';
+import { registerVaultRootIfNeeded } from '../../core/vault-root.js';
 import { log } from '../../utils/logger.js';
 
 export interface UiOptions {
@@ -18,6 +19,9 @@ export interface UiOptions {
 
 export async function uiCommand(opts: UiOptions): Promise<void> {
   log.info('启动 AssetPlex Web UI...');
+  // 首次运行固定资产库位置（优先非系统盘），之后启动位置不再漂移
+  const vaultRoot = registerVaultRootIfNeeded();
+  log.info(`资产库位置: ${vaultRoot.root}`);
   await startServer({
     port: opts.port ?? 17521,
     host: opts.host ?? '127.0.0.1',

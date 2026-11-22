@@ -118,6 +118,8 @@ import type {
   DiagnosisRunResult,
   ApplySuggestionsRequest,
   ApplySuggestionsResponse,
+  VaultRootInfo,
+  SetVaultRootResponse,
 } from '@/types/api';
 
 const BASE = '/api';
@@ -158,6 +160,15 @@ export const api = {
     }),
   getHubHealth: () => request<HubHealth>('/hub/health'),
   getOverview: () => request<OverviewData>('/hub/overview'),
+
+  /** 资产库存储位置（add-vault-root-setting） */
+  getVaultRoot: () => request<VaultRootInfo>('/hub/vault-root'),
+  setVaultRoot: (body: { path: string; migrate: boolean }) =>
+    request<SetVaultRootResponse>('/hub/vault-root', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  openVaultRoot: () => request<{ ok: boolean }>('/hub/vault-root/open', { method: 'POST' }),
 
   /** 活动日志（add-activity-log）：时间倒序，游标翻页 */
   getActivity: (params?: { limit?: number; type?: ActivityType; cursor?: string }) => {

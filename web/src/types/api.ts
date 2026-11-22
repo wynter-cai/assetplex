@@ -69,8 +69,39 @@ export interface HubHealth {
   totalFiles: number;
 }
 
-export interface HubConfig {
-  hub: {
+/** 资产库根目录来源（add-vault-root-setting） */
+export type VaultRootSource =
+  | 'env'
+  | 'pointer'
+  | 'auto-existing'
+  | 'auto-non-system-drive'
+  | 'auto-install-dir'
+  | 'home';
+
+export interface VaultRootInfo {
+  root: string;
+  source: VaultRootSource;
+  /** 环境变量锁定，界面不可改 */
+  envLocked: boolean;
+  /** 推荐位置（当前在系统盘时给出非系统盘首选） */
+  suggestedRoot: string;
+  onSystemDrive: boolean;
+  /** 根目录存在且含 hub.toml */
+  isVault: boolean;
+  exists: boolean;
+  assetFileCount: number;
+  totalBytes: number;
+}
+
+export interface SetVaultRootResponse {
+  ok: true;
+  root: string;
+  previousRoot: string;
+  copiedFiles: number;
+  adoptedExisting: boolean;
+}
+
+export interface HubConfig {  hub: {
     version: string;
     defaultSyncStrategy: string;
     backupDir: string;

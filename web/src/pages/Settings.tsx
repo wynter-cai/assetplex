@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Save } from 'lucide-react';
 import { WorkspaceSettingsCard } from '@/components/settings/WorkspaceSettingsCard';
+import { VaultRootSettingsCard } from '@/components/settings/VaultRootSettingsCard';
 import { AiModelSettingsCard } from '@/components/settings/AiModelSettingsCard';
 import { toast } from '@/lib/toast-store';
 import { errorMessage } from '@/lib/error-message';
@@ -132,6 +133,8 @@ export default function Settings() {
           </div>
         </CardContent>
       </Card>
+
+      <VaultRootSettingsCard />
 
       <Card>
         <CardHeader>

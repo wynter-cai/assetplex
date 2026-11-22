@@ -19,6 +19,9 @@ vi.mock('@/lib/api', () => ({
     saveHubConfig: vi.fn(),
     getAiClassifyConfig: vi.fn(),
     saveAiClassifyConfig: vi.fn(),
+    getVaultRoot: vi.fn(),
+    setVaultRoot: vi.fn(),
+    openVaultRoot: vi.fn(),
   },
 }));
 
@@ -60,6 +63,24 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(api.getHubConfig).mockResolvedValue(CONFIG);
   vi.mocked(api.getAiClassifyConfig).mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false, diagnosisDepth: 'quality' });
+  vi.mocked(api.getVaultRoot).mockResolvedValue({
+    root: 'C:\\Users\\demo\\.assetplex',
+    source: 'pointer',
+    envLocked: false,
+    suggestedRoot: 'D:\\AssetPlex',
+    onSystemDrive: true,
+    isVault: true,
+    exists: true,
+    assetFileCount: 12,
+    totalBytes: 2048,
+  });
+  vi.mocked(api.setVaultRoot).mockResolvedValue({
+    ok: true,
+    root: 'D:\\AssetPlex',
+    previousRoot: 'C:\\Users\\demo\\.assetplex',
+    copiedFiles: 12,
+    adoptedExisting: false,
+  });
 });
 
 describe('设置页版本号（I6）', () => {
@@ -117,5 +138,44 @@ describe('设置页学习来源中文化（K3 走查修复）', () => {
     await waitFor(() => expect(api.saveHubConfig).toHaveBeenCalled());
     const saved = vi.mocked(api.saveHubConfig).mock.calls[0][0];
     expect(saved.identity.learnSources).toEqual(['claude-code', 'codex']);
+  });
+});
+
+describe('设置页资产库位置（add-vault-root-setting）', () => {
+  it('展示当前资产库绝对路径与系统盘提示', async () => {
+    renderPage();
+    expect(await screen.findByText('C:\\Users\\demo\\.assetplex')).toBeInTheDocument();
+    expect(screen.getByText('系统盘')).toBeInTheDocument();
+    expect(screen.getByText(/当前位于 C 盘，建议迁移到非系统盘/)).toBeInTheDocument();
+  });
+
+  it('填写新位置后保存，带迁移标记调用接口', async () => {
+    renderPage();
+    const input = await screen.findByLabelText('新位置');
+    fireEvent.change(input, { target: { value: 'D:\\AssetPlex' } });
+    fireEvent.click(screen.getByRole('button', { name: /保存位置/ }));
+
+    await waitFor(() => expect(api.setVaultRoot).toHaveBeenCalledWith({
+      path: 'D:\\AssetPlex',
+      migrate: true,
+    }));
+  });
+
+  it('环境变量锁定时禁止修改', async () => {
+    vi.mocked(api.getVaultRoot).mockResolvedValue({
+      root: 'E:\\LockedVault',
+      source: 'env',
+      envLocked: true,
+      suggestedRoot: 'E:\\LockedVault',
+      onSystemDrive: false,
+      isVault: true,
+      exists: true,
+      assetFileCount: 0,
+      totalBytes: 0,
+    });
+    renderPage();
+    const input = await screen.findByLabelText('新位置');
+    expect(input).toBeDisabled();
+    expect(screen.getByRole('button', { name: /保存位置/ })).toBeDisabled();
   });
 });

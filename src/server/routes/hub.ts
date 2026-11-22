@@ -3,8 +3,12 @@
  */
 
 import { Hono } from 'hono';
+import { existsSync } from 'node:fs';
 import { HubConfigSchema } from '../../core/config.js';
+import { getVaultRootInfo, changeVaultRoot, VaultRootError } from '../../core/vault-root.js';
+import { getHubRoot } from '../../utils/paths.js';
 import { hubContext } from '../lib/hub-context.js';
+import { nodeProjectOpener } from '../lib/node-project-opener.js';
 import { checkHubHealth } from '../../core/hub-files.js';
 import { getOverview } from '../../core/overview.js';
 import { listAssets } from '../../core/assets.js';
@@ -23,6 +27,47 @@ hubRoutes.put('/config', async (c) => {
   const config = HubConfigSchema.parse(body);
   hubContext.saveConfig(config);
   return c.json({ success: true });
+});
+
+/** 资产库存储位置：当前路径、来源、资产统计 */
+hubRoutes.get('/vault-root', (c) => {
+  return c.json(getVaultRootInfo());
+});
+
+/** 切换资产库存储位置（可选把现有资产复制过去） */
+hubRoutes.put('/vault-root', async (c) => {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: '请求体必须是 JSON' }, 400);
+  }
+  const payload = (body ?? {}) as { path?: unknown; migrate?: unknown };
+  if (typeof payload.path !== 'string') {
+    return c.json({ error: '必须提供 path 字段（目标绝对路径）' }, 400);
+  }
+
+  try {
+    const result = changeVaultRoot({ path: payload.path, migrate: payload.migrate === true });
+    // 根目录变了，配置与引擎缓存一并失效，后续请求重新加载
+    hubContext.reloadConfig();
+    return c.json({ ok: true, ...result });
+  } catch (err) {
+    if (err instanceof VaultRootError) {
+      return c.json({ error: err.message, code: err.code }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : String(err) }, 500);
+  }
+});
+
+/** 在本机文件管理器中打开资产库目录 */
+hubRoutes.post('/vault-root/open', (c) => {
+  const root = getHubRoot();
+  if (!existsSync(root)) {
+    return c.json({ error: `资产库目录不存在：${root}` }, 404);
+  }
+  nodeProjectOpener(root, 'explorer');
+  return c.json({ ok: true });
 });
 
 /** Hub 健康度 */
