@@ -162,9 +162,19 @@ function resourcePath(
   resource: AssemblyResource,
 ): string | undefined {
   if (input.tool.id === 'vault') return resource.path;
-  const parentTarget = targetPath(input, asset.id);
-  if (parentTarget === undefined || !resource.id.startsWith(`${asset.id}/`)) return undefined;
-  return `${parentTarget}${resource.id.slice(asset.id.length)}`;
+  const target = targetPath(input, asset.id);
+  const separatorIndex = asset.id.lastIndexOf('/');
+  const skillDirectory = separatorIndex === -1 ? '' : asset.id.slice(0, separatorIndex);
+  const prefix = [asset.id, skillDirectory].find((candidate) =>
+    candidate !== '' && resource.id.startsWith(`${candidate}/`),
+  );
+  if (target === undefined || prefix === undefined) return undefined;
+
+  const relativePath = resource.id.slice(prefix.length + 1);
+  // 索引不携带 isDirectory；技能入口统一为 SKILL.md，其余 targetPath 视为技能目录。
+  const base = /(?:^|[\\/])SKILL\.md$/i.test(target) ? target.slice(0, -'SKILL.md'.length) : target;
+  const separator = /[\\/]$/.test(base) ? '' : '/';
+  return `${base}${separator}${relativePath}`;
 }
 
 function layerItems(key: AssemblyLayerKey, input: BuildAssemblyViewInput, assets: readonly AssemblyAsset[]): AssemblyItem[] {

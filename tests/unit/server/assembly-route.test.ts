@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
 import { TraeCnAdapter } from '../../../src/core/adapters/trae-cn.js';
 import type { AssemblyAsset } from '../../../src/core/assembly-view.js';
-import type { DistributionIndexResponse } from '../../../src/core/distribution-index.js';
+import {
+  invalidateDistributionIndex,
+  type DistributionIndexResponse,
+} from '../../../src/core/distribution-index.js';
 import { assemblyRoutesFactory } from '../../../src/server/routes/assembly.js';
 
 function distribution(index: DistributionIndexResponse['index']): DistributionIndexResponse {
@@ -29,6 +32,35 @@ function harness(assets: AssemblyAsset[], index: DistributionIndexResponse['inde
   return app;
 }
 
+/** loadAssets 同时代表 getAsset 正文读取与 readHubFile 资源读取。 */
+function countingHarness() {
+  let now = 1_000;
+  let assetReads = 0;
+  let distributionReads = 0;
+  const app = new Hono();
+  app.route(
+    '/api/assembly',
+    assemblyRoutesFactory({
+      loadAssets: async () => {
+        assetReads += 1;
+        return ASSETS;
+      },
+      getDistributionIndex: async () => {
+        distributionReads += 1;
+        return distribution({});
+      },
+      listAdapters: () => [new TraeCnAdapter()],
+      now: () => now,
+    }),
+  );
+  return {
+    app,
+    assetReads: () => assetReads,
+    distributionReads: () => distributionReads,
+    advance: (milliseconds: number) => { now += milliseconds; },
+  };
+}
+
 const ASSETS: AssemblyAsset[] = [
   { id: 'identity/profile.md', name: 'profile', category: 'identity', path: 'identity/profile.md', content: '身份' },
   { id: 'memory/notes.md', name: 'notes', category: 'memory', path: 'memory/notes.md', content: '记忆' },
@@ -50,6 +82,74 @@ const ASSETS: AssemblyAsset[] = [
 ];
 
 describe('GET /api/assembly', () => {
+  beforeEach(() => {
+    invalidateDistributionIndex();
+  });
+
+  it('30 秒内第二次请求命中缓存，不重复读取资产正文与深度资源', async () => {
+    const harness = countingHarness();
+    const first = await (await harness.app.request('/api/assembly')).json();
+    const second = await (await harness.app.request('/api/assembly')).json();
+
+    expect(second).toEqual(first);
+    expect(harness.assetReads()).toBe(1);
+    expect(harness.distributionReads()).toBe(0);
+  });
+
+  it('缓存满 30 秒后重新读取资产与资源', async () => {
+    const harness = countingHarness();
+    await harness.app.request('/api/assembly');
+    harness.advance(29_999);
+    await harness.app.request('/api/assembly');
+    expect(harness.assetReads()).toBe(1);
+
+    harness.advance(1);
+    await harness.app.request('/api/assembly');
+    expect(harness.assetReads()).toBe(2);
+  });
+
+  it('复用 invalidateDistributionIndex 后，写入成功可立即刷新装配数据', async () => {
+    const harness = countingHarness();
+    await harness.app.request('/api/assembly');
+    invalidateDistributionIndex();
+    await harness.app.request('/api/assembly');
+
+    expect(harness.assetReads()).toBe(2);
+  });
+
+  it('并发请求共用同一次资产加载，工具视图也复用资产缓存', async () => {
+    const harness = countingHarness();
+    const responses = await Promise.all([
+      harness.app.request('/api/assembly?tool=trae-cn'),
+      harness.app.request('/api/assembly'),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(harness.assetReads()).toBe(1);
+    expect(harness.distributionReads()).toBe(1);
+  });
+
+  it('加载失败不写入缓存，下一次请求可重试', async () => {
+    let attempts = 0;
+    const app = new Hono();
+    app.route(
+      '/api/assembly',
+      assemblyRoutesFactory({
+        loadAssets: async () => {
+          attempts += 1;
+          if (attempts === 1) throw new Error('读取失败');
+          return ASSETS;
+        },
+        getDistributionIndex: async () => distribution({}),
+        listAdapters: () => [new TraeCnAdapter()],
+      }),
+    );
+
+    expect((await app.request('/api/assembly')).status).toBe(500);
+    expect((await app.request('/api/assembly')).status).toBe(200);
+    expect(attempts).toBe(2);
+  });
+
   it('tool 省略时返回资产箱六层视图，JSON 形状符合契约', async () => {
     const res = await harness(ASSETS).request('/api/assembly');
 

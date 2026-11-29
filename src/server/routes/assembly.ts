@@ -8,6 +8,7 @@
 
 import { Hono } from 'hono';
 import type { ToolAdapter } from '../../core/adapters/base.js';
+import { loadCachedAssemblyAssets } from '../../core/assembly-cache.js';
 import { getAsset, listAssets } from '../../core/assets.js';
 import { readDocument } from '../../core/diagnosis-evidence.js';
 import { getToolLayerProfile, type ToolLayerProfile } from '../../core/assembly-profile.js';
@@ -29,6 +30,8 @@ export interface AssemblyRouteDeps {
   loadAssets: () => Promise<AssemblyAsset[]>;
   getDistributionIndex: () => Promise<DistributionIndexResponse>;
   listAdapters: () => ToolAdapter[];
+  /** 当前时间（毫秒），测试可注入以验证 30 秒过期语义 */
+  now?: () => number;
 }
 
 const VAULT_PROFILE: ToolLayerProfile = {
@@ -102,7 +105,7 @@ export function assemblyRoutesFactory(deps: AssemblyRouteDeps): Hono {
 
     try {
       const [assets, distribution] = await Promise.all([
-        deps.loadAssets(),
+        loadCachedAssemblyAssets(deps.loadAssets, deps.now),
         toolId === 'vault'
           ? Promise.resolve<DistributionIndexResponse | null>(null)
           : deps.getDistributionIndex(),

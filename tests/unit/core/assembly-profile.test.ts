@@ -2,72 +2,44 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_TOOL_LAYER_PROFILES,
   getToolLayerProfile,
+  profile,
   type ToolLayerProfile,
 } from '../../../src/core/assembly-profile.js';
 import { buildAssemblyView } from '../../../src/core/assembly-view.js';
 
 const BUILTIN_TOOL_IDS = ['trae-cn', 'claude-code', 'codex', 'workbuddy', 'qoder'] as const;
+const EXPECTED_SUPPORT = {
+  'trae-cn': ['supported', 'supported', 'supported', 'supported', 'supported', 'supported'],
+  'claude-code': ['supported', 'unknown', 'supported', 'supported', 'supported', 'supported'],
+  codex: ['supported', 'unknown', 'supported', 'supported', 'supported', 'supported'],
+  workbuddy: ['supported', 'supported', 'supported', 'supported', 'supported', 'supported'],
+  qoder: ['supported', 'unknown', 'supported', 'unknown', 'supported', 'supported'],
+} as const;
 
 describe('工具装载画像 — 当前 5 个内置适配器', () => {
+  it('profile() 默认六层全部 unknown，只显式覆盖有证据的层', () => {
+    const defaults = profile();
+    expect(Object.values(defaults).every((layer) => layer.support === 'unknown')).toBe(true);
+    const partial = profile({ memory: { support: 'supported' } });
+    expect(partial.memory.support).toBe('supported');
+    expect(Object.entries(partial).filter(([key]) => key !== 'memory')
+      .every(([, layer]) => layer.support === 'unknown')).toBe(true);
+  });
+
   it('只声明现有 5 个内置适配器，不虚构第 6 个', () => {
     expect(Object.keys(BUILTIN_TOOL_LAYER_PROFILES).sort()).toEqual([...BUILTIN_TOOL_IDS].sort());
   });
 
-  it.each(BUILTIN_TOOL_IDS)('%s 的已声明层有明确三态，未声明层为 unknown 且原因可读', (toolId) => {
+  it.each(BUILTIN_TOOL_IDS)('%s 逐层只声明有证据的三态，unknown 原因可读', (toolId) => {
     const profile = getToolLayerProfile(toolId);
     expect(Object.keys(profile)).toEqual(['identity', 'memory', 'catalog', 'tools', 'body', 'deep']);
+    expect(Object.values(profile).map((layer) => layer.support)).toEqual(EXPECTED_SUPPORT[toolId]);
     for (const layer of Object.values(profile)) {
-      expect(['supported', 'unsupported', 'unknown']).toContain(layer.support);
       if (layer.support !== 'supported') {
         expect(layer.reason).toBeTruthy();
         expect(layer.reason?.length).toBeGreaterThan(0);
       }
     }
-  });
-
-  it('TRAE CN：文件记忆与技能目录有明确机制', () => {
-    const profile = getToolLayerProfile('trae-cn');
-    expect(profile.identity.support).toBe('supported');
-    expect(profile.memory.support).toBe('supported');
-    expect(profile.catalog.support).toBe('supported');
-    expect(profile.tools.support).toBe('supported');
-    expect(profile.body.support).toBe('supported');
-    expect(profile.deep.support).toBe('supported');
-  });
-
-  it('Claude Code：未实现本地记忆来源，记忆层保持 unknown', () => {
-    const profile = getToolLayerProfile('claude-code');
-    expect(profile.identity.support).toBe('supported');
-    expect(profile.catalog.support).toBe('supported');
-    expect(profile.tools.support).toBe('supported');
-    expect(profile.body.support).toBe('supported');
-    expect(profile.deep.support).toBe('supported');
-    expect(profile.memory).toEqual({ support: 'unknown', reason: '该工具未提供此层信息' });
-  });
-
-  it('Codex：未实现本地记忆来源，记忆层保持 unknown', () => {
-    const profile = getToolLayerProfile('codex');
-    expect(profile.identity.support).toBe('supported');
-    expect(profile.catalog.support).toBe('supported');
-    expect(profile.tools.support).toBe('supported');
-    expect(profile.body.support).toBe('supported');
-    expect(profile.deep.support).toBe('supported');
-    expect(profile.memory).toEqual({ support: 'unknown', reason: '该工具未提供此层信息' });
-  });
-
-  it('WorkBuddy：身份、文件记忆、技能、规则与 MCP 均有显式映射', () => {
-    const profile = getToolLayerProfile('workbuddy');
-    expect(Object.values(profile).every((layer) => layer.support === 'supported')).toBe(true);
-  });
-
-  it('Qoder：项目级身份/技能/规则有机制，MCP 与记忆未声明', () => {
-    const profile = getToolLayerProfile('qoder');
-    expect(profile.identity.support).toBe('supported');
-    expect(profile.catalog.support).toBe('supported');
-    expect(profile.body.support).toBe('supported');
-    expect(profile.deep.support).toBe('supported');
-    expect(profile.tools).toEqual({ support: 'unknown', reason: '该工具未提供此层信息' });
-    expect(profile.memory).toEqual({ support: 'unknown', reason: '该工具未提供此层信息' });
   });
 
   it('未来适配器未声明时全部落 unknown', () => {

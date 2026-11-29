@@ -215,7 +215,10 @@ describe('buildAssemblyView — C3/C7 工具数据诚实', () => {
       },
     ]);
   });
-  it('工具视图的深度资源使用工具目标路径，不暴露资产箱路径', () => {
+  it.each([
+    { kind: '文件型', targetPath: '/tool/skills/demo/SKILL.md', base: '/tool/skills/demo' },
+    { kind: '目录型', targetPath: '/tool/skills/demo', base: '/tool/skills/demo' },
+  ])('工具视图的深度资源以$kind技能目标路径为基准，不暴露资产箱路径', ({ targetPath, base }) => {
     const view = build(
       [
         asset({
@@ -231,6 +234,12 @@ describe('buildAssemblyView — C3/C7 工具数据诚实', () => {
               path: '/hub/skills/demo/references/guide.md',
               content: '参考',
             },
+            {
+              id: 'skills/demo/scripts/run.js',
+              name: 'run.js',
+              path: '/hub/skills/demo/scripts/run.js',
+              content: null,
+            },
           ],
         }),
       ],
@@ -238,13 +247,16 @@ describe('buildAssemblyView — C3/C7 工具数据诚实', () => {
         tool: { id: 'trae-cn', name: 'TRAE 中国版' },
         distributions: {
           'skills/demo/SKILL.md': [
-            { toolId: 'trae-cn', status: 'synced', targetPath: '/tool/skills/demo/SKILL.md' },
+            { toolId: 'trae-cn', status: 'synced', targetPath },
           ],
         },
       },
     );
 
-    expect(view.layers[5]?.items[0]?.path).toBe('/tool/skills/demo/SKILL.md/references/guide.md');
+    expect(view.layers[5]?.items.map((item) => item.path)).toEqual([
+      `${base}/references/guide.md`,
+      `${base}/scripts/run.js`,
+    ]);
   });
 });
 
