@@ -34,6 +34,7 @@ import { IdentityRail } from '@/components/identity/IdentityRail';
 import { DiagnosisDrawer } from '@/components/identity/DiagnosisDrawer';
 import { VersionHistoryDialog } from '@/components/identity/VersionHistoryDialog';
 import { DistributeDialog } from '@/components/identity/DistributeDialog';
+import { ApplyDiffDialog } from '@/components/identity/ApplyDiffDialog';
 
 const BLANK_PROFILE = [
   '# 身份档案',
@@ -79,6 +80,13 @@ export default function IdentityWorkbench(): JSX.Element {
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [distributeOpen, setDistributeOpen] = useState(false);
+  const [applyReview, setApplyReview] = useState<{
+    version: number;
+    appliedCount: number;
+    remainingCount: number;
+    before: string;
+    after: string;
+  } | null>(null);
 
   const defaultsQuery = useDiagnosisDefaults(diagnosisOpen && doc !== undefined);
   const dirty = editing && doc !== undefined && draft !== doc.content;
@@ -143,6 +151,16 @@ export default function IdentityWorkbench(): JSX.Element {
     };
     saveLastDiagnosis(next);
     setLastDiagnosis(next);
+    toast.success(`诊断完成 · 当前 v${doc.currentVersion} 已保存在资产箱`, {
+      description: '同步到 AI 工具请点「去分发」',
+      action: {
+        label: '去分发',
+        onClick: () => {
+          setDiagnosisOpen(false);
+          setDistributeOpen(true);
+        },
+      },
+    });
   };
 
   const handleApplied = async (
@@ -151,6 +169,13 @@ export default function IdentityWorkbench(): JSX.Element {
   ): Promise<void> => {
     setDiagnosisOpen(false);
     setEditing(false);
+    setApplyReview({
+      version: result.version.version,
+      appliedCount: result.applied.length,
+      remainingCount: remaining.length,
+      before: doc?.content ?? '',
+      after: result.content,
+    });
     let modifiedAt = result.version.createdAt;
     try {
       const fresh = await queryClient.fetchQuery({
@@ -166,17 +191,16 @@ export default function IdentityWorkbench(): JSX.Element {
       generatedAt: new Date().toISOString(),
       overall: overallOf(remaining),
       suggestionCount: remaining.length,
-      docLastModifiedAt: modifiedAt,
+      // 旧结论只覆盖保存前的正文；保存后必须复检，不能拿旧结论给新版本背书
+      docLastModifiedAt: doc?.lastModifiedAt ?? modifiedAt,
     };
     saveLastDiagnosis(next);
     setLastDiagnosis(next);
-    const passed = next.overall === 'healthy';
+    const passed = remaining.length === 0;
     toast.success(
-      `已保存为 v${result.version.version} · ${passed ? '复检通过' : `仍有 ${remaining.length} 条建议待处理`}`,
+      `已保存为 v${result.version.version} · ${passed ? '建议复检确认' : `还有 ${remaining.length} 条需处理`}`,
       {
-        action: passed
-          ? { label: '去分发', onClick: () => setDistributeOpen(true) }
-          : { label: '继续处理', onClick: () => setDiagnosisOpen(true) },
+        action: { label: '立即复检', onClick: () => setDiagnosisOpen(true) },
       },
     );
   };
@@ -262,6 +286,7 @@ export default function IdentityWorkbench(): JSX.Element {
           versionCount={versions?.versions.length ?? 0}
           distribution={railDistribution}
           supplements={doc.supplements}
+          onDistribute={() => setDistributeOpen(true)}
         />
       </div>
 
@@ -278,6 +303,8 @@ export default function IdentityWorkbench(): JSX.Element {
         onConfigPersist={saveDiagnosisPrefs}
         onApplied={(result, remaining) => void handleApplied(result, remaining)}
         onRunComplete={handleRunComplete}
+        onDistribute={() => setDistributeOpen(true)}
+        onEditDoc={startEdit}
       />
 
       <VersionHistoryDialog
@@ -288,6 +315,20 @@ export default function IdentityWorkbench(): JSX.Element {
         error={versionsQuery.error === null ? null : errorText(versionsQuery.error)}
         onRestore={handleRestore}
         restoring={restore.isPending}
+      />
+
+      <ApplyDiffDialog
+        open={applyReview !== null}
+        onOpenChange={(open) => {
+          if (!open) setApplyReview(null);
+        }}
+        version={applyReview?.version ?? 0}
+        appliedCount={applyReview?.appliedCount ?? 0}
+        remainingCount={applyReview?.remainingCount ?? 0}
+        before={applyReview?.before ?? ''}
+        after={applyReview?.after ?? ''}
+        onDistribute={() => setDistributeOpen(true)}
+        onEdit={startEdit}
       />
 
       <DistributeDialog

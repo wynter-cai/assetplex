@@ -1,11 +1,13 @@
 /**
  * 身份工作台右栏（redesign-identity-workbench T9/T17）
  *
- * 只呈现状态数值，不放任何操作入口；未知状态写「未知 / 未诊断」，不编数字。
+ * 呈现状态数值；分发卡片带一个显式入口，避免诊断完后找不到分发按钮。
+ * 未知状态写「未知 / 未诊断」，不编数字。
  */
 
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import type { HealthMeta } from '@/lib/identity-status';
 import type { IdentitySupplement } from '@/types/api';
@@ -32,6 +34,7 @@ interface IdentityRailProps {
   versionCount: number;
   distribution: { current: number; total: number; note: string } | null;
   supplements: IdentitySupplement[];
+  onDistribute: () => void;
 }
 
 function RailCard({ title, children }: { title: string; children: ReactNode }): JSX.Element {
@@ -53,6 +56,7 @@ export function IdentityRail({
   versionCount,
   distribution,
   supplements,
+  onDistribute,
 }: IdentityRailProps): JSX.Element {
   return (
     <aside className="flex flex-col gap-3" aria-label="身份状态">
@@ -73,7 +77,7 @@ export function IdentityRail({
           <span className="text-20 font-semibold">v{currentVersion}</span>
           <span className="text-12 text-muted-foreground">共 {versionCount} 个版本</span>
         </div>
-        <p className="text-12 text-muted-foreground">每次保存都会生成新版本，可随时回退</p>
+        <p className="text-12 text-muted-foreground">当前 v{currentVersion} 已保存在资产箱；每次保存生成新版本，可随时回退</p>
       </RailCard>
 
       <RailCard title="分发">
@@ -88,6 +92,17 @@ export function IdentityRail({
         <p className="text-12 text-muted-foreground">
           {distribution === null ? '刷新后重试' : distribution.note}
         </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 px-2 text-12"
+          data-testid="rail-distribute"
+          disabled={distribution === null}
+          onClick={onDistribute}
+        >
+          {distribution === null ? '分发状态未知' : distribution.current < distribution.total ? '去分发' : '管理分发'}
+        </Button>
       </RailCard>
 
       <RailCard title="补充来源">

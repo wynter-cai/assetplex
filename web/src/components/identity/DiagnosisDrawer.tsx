@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { toast } from '@/lib/toast-store';
 import { api } from '@/lib/api';
 import { mergeDiagnosisConfig } from '@/lib/identity-prefs';
@@ -35,6 +36,9 @@ interface DiagnosisDrawerProps {
   onConfigPersist: (config: DiagnosisConfig) => void;
   onApplied: (result: ApplySuggestionsResponse, remaining: DiagnosisRunResult['suggestions']) => void;
   onRunComplete: (result: DiagnosisRunResult) => void;
+  onDistribute: () => void;
+  /** 无 patch 的静态建议：关闭抽屉并进入编辑 */
+  onEditDoc: () => void;
 }
 
 export function DiagnosisDrawer({
@@ -48,6 +52,8 @@ export function DiagnosisDrawer({
   onConfigPersist,
   onApplied,
   onRunComplete,
+  onDistribute,
+  onEditDoc,
 }: DiagnosisDrawerProps): JSX.Element {
   const [config, setConfig] = useState<DiagnosisConfig | null>(null);
   const [phase, setPhase] = useState<'setup' | 'running' | 'result'>('setup');
@@ -226,11 +232,12 @@ export function DiagnosisDrawer({
                 })
               }
               onToggleAll={() =>
-                setSelected((prev) =>
-                  prev.size === visibleSuggestions.length
-                    ? new Set()
-                    : new Set(visibleSuggestions.map((item) => item.id)),
-                )
+                setSelected((prev) => {
+                  const applicable = visibleSuggestions.filter((item) => item.patch !== undefined);
+                  const allSelected =
+                    applicable.length > 0 && applicable.every((item) => prev.has(item.id));
+                  return allSelected ? new Set() : new Set(applicable.map((item) => item.id));
+                })
               }
               onIgnore={(id) => setIgnored((prev) => new Set(prev).add(id))}
               onIgnorePermanent={handleIgnorePermanent}
@@ -239,6 +246,10 @@ export function DiagnosisDrawer({
                 toast.info('已全部忽略本次建议', { description: '诊断结论仍保留在历史' });
               }}
               onApply={handleApply}
+              onEdit={() => {
+                onOpenChange(false);
+                onEditDoc();
+              }}
               applying={apply.isPending}
               notice={
                 result.mechanicalOnly
@@ -271,6 +282,27 @@ export function DiagnosisDrawer({
             onPreview={() => setPreviewOpen(true)}
             onRun={handleRun}
           />
+        )}
+
+        {phase === 'result' && (
+          <div className="flex shrink-0 flex-wrap items-center gap-3 border-t bg-muted/20 px-5 py-3">
+            <p className="text-12 text-muted-foreground">
+              v{doc.currentVersion} 已保存在资产箱；分发后才同步到 AI 工具
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="ml-auto shrink-0"
+              data-testid="diagnosis-distribute"
+              onClick={() => {
+                onOpenChange(false);
+                onDistribute();
+              }}
+            >
+              去分发
+            </Button>
+          </div>
         )}
 
         <PromptPreviewDialog

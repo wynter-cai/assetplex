@@ -59,6 +59,8 @@ interface SuggestionListProps {
   onIgnorePermanent: (id: string) => void;
   onIgnoreAll: () => void;
   onApply: () => void;
+  /** 无 patch 的静态建议只能手动改：打开正文编辑 */
+  onEdit: () => void;
   applying: boolean;
   /** 运行时的降级说明（仅静态 / 语义未完成） */
   notice: string | null;
@@ -78,6 +80,7 @@ export function SuggestionList({
   onIgnorePermanent,
   onIgnoreAll,
   onApply,
+  onEdit,
   applying,
   notice,
   aiConfigured,
@@ -90,7 +93,8 @@ export function SuggestionList({
     high: items.filter((item) => item.severity === 'high').length,
     medium: items.filter((item) => item.severity === 'medium').length,
   };
-  const allSelected = items.length > 0 && selected.size === items.length;
+  const patched = items.filter((item) => item.patch !== undefined);
+  const allSelected = patched.length > 0 && patched.every((item) => selected.has(item.id));
 
   const toggleDiff = (id: string): void => {
     setOpenDiff((prev) => {
@@ -110,6 +114,7 @@ export function SuggestionList({
           </Badge>
           <span>
             {items.length} 条建议 · 高 {counts.high} · 中 {counts.medium}
+            {items.length - patched.length > 0 ? ` · ${items.length - patched.length} 条需手动改` : ''}
             {skippedCount > 0 ? ` · 已跳过 ${skippedCount} 条规则` : ''}
           </span>
         </div>
@@ -146,6 +151,8 @@ export function SuggestionList({
                   className="mt-1"
                   aria-label={`采纳：${item.title}`}
                   checked={checked}
+                  disabled={item.patch === undefined}
+                  title={item.patch === undefined ? '这条建议没有可直接替换的原文，需要手动编辑' : undefined}
                   onChange={(event) => onToggle(item.id, event.target.checked)}
                 />
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -158,6 +165,11 @@ export function SuggestionList({
                     {item.insufficientEvidence === true && (
                       <Badge variant="outline" className="text-12">
                         证据不足
+                      </Badge>
+                    )}
+                    {item.patch === undefined && (
+                      <Badge variant="outline" className="text-12">
+                        需手动改
                       </Badge>
                     )}
                   </div>
@@ -191,6 +203,15 @@ export function SuggestionList({
                       variant="link"
                       size="sm"
                       className="h-auto p-0 text-12 text-muted-foreground"
+                      onClick={onEdit}
+                    >
+                      去编辑
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-12 text-muted-foreground"
                       onClick={() => onIgnore(item.id)}
                     >
                       本次忽略
@@ -208,6 +229,11 @@ export function SuggestionList({
                   {diffOpen && item.patch !== undefined && (
                     <PatchDiff before={item.patch.before} after={item.patch.after} />
                   )}
+                  {item.patch === undefined && (
+                    <p className="rounded bg-muted/40 px-2 py-1.5 text-12 text-muted-foreground">
+                      这条没有可直接替换的原文，需要手动编辑；点下方「去编辑」按建议改。
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -222,7 +248,7 @@ export function SuggestionList({
           size="sm"
           className="h-auto shrink-0 whitespace-nowrap p-0 text-12"
           onClick={onToggleAll}
-          disabled={items.length === 0}
+          disabled={patched.length === 0}
         >
           {allSelected ? '取消全选' : '全选'}
         </Button>

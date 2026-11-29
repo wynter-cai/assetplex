@@ -47,8 +47,8 @@ describe('identity-prefs', () => {
 describe('mergeDiagnosisConfig', () => {
   const defaults: DiagnosisConfigDefaults = {
     rules: [
-      { id: 'ID-01', severity: 'high', mode: 'llm', category: 'identity', signal: 's', recommendation: 'r', origin: 'builtin', overridesBuiltin: false, lockable: true },
-      { id: 'SEC-01', severity: 'high', mode: 'static', category: 'security', signal: 's', recommendation: 'r', origin: 'builtin', overridesBuiltin: false, lockable: false },
+      { id: 'ID-01', severity: 'high', mode: 'llm', form: 'user-profile', category: 'identity', signal: 's', recommendation: 'r', origin: 'builtin', overridesBuiltin: false, lockable: true },
+      { id: 'SEC-01', severity: 'high', mode: 'static', form: 'universal', category: 'security', signal: 's', recommendation: 'r', origin: 'builtin', overridesBuiltin: false, lockable: false },
     ],
     presets: [],
     config: { enabledRuleIds: ['ID-01', 'SEC-01'], preference: '', presetId: 'default', charBudget: 6000 },

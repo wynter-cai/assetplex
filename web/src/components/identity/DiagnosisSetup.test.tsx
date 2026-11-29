@@ -5,9 +5,9 @@ import type { DiagnosisConfig, DiagnosisConfigDefaults } from '@/types/api';
 
 const defaults: DiagnosisConfigDefaults = {
   rules: [
-    { id: 'ID-01', severity: 'high', mode: 'llm', category: 'identity', signal: '角色是否具体', recommendation: '补具体职能', origin: 'builtin', overridesBuiltin: false, lockable: true },
-    { id: 'ID-07', severity: 'low', mode: 'static', category: 'identity', signal: '是否有输出示例', recommendation: '补示例', origin: 'builtin', overridesBuiltin: false, lockable: true },
-    { id: 'SEC-01', severity: 'high', mode: 'static', category: 'security', signal: '密钥与凭证', recommendation: '删除凭证', origin: 'builtin', overridesBuiltin: false, lockable: false },
+    { id: 'ID-01', severity: 'high', mode: 'llm', form: 'user-profile', category: 'identity', signal: '角色是否具体', recommendation: '补具体职能', origin: 'builtin', overridesBuiltin: false, lockable: true },
+    { id: 'ID-07', severity: 'low', mode: 'static', form: 'universal', category: 'identity', signal: '是否有输出示例', recommendation: '补示例', origin: 'builtin', overridesBuiltin: false, lockable: true },
+    { id: 'SEC-01', severity: 'high', mode: 'static', form: 'universal', category: 'security', signal: '密钥与凭证', recommendation: '删除凭证', origin: 'builtin', overridesBuiltin: false, lockable: false },
   ],
   presets: [
     { id: 'default', label: '默认（推荐）', preference: '默认偏好' },

@@ -87,8 +87,16 @@ export function DiagnosisSetup({
           <span className="text-12 font-normal text-muted-foreground">{effectiveCount} 条生效</span>
         </h3>
         <p className="mb-2 text-12 text-muted-foreground">
-          内置 {defaults.counts.builtin} 条 · 其中 AI 语义 {defaults.counts.llm} 条 · 安全规则不可关闭
+          AI 语义 {defaults.counts.llm} 条 · 本地 {defaults.counts.static} 条 · 安全规则不可关闭
         </p>
+        {defaults.detectedForm !== undefined && (
+          <p className="mb-2 text-12 text-muted-foreground">
+            按{defaults.detectedForm === 'persona' ? 'AI 人设' : '用户档案'}诊断
+            {defaults.detectedBy === 'heuristic'
+              ? `（自动判定：${defaults.detectedReason ?? '未出现「你是」类陈述'}）`
+              : ''}
+          </p>
+        )}
         <div className="overflow-hidden rounded-md border">
           {visibleRules.map((rule) => {
             const checked = !rule.lockable || enabled.has(rule.id);

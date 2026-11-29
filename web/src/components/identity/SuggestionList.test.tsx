@@ -50,6 +50,7 @@ function renderList(
         onIgnorePermanent={vi.fn()}
         onIgnoreAll={vi.fn()}
         onApply={vi.fn()}
+        onEdit={vi.fn()}
         applying={false}
         notice={notice}
         aiConfigured={aiConfigured}
