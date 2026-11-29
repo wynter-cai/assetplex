@@ -119,13 +119,28 @@ describe('GET /api/skills', () => {
         [`${sources.builtinRoot}/global/skills/g-skill/SKILL.md`]: '---\nname: g-skill\ndescription: 官方内置\n---',
       });
 
-    it('scope=asset 只回资产且携带 countByScope', async () => {
+    it('scope=asset 只回资产且携带三值 countByScope', async () => {
       const res = await buildApp(scopeFs()).request('/api/skills?scope=asset');
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.items.map((s: { id: string }) => s.id).sort()).toEqual(['mine', 'pdf']);
-      expect(body.countByScope).toEqual({ asset: 2, environment: 2 });
+      expect(body.countByScope).toEqual({ asset: 2, workspace: 0, environment: 2 });
       expect(body.total).toBe(2); // total 随视图口径（契约修订：走查发现统计行需资产口径）
+    });
+
+    it('scope=workspace 只回未入库项目级技能（refactor-skill-overview）', async () => {
+      const wsSources: SkillSources = { ...sources, workspaceDirs: ['/work/Super Powers'] };
+      const fs = makeFs({
+        [`${sources.vaultSkillsDir}/mine/SKILL.md`]: '---\nname: mine\ndescription: 自建\n---',
+        ['/work/Super Powers/.trae/skills/proj-x/SKILL.md']: '---\nname: proj-x\ndescription: 工作区技能\n---',
+        [`${sources.marketplaceSkillsDir}/stock/SKILL.md`]: '---\nname: stock\ndescription: 股票数据\n---',
+      });
+      const app = new Hono();
+      app.route('/api/skills', skillsRouteFactory({ fs, writeFs: fs, sources: wsSources, store: new MemoryStore() }));
+      const res = await app.request('/api/skills?scope=workspace');
+      const body = await res.json();
+      expect(body.items.map((s: { id: string }) => s.id)).toEqual(['proj-x']);
+      expect(body.countByScope).toEqual({ asset: 1, workspace: 1, environment: 1 });
     });
 
     it('scope=environment 只回未入库非自建（内置/市场）', async () => {
@@ -134,18 +149,18 @@ describe('GET /api/skills', () => {
       expect(body.items.map((s: { id: string }) => s.id).sort()).toEqual(['g-skill', 'stock']);
     });
 
-    it('不带 scope 旧行为不变：items 全量，countByScope 照常返回（Scenario 6）', async () => {
+    it('不带 scope 旧行为不变：items 全量，countByScope 照常返回（Scenario 9）', async () => {
       const res = await buildApp(scopeFs()).request('/api/skills');
       const body = await res.json();
       expect(body.items).toHaveLength(4);
-      expect(body.countByScope).toEqual({ asset: 2, environment: 2 });
+      expect(body.countByScope).toEqual({ asset: 2, workspace: 0, environment: 2 });
     });
 
     it('scope=foo 返回 400，错误消息逐字对齐契约', async () => {
       const res = await buildApp(scopeFs()).request('/api/skills?scope=foo');
       expect(res.status).toBe(400);
       const body = await res.json();
-      expect(body.error).toBe('无效视图：foo，支持：asset, environment, all');
+      expect(body.error).toBe('无效视图：foo，支持：asset, workspace, environment, all');
     });
 
     it('scope=environment&provenance=builtin 交集（Scenario 5）', async () => {

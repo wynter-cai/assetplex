@@ -87,28 +87,32 @@ describe('SKILL_PROVENANCES 常量', () => {
   });
 });
 
-// refactor-skill-asset-first-view：资产/环境视图口径
-// spec: 设计文档/changes/refactor-skill-asset-first-view/specs/asset-first-view.spec.md（定义节）
-describe('deriveScope 资产/环境推导', () => {
-  it('已入库无论出处均为资产（入库市场沉淀也是资产）', () => {
+// refactor-skill-overview：资产 / 工作区 / 环境三口径
+// spec: 设计文档/changes/refactor-skill-overview/specs/skill-overview.spec.md（定义节）
+describe('deriveScope 三口径推导', () => {
+  it('已入库无论来源均为资产（含市场/插件/内置沉淀）', () => {
+    expect(deriveScope('vault', true)).toBe('asset');
     expect(deriveScope('marketplace', true)).toBe('asset');
     expect(deriveScope('plugin', true)).toBe('asset');
     expect(deriveScope('builtin', true)).toBe('asset');
-    expect(deriveScope('self', true)).toBe('asset');
-    expect(deriveScope('github', true)).toBe('asset');
+    expect(deriveScope('personal', true)).toBe('asset');
   });
 
-  it('未入库且出处 self → 资产（个人/项目自建也是资产）', () => {
-    expect(deriveScope('self', false)).toBe('asset');
+  it('未入库的个人目录技能 → 资产', () => {
+    expect(deriveScope('personal', false)).toBe('asset');
   });
 
-  it('未入库且出处非 self → 环境', () => {
+  it('未入库的项目级技能 → 工作区（不再冒充资产）', () => {
+    expect(deriveScope('project', false)).toBe('workspace');
+  });
+
+  it('未入库的市场/插件/内置 → 环境', () => {
     expect(deriveScope('marketplace', false)).toBe('environment');
     expect(deriveScope('plugin', false)).toBe('environment');
     expect(deriveScope('builtin', false)).toBe('environment');
   });
 
-  it('SKILL_ASSET_SCOPES 恰好两值', () => {
-    expect(SKILL_ASSET_SCOPES).toEqual(['asset', 'environment']);
+  it('SKILL_ASSET_SCOPES 恰好三值且互斥穷尽', () => {
+    expect(SKILL_ASSET_SCOPES).toEqual(['asset', 'workspace', 'environment']);
   });
 });

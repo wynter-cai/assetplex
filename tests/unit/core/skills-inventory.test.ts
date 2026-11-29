@@ -182,27 +182,45 @@ describe('listSkills 资产/环境 scope 筛选与 countByScope', () => {
     params: Parameters<typeof listSkills>[0]['params'],
   ) => listSkills({ fs, sources: SOURCES, store, params });
 
-  it('scope=asset 只返回入库+自建（d 为入库市场沉淀也属资产），c 不入资产', () => {
+  it('scope=asset 只返回入库+个人目录，c（市场）与项目级不入资产', () => {
     const { fs, store } = setup();
     const result = list(fs, store, { scope: 'asset' });
     expect(result.items.map((s) => s.id).sort()).toEqual(['a', 'b', 'd']);
-    expect(result.countByScope).toEqual({ asset: 3, environment: 1 });
+    expect(result.countByScope).toEqual({ asset: 3, workspace: 0, environment: 1 });
   });
 
   it('scope=environment 只返回未入库非自建', () => {
     const { fs, store } = setup();
     const result = list(fs, store, { scope: 'environment' });
     expect(result.items.map((s) => s.id)).toEqual(['c']);
-    expect(result.countByScope).toEqual({ asset: 3, environment: 1 });
+    expect(result.countByScope).toEqual({ asset: 3, workspace: 0, environment: 1 });
   });
 
-  it('不带 scope 旧行为等价 scope=all：items 全量，countByScope 照常返回（Scenario 6）', () => {
+  it('scope=workspace 只返回未入库的项目级技能（refactor-skill-overview）', () => {
+    const wsSources = { ...SOURCES, workspaceDirs: ['/d/demo/Super Powers'] };
+    const fs = makeFs({
+      [`${SOURCES.vaultSkillsDir}/a/SKILL.md`]: SKILL('a', '库内自建'),
+      [`${SOURCES.userSkillsDir}/b/SKILL.md`]: SKILL('b', '个人技能'),
+      ['/d/demo/Super Powers/.trae/skills/proj-x/SKILL.md']: SKILL('proj-x', '工作区技能'),
+      [`${SOURCES.marketplaceSkillsDir}/c/SKILL.md`]: SKILL('c', '市场技能'),
+    });
+    const store = new MemoryOverrideStore();
+    const result = listSkills({ fs, sources: wsSources, store, params: { scope: 'workspace' } });
+    expect(result.items.map((s) => s.id)).toEqual(['proj-x']);
+    expect(result.items[0]?.workspaceName).toBe('Super Powers');
+    expect(result.countByScope).toEqual({ asset: 2, workspace: 1, environment: 1 });
+    // 三口径闭合：合计等于全量盘点
+    const sum = result.countByScope.asset + result.countByScope.workspace + result.countByScope.environment;
+    expect(sum).toBe(4);
+  });
+
+  it('不带 scope 旧行为等价 scope=all：items 全量，countByScope 照常返回（Scenario 9）', () => {
     const { fs, store } = setup();
     const legacy = list(fs, store, undefined);
     const asAll = list(fs, store, { scope: 'all' });
     expect(legacy.total).toBe(4);
     expect(legacy.items.map((s) => s.id).sort()).toEqual(['a', 'b', 'c', 'd']);
-    expect(legacy.countByScope).toEqual({ asset: 3, environment: 1 });
+    expect(legacy.countByScope).toEqual({ asset: 3, workspace: 0, environment: 1 });
     expect(asAll.items).toEqual(legacy.items);
     expect(asAll.countByFunction).toEqual(legacy.countByFunction);
     expect(asAll.countByProvenance).toEqual(legacy.countByProvenance);
@@ -221,7 +239,7 @@ describe('listSkills 资产/环境 scope 筛选与 countByScope', () => {
     const { fs, store } = setup();
     const result = list(fs, store, { scope: 'asset', search: '市场' });
     expect(result.items.map((s) => s.id)).toEqual(['d']); // a/b 不命中，c 属环境不入资产视图
-    expect(result.countByScope).toEqual({ asset: 1, environment: 1 });
+    expect(result.countByScope).toEqual({ asset: 1, workspace: 0, environment: 1 });
   });
 
   it('scope=environment&provenance=marketplace 交集：scope 先行、细分在内二次过滤（Scenario 5）', () => {
@@ -236,6 +254,7 @@ describe('listSkills 资产/环境 scope 筛选与 countByScope', () => {
     const { fs, store } = setup();
     expect(list(fs, store, { scope: 'asset' }).total).toBe(3);
     expect(list(fs, store, { scope: 'environment' }).total).toBe(1);
+    expect(list(fs, store, { scope: 'workspace' }).total).toBe(0);
     expect(list(fs, store, { scope: 'asset', provenance: 'self' }).total).toBe(3);
     // 不带 scope 的旧调用 total 保持全量（Scenario 6 零破坏）
     expect(list(fs, store, { provenance: 'self' }).total).toBe(4);
@@ -245,7 +264,7 @@ describe('listSkills 资产/环境 scope 筛选与 countByScope', () => {
   it('scope 非法值抛错（路由转 400）', () => {
     const { fs, store } = setup();
     expect(() => list(fs, store, { scope: 'foo' as 'asset' })).toThrow(
-      '无效视图：foo，支持：asset, environment, all',
+      '无效视图：foo，支持：asset, workspace, environment, all',
     );
   });
 });

@@ -36,7 +36,7 @@ const fullResult: SkillListResult = {
   },
   countByProvenance: { self: 99, marketplace: 292, plugin: 27, builtin: 24 },
   countByStatus: { in: 31, out: 411 },
-  countByScope: { asset: 99, environment: 343 },
+  countByScope: { asset: 99, workspace: 0, environment: 343  },
 };
 
 const libraryResult: SkillListResult = {
@@ -48,7 +48,7 @@ const libraryResult: SkillListResult = {
   },
   countByProvenance: { self: 31, marketplace: 0, plugin: 0, builtin: 0 },
   countByStatus: { in: 31, out: 0 },
-  countByScope: { asset: 31, environment: 0 },
+  countByScope: { asset: 31, workspace: 0, environment: 0  },
 };
 
 function renderView(): ReturnType<typeof render> {

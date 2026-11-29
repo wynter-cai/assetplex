@@ -117,8 +117,8 @@ export interface ListSkillsResult {
   countByProvenance: Record<SkillProvenance, number>;
   /** 状态计数：我的库 / 未入库（随 scope/provenance/search 联动，不含 status 自身维度） */
   countByStatus: { in: number; out: number };
-  /** 视图口径计数：资产/环境（随 function/provenance/status/search 联动，不含 scope 自身维度） */
-  countByScope: { asset: number; environment: number };
+  /** 视图口径计数：资产/工作区/环境（随 function/provenance/status/search 联动，不含 scope 自身维度） */
+  countByScope: { asset: number; workspace: number; environment: number };
 }
 
 /** 发现到的原始技能副本 */

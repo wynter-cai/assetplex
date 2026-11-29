@@ -1,8 +1,9 @@
 /**
- * 技能分类看板测试（refactor-skill-catalog T8 / spec R1、R3）
+ * 技能全貌看板测试（refactor-skill-overview T5）
  *
- * 断言：两组分类行计数与最近更新、默认收起、展开只影响本行、键盘可达、
- * 空组不可展开、统计接口失败时局部降级且不影响列表（由父页面保证）。
+ * spec: 设计文档/changes/refactor-skill-overview/specs/skill-overview.spec.md（Scenario 4-8）
+ * 覆盖：chips 计数与点击、用途单列且只显示有内容分组、零值不展示、
+ *      动作收敛到展开区、降级与键盘可达。
  */
 
 import { describe, it, expect, vi } from 'vitest';
@@ -21,29 +22,33 @@ function group(partial: Partial<SkillCatalogGroup> & { key: string; label: strin
 }
 
 const overview: SkillCatalogOverview = {
-  generatedAt: '2026-11-17T02:00:00.000Z',
+  generatedAt: '2026-11-22T02:00:00.000Z',
   scope: 'asset',
   total: 4,
   groups: {
-    provenance: [
-      group({ key: 'self', label: '自建', count: 2, latestModifiedAt: '2026-11-14T08:00:00.000Z' }),
-      group({
-        key: 'platform',
-        label: '平台自带',
-        count: 1,
-        latestModifiedAt: '2026-11-10T08:00:00.000Z',
-        diagnosis: { unchecked: 0, stale: 1, healthy: 0, needsAttention: 1, atRisk: 0 },
-      }),
-      group({ key: 'imported', label: '导入', count: 1, latestModifiedAt: '2026-11-02T08:00:00.000Z' }),
-    ],
     function: [
-      group({ key: 'coding', label: '编码开发', count: 3 }),
-      group({ key: 'writing', label: '文档写作', count: 1 }),
+      group({
+        key: 'coding',
+        label: '编码开发',
+        count: 2,
+        latestModifiedAt: '2026-11-21T08:00:00.000Z',
+        diagnosis: { unchecked: 2, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 },
+      }),
+      group({
+        key: 'writing',
+        label: '文档写作',
+        count: 1,
+        latestModifiedAt: '2026-11-20T08:00:00.000Z',
+        diagnosis: { unchecked: 0, stale: 0, healthy: 1, needsAttention: 0, atRisk: 0 },
+      }),
+      group({ key: 'data', label: '数据处理', count: 0 }),
+      group({ key: 'other', label: '其他', count: 1, diagnosis: { unchecked: 1, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } }),
     ],
   },
-  countByProvenanceGroup: { self: 2, platform: 1, imported: 1, unknown: 0 },
+  countByStatus: { in: 3, out: 1 },
+  countByScope: { asset: 4, workspace: 68, environment: 346 },
   recent: [],
-  diagnosis: { checked: 2, stale: 1, unchecked: 2, atRisk: 0, needsAttention: 1, healthy: 1, issues: { high: 1, medium: 0, low: 0 } },
+  diagnosis: { checked: 1, stale: 0, unchecked: 3, atRisk: 0, needsAttention: 0, healthy: 1, issues: { high: 0, medium: 0, low: 0 } },
   aiClassify: { aiConfigured: false, pending: 0, cacheHits: 0, needCall: 0 },
 };
 
@@ -66,88 +71,99 @@ function skill(partial: Partial<SkillInfo> & { id: string; name: string }): Skil
 }
 
 const items: SkillInfo[] = [
-  skill({ id: 'demo-a', name: 'demo-a', lastModifiedAt: '2026-11-14T08:00:00.000Z' }),
-  skill({ id: 'demo-b', name: 'demo-b', lastModifiedAt: '2026-11-12T08:00:00.000Z' }),
-  skill({
-    id: 'demo-c',
-    name: 'demo-c',
-    provenance: 'plugin',
-    provenanceGroup: 'platform',
-    lastModifiedAt: '2026-11-10T08:00:00.000Z',
-    diagnosis: {
-      overall: 'needs-attention',
-      issueCounts: { high: 1, medium: 0, low: 0 },
-      mechanicalOnly: true,
-      rulesVersion: '1.0.0',
-      model: '',
-      checkedAt: '2026-11-10T09:00:00.000Z',
-      stale: true,
-    },
-  }),
-  skill({ id: 'demo-d', name: 'demo-d', provenance: 'marketplace', provenanceGroup: 'imported', functionCategory: 'writing' }),
+  skill({ id: 'demo-a', name: 'demo-a', lastModifiedAt: '2026-11-21T08:00:00.000Z' }),
+  skill({ id: 'demo-b', name: 'demo-b', lastModifiedAt: '2026-11-19T08:00:00.000Z' }),
+  skill({ id: 'demo-d', name: 'demo-d', functionCategory: 'writing' }),
+  skill({ id: 'demo-o', name: 'demo-o', functionCategory: 'other' }),
 ];
 
 function renderBoard(overrides: Partial<ComponentProps<typeof SkillCatalogBoard>> = {}): ReturnType<typeof render> {
   return render(<SkillCatalogBoard overview={overview} items={items} {...overrides} />);
 }
 
-describe('SkillCatalogBoard 分类行（R1）', () => {
-  it('两组分类行展示数量与最近更新，合计与列表 total 一致', () => {
+describe('SkillCatalogBoard 来源 chips（Scenario 4）', () => {
+  it('一行展示四个来源计数，不再有三分组行', () => {
     renderBoard();
     expect(screen.getByText('资产技能 4 个')).toBeInTheDocument();
-    expect(screen.getByText('按来源')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-chip-library')).toHaveTextContent('我的库3');
+    expect(screen.getByTestId('catalog-chip-personal')).toHaveTextContent('个人目录1');
+    expect(screen.getByTestId('catalog-chip-workspace')).toHaveTextContent('工作区68');
+    expect(screen.getByTestId('catalog-chip-environment')).toHaveTextContent('本机环境346');
+    expect(screen.queryByText('按来源')).not.toBeInTheDocument();
+    expect(screen.queryByText('自建')).not.toBeInTheDocument();
+  });
+
+  it('我的库 / 个人目录点击切换库状态筛选；工作区 / 环境点击展开折叠区', () => {
+    const onToggleStatus = vi.fn();
+    const onToggleWorkspace = vi.fn();
+    const onToggleEnvironment = vi.fn();
+    renderBoard({ onToggleStatus, onToggleWorkspace, onToggleEnvironment });
+
+    fireEvent.click(screen.getByTestId('catalog-chip-library'));
+    fireEvent.click(screen.getByTestId('catalog-chip-personal'));
+    fireEvent.click(screen.getByTestId('catalog-chip-workspace'));
+    fireEvent.click(screen.getByTestId('catalog-chip-environment'));
+
+    expect(onToggleStatus.mock.calls).toEqual([['in'], ['out']]);
+    expect(onToggleWorkspace).toHaveBeenCalledTimes(1);
+    expect(onToggleEnvironment).toHaveBeenCalledTimes(1);
+  });
+
+  it('当前筛选与展开态驱动 chip 高亮', () => {
+    renderBoard({ statusFilter: 'in', workspaceOpen: true });
+    expect(screen.getByTestId('catalog-chip-library')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('catalog-chip-workspace')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('catalog-chip-personal')).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('SkillCatalogBoard 用途单列（Scenario 5-6）', () => {
+  it('只展示有内容的分组，空分组不占行；用途为单列', () => {
+    renderBoard();
+    expect(screen.getByTestId('catalog-group-function-coding')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-group-function-writing')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-group-function-other')).toBeInTheDocument();
+    expect(screen.queryByTestId('catalog-group-function-data')).not.toBeInTheDocument();
     expect(screen.getByText('按用途')).toBeInTheDocument();
-    // 来源组
-    const self = screen.getByTestId('catalog-group-provenance-self');
-    expect(self).toHaveTextContent('自建');
-    expect(self).toHaveTextContent('2');
-    expect(self).toHaveTextContent('最近更新 2026-11-14');
-    expect(screen.getByTestId('catalog-group-provenance-platform')).toHaveTextContent('最近更新 2026-11-10');
-    // 问题数分布（含已过期单列）
-    expect(screen.getByTestId('catalog-group-provenance-platform')).toHaveTextContent('需关注 1');
-    expect(screen.getByTestId('catalog-group-provenance-platform')).toHaveTextContent('已过期 1');
-    // 用途组
-    expect(screen.getByTestId('catalog-group-function-coding')).toHaveTextContent('编码开发');
-    expect(screen.getByTestId('catalog-group-function-coding')).toHaveTextContent('3');
+  });
+
+  it('全部未体检时只显示「未体检 N」，不显示零值状态', () => {
+    renderBoard();
+    const coding = screen.getByTestId('catalog-group-function-coding');
+    expect(coding).toHaveTextContent('未体检 2');
+    expect(coding).not.toHaveTextContent('有风险 0');
+    expect(coding).not.toHaveTextContent('需关注 0');
+    expect(coding).not.toHaveTextContent('健康 0');
+  });
+
+  it('已体检分组只显示非零状态', () => {
+    renderBoard();
+    const writing = screen.getByTestId('catalog-group-function-writing');
+    expect(writing).toHaveTextContent('健康 1');
+    expect(writing).not.toHaveTextContent('未体检 0');
   });
 
   it('摘要统计不可用时显示「统计暂不可用」，不填 0 冒充', () => {
     renderBoard({ overview: { ...overview, partial: { diagnosisUnavailable: true } } });
-    expect(screen.getByTestId('catalog-group-provenance-self')).toHaveTextContent('诊断分布统计暂不可用');
+    expect(screen.getByTestId('catalog-group-function-coding')).toHaveTextContent('诊断分布统计暂不可用');
   });
 });
 
-describe('SkillCatalogBoard 展开与收起（R3.1）', () => {
-  it('默认收起；点一行只展开该行，再点收起', () => {
-    renderBoard();
-    const platform = screen.getByRole('button', { name: '展开平台自带分组' });
-    expect(platform).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('demo-c')).not.toBeInTheDocument();
+describe('SkillCatalogBoard 展开与动作收敛（Scenario 7）', () => {
+  it('默认收起；折叠行无诊断/分发按钮，展开后出现', () => {
+    renderBoard({ onDiagnoseGroup: vi.fn(), onDistributeGroup: vi.fn() });
+    expect(screen.queryByRole('button', { name: /诊断本类/ })).not.toBeInTheDocument();
 
-    fireEvent.click(platform);
-    expect(screen.getByRole('button', { name: '收起平台自带分组' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('demo-c')).toBeInTheDocument();
-    // 其余组保持收起
-    expect(screen.getByRole('button', { name: '展开自建分组' })).toHaveAttribute('aria-expanded', 'false');
-
-    fireEvent.click(screen.getByRole('button', { name: '收起平台自带分组' }));
-    expect(screen.queryByText('demo-c')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '展开编码开发分组' }));
+    expect(screen.getByRole('button', { name: /诊断本类/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /分发本类/ })).toBeInTheDocument();
   });
 
-  it('键盘可达：焦点在分组行时 Enter / Space 均可展开', async () => {
-    const user = userEvent.setup();
+  it('点一行只展开该行，列表按最近更新倒序', () => {
     renderBoard();
-    const self = screen.getByRole('button', { name: '展开自建分组' });
-    self.focus();
-    await user.keyboard('{Enter}');
-    expect(screen.getByRole('button', { name: '收起自建分组' })).toHaveAttribute('aria-expanded', 'true');
-    await user.keyboard(' ');
-    expect(screen.getByRole('button', { name: '展开自建分组' })).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('展开列表按最近更新倒序，并展示摘要状态', () => {
-    renderBoard();
-    fireEvent.click(screen.getByRole('button', { name: '展开自建分组' }));
+    fireEvent.click(screen.getByRole('button', { name: '展开编码开发分组' }));
+    expect(screen.getByRole('button', { name: '收起编码开发分组' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: '展开文档写作分组' })).toHaveAttribute('aria-expanded', 'false');
     const names = screen
       .getAllByRole('button', { name: /demo-/ })
       .map((el) => el.textContent ?? '');
@@ -155,41 +171,35 @@ describe('SkillCatalogBoard 展开与收起（R3.1）', () => {
     expect(names[1]).toContain('demo-b');
   });
 
-  it('空组数量 0 且不可展开，不撑高', () => {
-    const withEmpty: SkillCatalogOverview = {
-      ...overview,
-      groups: {
-        provenance: overview.groups.provenance.map((g) =>
-          g.key === 'imported' ? { ...g, count: 0, latestModifiedAt: null } : g,
-        ),
-        function: overview.groups.function,
-      },
-    };
-    renderBoard({ overview: withEmpty });
-    const emptyRow = screen.getByRole('button', { name: '展开导入分组' });
-    expect(emptyRow).toBeDisabled();
-    fireEvent.click(emptyRow);
-    expect(screen.queryByText('demo-d')).not.toBeInTheDocument();
+  it('分组动作把本组技能交给回调', () => {
+    const onDiagnoseGroup = vi.fn();
+    const onDistributeGroup = vi.fn();
+    renderBoard({ onDiagnoseGroup, onDistributeGroup });
+    fireEvent.click(screen.getByRole('button', { name: '展开编码开发分组' }));
+    fireEvent.click(screen.getByRole('button', { name: /诊断本类/ }));
+    fireEvent.click(screen.getByRole('button', { name: /分发本类/ }));
+    expect(onDiagnoseGroup.mock.calls[0][0].map((s: SkillInfo) => s.id)).toEqual(['demo-a', 'demo-b']);
+    expect(onDistributeGroup.mock.calls[0][0].map((s: SkillInfo) => s.id)).toEqual(['demo-a', 'demo-b']);
+  });
+
+  it('键盘可达：焦点在分组行时 Enter / Space 均可展开收起', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+    const coding = screen.getByRole('button', { name: '展开编码开发分组' });
+    coding.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: '收起编码开发分组' })).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard(' ');
+    expect(screen.getByRole('button', { name: '展开编码开发分组' })).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
-describe('SkillCatalogBoard 降级与分组操作（R1.4 / T10）', () => {
+describe('SkillCatalogBoard 降级', () => {
   it('统计接口失败只降级看板：显示原因与重试入口', () => {
     const onRetry = vi.fn();
     renderBoard({ overview: undefined, error: new Error('network down'), onRetry });
     expect(screen.getByText(/统计暂不可用/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '重试' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
-  });
-
-  it('分组行动作把本组技能交给回调（未入库项不在此层过滤）', () => {
-    const onDiagnoseGroup = vi.fn();
-    const onDistributeGroup = vi.fn();
-    renderBoard({ onDiagnoseGroup, onDistributeGroup });
-    fireEvent.click(screen.getAllByRole('button', { name: /诊断本类/ })[0]);
-    expect(onDiagnoseGroup).toHaveBeenCalledTimes(1);
-    expect(onDiagnoseGroup.mock.calls[0][0]).toHaveLength(2);
-    fireEvent.click(screen.getAllByRole('button', { name: /分发本类/ })[0]);
-    expect(onDistributeGroup.mock.calls[0][0].map((s: SkillInfo) => s.id)).toEqual(['demo-a', 'demo-b']);
   });
 });

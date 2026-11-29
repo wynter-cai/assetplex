@@ -36,7 +36,7 @@ const result: SkillListResult = {
   },
   countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 1 },
   countByStatus: { in: 0, out: 2 },
-  countByScope: { asset: 1, environment: 1 },
+  countByScope: { asset: 1, workspace: 0, environment: 1  },
 };
 
 function renderView(): ReturnType<typeof render> {
@@ -217,7 +217,7 @@ describe('SkillsView 我的库写管理', () => {
     },
     countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 1 },
     countByStatus: { in: 1, out: 1 },
-    countByScope: { asset: 1, environment: 1 },
+    countByScope: { asset: 1, workspace: 0, environment: 1  },
   };
 
   const twoTools: ToolStatus[] = [
@@ -371,7 +371,7 @@ describe('SkillsView 批量收藏', () => {
     },
     countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 1 },
     countByStatus: { in: 1, out: 1 },
-    countByScope: { asset: 1, environment: 1 },
+    countByScope: { asset: 1, workspace: 0, environment: 1  },
   };
 
   beforeEach(() => {
@@ -592,7 +592,7 @@ describe('SkillsView 项目技能', () => {
     },
     countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 0 },
     countByStatus: { in: 0, out: 1 },
-    countByScope: { asset: 1, environment: 0 },
+    countByScope: { asset: 1, workspace: 0, environment: 0  },
   };
 
   beforeEach(() => {
@@ -657,7 +657,7 @@ describe('SkillsView 页头（spec refactor-design-system page-headers）', () =
       },
       countByProvenance: { self: 0, marketplace: 0, plugin: 0, builtin: 0 },
       countByStatus: { in: 0, out: 0 },
-      countByScope: { asset: 0, environment: 0 },
+      countByScope: { asset: 0, workspace: 0, environment: 0  },
     });
   });
 
@@ -676,7 +676,7 @@ describe('SkillsView 页头（spec refactor-design-system page-headers）', () =
       },
       countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 0 },
       countByStatus: { in: 0, out: 1 },
-      countByScope: { asset: 1, environment: 0 },
+      countByScope: { asset: 1, workspace: 0, environment: 0  },
     });
     renderView();
     fireEvent.click(await screen.findByText('示例技能'));

@@ -169,21 +169,19 @@ function summary(overrides: Partial<SkillDiagnosisSummary>): SkillDiagnosisSumma
 }
 
 describe('GET /api/skills/catalog', () => {
-  it('200 返回契约字段：三组 + 九类 + 计数 + recent + diagnosis + aiClassify', async () => {
+  it('200 返回契约字段：九类 + chips 计数 + recent + diagnosis + aiClassify', async () => {
     const res = await buildApp().request('/api/skills/catalog?scope=asset');
     expect(res.status).toBe(200);
     const body = await res.json();
 
     expect(body.scope).toBe('asset');
     expect(typeof body.generatedAt).toBe('string');
-    expect(body.total).toBe(2); // demo-a(自建) + demo-d(库内)
-    expect(body.groups.provenance.map((g: { key: string }) => g.key)).toEqual([
-      'self',
-      'platform',
-      'imported',
-    ]);
+    expect(body.total).toBe(2); // demo-a(个人) + demo-d(库内)
     expect(body.groups.function).toHaveLength(9);
-    expect(body.countByProvenanceGroup).toEqual({ self: 1, platform: 0, imported: 1, unknown: 0 });
+    expect(body.groups.provenance).toBeUndefined();
+    expect(body.countByProvenanceGroup).toBeUndefined();
+    expect(body.countByStatus).toEqual({ in: 1, out: 1 });
+    expect(body.countByScope).toEqual({ asset: 2, workspace: 0, environment: 2 });
     expect(body.recent).toHaveLength(2);
     expect(body.diagnosis).toMatchObject({ checked: 0, stale: 0, unchecked: 2 });
     expect(body.aiClassify).toEqual({ aiConfigured: true, pending: 2, cacheHits: 0, needCall: 2 });
@@ -218,15 +216,14 @@ describe('GET /api/skills/catalog', () => {
     expect(functionSum).toBe(catalog.total);
   });
 
-  it('来源三分组之和等于总数，且「来源待确认」有独立计数位', async () => {
-    const body = await (await buildApp().request('/api/skills/catalog')).json();
+  it('三口径计数闭合：asset + workspace + environment = 全量', async () => {
+    const body = await (await buildApp().request('/api/skills/catalog?scope=asset')).json();
 
-    expect(body.countByProvenanceGroup).toEqual({ self: 1, platform: 1, imported: 2, unknown: 0 });
-    const groupSum = body.groups.provenance.reduce(
-      (acc: number, g: { count: number }) => acc + g.count,
-      0,
-    );
-    expect(groupSum).toBe(body.total);
+    expect(body.countByScope).toEqual({ asset: 2, workspace: 0, environment: 2 });
+    const sum =
+      body.countByScope.asset + body.countByScope.workspace + body.countByScope.environment;
+    expect(sum).toBe(4);
+    expect(body.total).toBe(2);
   });
 
   it('诊断摘要投影：未过期带结论，内容变化标 stale 且不计入问题数', async () => {
@@ -282,7 +279,7 @@ describe('GET /api/skills/catalog', () => {
 
     expect(body.partial).toEqual({ diagnosisUnavailable: true });
     expect(body.items).toHaveLength(2);
-    expect(body.groups.provenance).toHaveLength(3);
+    expect(body.groups.function).toHaveLength(9);
   });
 
   it('非法筛选参数返回 400（与列表同口径）', async () => {
@@ -296,7 +293,7 @@ describe('GET /api/skills/catalog', () => {
       groups: body.groups,
       recent: body.recent,
       diagnosis: body.diagnosis,
-      countByProvenanceGroup: body.countByProvenanceGroup,
+      countByScope: body.countByScope,
     });
     expect(payload).not.toContain('/hub/');
     expect(payload).not.toContain('/home/demo');

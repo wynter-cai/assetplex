@@ -48,7 +48,7 @@ function listResult(items: SkillInfo[]): SkillListResult {
     countByFunction: { other: items.length } as SkillListResult['countByFunction'],
     countByProvenance: { self: items.length } as SkillListResult['countByProvenance'],
     countByStatus: { in: items.length, out: 0 },
-    countByScope: { asset: items.length, environment: 0 },
+    countByScope: { asset: items.length, workspace: 0, environment: 0  },
   };
 }
 

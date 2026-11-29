@@ -21,7 +21,7 @@ import type { SkillFunction, SkillInfo } from './skills-inventory.js';
 
 /** 列表 scope 参数取值：视图口径预设（缺省/all 不过滤，旧行为） */
 export type SkillScopeFilter = SkillAssetScope | 'all';
-export const SKILL_SCOPE_FILTERS: SkillScopeFilter[] = ['asset', 'environment', 'all'];
+export const SKILL_SCOPE_FILTERS: SkillScopeFilter[] = ['asset', 'workspace', 'environment', 'all'];
 
 /** 列表筛选参数（scope/function/provenance/status/search） */
 export interface SkillListParams {
@@ -43,7 +43,7 @@ export interface SkillFacetCounts {
   /** 状态计数（随 scope/provenance/search 联动，不含 status 自身维度） */
   countByStatus: { in: number; out: number };
   /** 视图口径计数（随 function/provenance/status/search 联动，不含 scope 自身维度） */
-  countByScope: { asset: number; environment: number };
+  countByScope: { asset: number; workspace: number; environment: number };
 }
 
 /** 校验列表筛选参数，非法值抛错（路由捕获后转 400） */
@@ -74,7 +74,7 @@ export function filterAndCountSkills(
   const matchesScope = (s: SkillInfo): boolean =>
     !params.scope ||
     params.scope === 'all' ||
-    deriveScope(deriveProvenance(s.origin, s.source), deriveInLibrary(s.origin)) === params.scope;
+    deriveScope(s.origin, deriveInLibrary(s.origin)) === params.scope;
   const matchesFunction = (s: SkillInfo): boolean =>
     !params.function || s.functionCategory === params.function;
   const matchesProvenance = (s: SkillInfo): boolean =>
@@ -88,7 +88,7 @@ export function filterAndCountSkills(
   const countByFunction = emptyCounts(functions);
   const countByProvenance = emptyCounts(SKILL_PROVENANCES);
   const countByStatus = { in: 0, out: 0 };
-  const countByScope = { asset: 0, environment: 0 };
+  const countByScope = { asset: 0, workspace: 0, environment: 0 };
   for (const s of all) {
     // 各维度计数排除自身筛选、随其余筛选（含 scope 预设）与搜索联动
     if (matchesScope(s) && matchesStatus(s) && matchesSearch(s)) {
@@ -101,7 +101,7 @@ export function filterAndCountSkills(
       countByStatus[deriveInLibrary(s.origin) ? 'in' : 'out'] += 1;
     }
     if (matchesFunction(s) && matchesProvenance(s) && matchesStatus(s) && matchesSearch(s)) {
-      countByScope[deriveScope(deriveProvenance(s.origin, s.source), deriveInLibrary(s.origin))] += 1;
+      countByScope[deriveScope(s.origin, deriveInLibrary(s.origin))] += 1;
     }
   }
 

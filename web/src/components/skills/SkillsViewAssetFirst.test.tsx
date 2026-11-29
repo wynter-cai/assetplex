@@ -41,7 +41,7 @@ function listResult(
     },
     countByProvenance: { self: 0, marketplace: 0, plugin: 0, builtin: 0 },
     countByStatus: { in: 0, out: 0 },
-    countByScope: { asset: 0, environment: 0 },
+    countByScope: { asset: 0, workspace: 0, environment: 0  },
     ...partial,
   };
 }
@@ -61,7 +61,7 @@ const assetResult = listResult({
   },
   countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 0 },
   countByStatus: { in: 0, out: 1 },
-  countByScope: { asset: 1, environment: 3 },
+  countByScope: { asset: 1, workspace: 0, environment: 3  },
 });
 
 /** 环境视图基线：市场 1 + 插件 1 + 内置 1（乱序返回，验证渲染分组排序） */
@@ -74,10 +74,10 @@ const envResult = listResult({
   },
   countByProvenance: { self: 0, marketplace: 1, plugin: 1, builtin: 1 },
   countByStatus: { in: 0, out: 3 },
-  countByScope: { asset: 1, environment: 3 },
+  countByScope: { asset: 1, workspace: 0, environment: 3  },
 });
 
-const emptyResult = listResult({ total: 0, items: [], countByScope: { asset: 0, environment: 3 } });
+const emptyResult = listResult({ total: 0, items: [], countByScope: { asset: 0, workspace: 0, environment: 3  } });
 
 function renderView(): ReturnType<typeof render> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -158,14 +158,14 @@ describe('SkillsView 收藏后视图联动（Scenario 3）', () => {
       items: [mycode, airbnbCurated],
       countByProvenance: { self: 1, marketplace: 1, plugin: 0, builtin: 0 },
       countByStatus: { in: 1, out: 1 },
-      countByScope: { asset: 2, environment: 2 },
+      countByScope: { asset: 2, workspace: 0, environment: 2  },
     });
     const envAfter = listResult({
       total: 2,
       items: [pdf, pluginX],
       countByProvenance: { self: 0, marketplace: 0, plugin: 1, builtin: 1 },
       countByStatus: { in: 0, out: 2 },
-      countByScope: { asset: 2, environment: 2 },
+      countByScope: { asset: 2, workspace: 0, environment: 2  },
     });
     let curated = false;
     vi.spyOn(api, 'listSkills').mockImplementation((params) => {

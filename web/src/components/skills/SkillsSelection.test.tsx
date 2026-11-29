@@ -44,15 +44,10 @@ const listResult: SkillListResult = {
   },
   countByProvenance: { self: 2, marketplace: 0, plugin: 0, builtin: 0 },
   countByStatus: { in: 1, out: 1 },
-  countByScope: { asset: 2, environment: 0 },
+  countByScope: { asset: 2, workspace: 0, environment: 0  },
 };
 
 const emptyGroups = {
-  provenance: [
-    { key: 'self', label: '自建', count: 2, latestModifiedAt: null, diagnosis: { unchecked: 2, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } },
-    { key: 'platform', label: '平台自带', count: 0, latestModifiedAt: null, diagnosis: { unchecked: 0, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } },
-    { key: 'imported', label: '导入', count: 0, latestModifiedAt: null, diagnosis: { unchecked: 0, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } },
-  ],
   function: [
     { key: 'coding', label: '编码开发', count: 2, latestModifiedAt: null, diagnosis: { unchecked: 2, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } },
   ],
@@ -63,7 +58,8 @@ const catalog: SkillCatalogOverview & { items: SkillInfo[] } = {
   scope: 'asset',
   total: 2,
   groups: emptyGroups,
-  countByProvenanceGroup: { self: 2, platform: 0, imported: 0, unknown: 0 },
+  countByStatus: { in: 1, out: 1 },
+  countByScope: { asset: 2, workspace: 0, environment: 0 },
   recent: [],
   diagnosis: { checked: 0, stale: 0, unchecked: 2, atRisk: 0, needsAttention: 0, healthy: 0, issues: { high: 0, medium: 0, low: 0 } },
   aiClassify: { aiConfigured: false, pending: 0, cacheHits: 0, needCall: 0 },
@@ -124,15 +120,16 @@ describe('SkillsView 本次所选（T10）', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: '选择技能 demo-b' }));
     await screen.findByRole('button', { name: /诊断选中 1 个/ });
 
-    fireEvent.click(screen.getByRole('button', { name: '我的库 1' }));
+    fireEvent.click(screen.getByTestId('catalog-chip-library'));
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /诊断选中/ })).not.toBeInTheDocument();
     });
   });
 
-  it('分组行「诊断本类」把本组全部技能带入（未入库不静默剔除）', async () => {
+  it('分组行「诊断本类」把本组全部技能带入（展开后可见，未入库不静默剔除）', async () => {
     renderView();
     await screen.findByText(/去重后共 2 个技能/);
+    fireEvent.click(screen.getByRole('button', { name: '展开编码开发分组' }));
     fireEvent.click(screen.getAllByRole('button', { name: /诊断本类/ })[0]);
     expect(await screen.findByRole('heading', { name: /诊断选中 2 个技能/ })).toBeInTheDocument();
   });

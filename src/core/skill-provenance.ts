@@ -22,13 +22,13 @@ export const SKILL_PROVENANCES: SkillProvenance[] = ['self', 'marketplace', 'plu
 export const LIBRARY_STATUSES: LibraryStatus[] = ['in', 'out'];
 
 /**
- * 视图口径（资产/环境）：资产优先视图的集合定义。
- * spec: 设计文档/changes/refactor-skill-asset-first-view/specs/asset-first-view.spec.md（定义节）
+ * 视图口径（资产 / 工作区 / 环境）：三集合互斥穷尽。
+ * spec: 设计文档/changes/refactor-skill-overview/specs/skill-overview.spec.md（定义节）
  */
-export type SkillAssetScope = 'asset' | 'environment';
+export type SkillAssetScope = 'asset' | 'workspace' | 'environment';
 
-/** 视图口径两值全集 */
-export const SKILL_ASSET_SCOPES: SkillAssetScope[] = ['asset', 'environment'];
+/** 视图口径三值全集 */
+export const SKILL_ASSET_SCOPES: SkillAssetScope[] = ['asset', 'workspace', 'environment'];
 
 /**
  * 推导纯出处（内部 origin 六值 → 对外五值）：
@@ -64,10 +64,14 @@ export function deriveInLibrary(origin: string): boolean {
 }
 
 /**
- * 推导视图口径：资产 ⇔ 已入库 ∪ 出处为自建（未入库的个人/项目技能也是资产）；
- * 反面即环境（未入库的市场/插件/内置，不公示，仅折叠入口主动调取）。
- * 两集合互斥，并集为全量盘点。
+ * 推导视图口径：
+ * - asset：已入库，或来源为个人目录（personal，TRAE / WorkBuddy / Qoder）
+ * - workspace：项目级未入库（散落在各项目工作区的副本）
+ * - environment：其余（市场 / 插件 / 内置未入库）
+ * 三集合互斥穷尽，并集为全量盘点。
  */
-export function deriveScope(provenance: SkillProvenance, inLibrary: boolean): SkillAssetScope {
-  return inLibrary || provenance === 'self' ? 'asset' : 'environment';
+export function deriveScope(origin: string, inLibrary: boolean): SkillAssetScope {
+  if (inLibrary || origin === 'personal') return 'asset';
+  if (origin === 'project') return 'workspace';
+  return 'environment';
 }

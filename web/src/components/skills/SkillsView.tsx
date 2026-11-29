@@ -16,7 +16,7 @@ import { SkillsBatchBar } from './SkillsBatchBar';
 import { SkillCatalogBoard } from './SkillCatalogBoard';
 import { SkillDiagnosisDialog } from './SkillDiagnosisDialog';
 import { SkillDistributionDialog } from './SkillDistributionDialog';
-import { EnvSkillsPanel } from './EnvSkillsPanel';
+import { ScopeSkillsPanel } from './ScopeSkillsPanel';
 import { SkillsCheckupSection } from '@/components/doctor/SkillsCheckupSection';
 import { FUNCTION_LABELS, PROVENANCE_LABELS, FUNCTION_ORDER, PROVENANCE_ORDER } from './skill-labels';
 import { useAiClassify } from './use-ai-classify';
@@ -38,8 +38,9 @@ export function SkillsView(): JSX.Element {
   const [batchFunction, setBatchFunction] = useState<SkillFunction>('other');
   const [applying, setApplying] = useState(false);
   const [curating, setCurating] = useState(false);
-  // 环境折叠入口（spec refactor-skill-asset-first-view：环境默认不公示，仅底部一格）
+  // 环境折叠入口（spec refactor-skill-overview：环境与工作区默认不公示）
   const [envOpen, setEnvOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   // 本次所选（T10）：勾选集或某个分组行，与当前筛选可组合；暂存 ids 由预估/影响清单解释
   const [diagnosisIds, setDiagnosisIds] = useState<string[] | null>(null);
   const [distributionIds, setDistributionIds] = useState<string[] | null>(null);
@@ -106,8 +107,9 @@ export function SkillsView(): JSX.Element {
   const pendingAiCount = allData
     ? allData.items.filter((s) => s.functionSource === 'keyword').length
     : 0;
-  // 环境入口计数用全量资产口径（不带筛选），避免库状态/搜索影响入口数字
+  // 环境 / 工作区入口计数用全量资产口径（不带筛选），避免库状态/搜索影响入口数字
   const environmentCount = allData?.countByScope.environment ?? data?.countByScope.environment ?? 0;
+  const workspaceCount = allData?.countByScope.workspace ?? data?.countByScope.workspace ?? 0;
 
   const switchDimension = (next: SkillsDimension): void => {
     setDimension(next);
@@ -270,6 +272,12 @@ export function SkillsView(): JSX.Element {
         onOpenSkill={selectSkill}
         onDiagnoseGroup={(skills) => openDiagnosis(skills.map((s) => s.id))}
         onDistributeGroup={(skills) => openDistribution(skills.map((s) => s.id))}
+        statusFilter={statusFilter}
+        onToggleStatus={(status) => setStatusFilter((prev) => (prev === status ? 'all' : status))}
+        workspaceOpen={workspaceOpen}
+        environmentOpen={envOpen}
+        onToggleWorkspace={() => setWorkspaceOpen((v) => !v)}
+        onToggleEnvironment={() => setEnvOpen((v) => !v)}
       />
       <SkillsToolbar
         dimension={dimension}
@@ -416,15 +424,26 @@ export function SkillsView(): JSX.Element {
         )
       )}
 
-      {/* 底部常驻折叠入口：环境不公示，展开才查询（Scenario 1/2） */}
+      {/* 底部常驻折叠入口：工作区 / 环境不公示，展开才查询（Scenario 2/4） */}
       {data && (
-        <EnvSkillsPanel
-          open={envOpen}
-          onToggle={() => setEnvOpen((v) => !v)}
-          environmentCount={environmentCount}
-          selectedId={selected?.id ?? null}
-          onSelect={selectSkill}
-        />
+        <>
+          <ScopeSkillsPanel
+            scope="workspace"
+            open={workspaceOpen}
+            onToggle={() => setWorkspaceOpen((v) => !v)}
+            count={workspaceCount}
+            selectedId={selected?.id ?? null}
+            onSelect={selectSkill}
+          />
+          <ScopeSkillsPanel
+            scope="environment"
+            open={envOpen}
+            onToggle={() => setEnvOpen((v) => !v)}
+            count={environmentCount}
+            selectedId={selected?.id ?? null}
+            onSelect={selectSkill}
+          />
+        </>
       )}
       </div>
 

@@ -1,20 +1,19 @@
 /**
- * 技能分类全貌看板（refactor-skill-catalog T8）
+ * 技能分类全貌看板（refactor-skill-overview）
  *
- * 两组分类行（来源 / 用途）+ 数量 + 最近更新 + 问题数分布 + 展开收起。
- * 只读展示，筛选状态由 SkillsView 持有并共用：点击分组行只切换该维度筛选，
- * 展开内容取自同一份筛选结果，不另存一份数据。
- * 统计接口失败时只降级看板（「统计暂不可用」+ 重试），下方技能列表照常加载。
- * spec: 设计文档/changes/refactor-skill-catalog/specs/skill-catalog.spec.md（R1/R3）
+ * 结构：资产概览 + 一行来源 chips + 单列用途行。
+ * - chips：我的库 / 个人目录（筛库状态）、工作区 / 本机环境（展开底部折叠区）
+ * - 用途：只展示有技能的分组，单列紧凑行；「其他」默认收起，行内不放动作
+ * - 折叠行只显示名称/数量/最近更新/非零体检状态；诊断与分发入口在展开区
+ *
+ * spec: 设计文档/changes/refactor-skill-overview/specs/skill-overview.spec.md（Scenario 4-7）
  */
 
 import { useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronRight, Loader2, Stethoscope, Upload } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronRight, FolderTree, Loader2, Stethoscope, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { SkillCatalogGroup, SkillCatalogOverview, SkillInfo } from '@/types/api';
-
-export type CatalogDimension = 'provenance' | 'function';
+import type { LibraryStatus, SkillCatalogGroup, SkillCatalogOverview, SkillInfo } from '@/types/api';
 
 export interface SkillCatalogBoardProps {
   overview: SkillCatalogOverview | undefined;
@@ -25,9 +24,17 @@ export interface SkillCatalogBoardProps {
   error?: unknown;
   onRetry?: () => void;
   onOpenSkill?: (skill: SkillInfo) => void;
-  /** 分组行「诊断本类 / 分发本类」（T10）；缺省不渲染入口 */
+  /** 分组行「诊断本类 / 分发本类」；缺省不渲染入口 */
   onDiagnoseGroup?: (items: SkillInfo[]) => void;
   onDistributeGroup?: (items: SkillInfo[]) => void;
+  /** 当前库状态筛选（chips 高亮） */
+  statusFilter?: LibraryStatus | 'all';
+  onToggleStatus?: (status: LibraryStatus) => void;
+  /** 工作区 / 本机环境折叠区展开态（chips 高亮） */
+  workspaceOpen?: boolean;
+  environmentOpen?: boolean;
+  onToggleWorkspace?: () => void;
+  onToggleEnvironment?: () => void;
 }
 
 /** ISO → 「2026-11-14」；解析不出来返回空串，不伪造时间 */
@@ -40,37 +47,52 @@ function formatDay(iso: string | null): string {
   return `${at.getFullYear()}-${month}-${day}`;
 }
 
-/** 分组内的技能：来源按三分组，用途按九类 */
-function groupSkills(items: SkillInfo[], dimension: CatalogDimension, key: string): SkillInfo[] {
-  const matched =
-    dimension === 'provenance'
-      ? items.filter((skill) => skill.provenanceGroup === key)
-      : items.filter((skill) => skill.functionCategory === key);
-  return [...matched].sort((a, b) => (b.lastModifiedAt ?? '').localeCompare(a.lastModifiedAt ?? ''));
+/** 分组内的技能：按最近更新倒序 */
+function groupSkills(items: SkillInfo[], key: string): SkillInfo[] {
+  return items
+    .filter((skill) => skill.functionCategory === key)
+    .sort((a, b) => (b.lastModifiedAt ?? '').localeCompare(a.lastModifiedAt ?? ''));
 }
 
+/** 体检分布文案：只显示非零状态，全部未体检时不输出四个 0 */
 function diagnosisDistribution(group: SkillCatalogGroup, unavailable: boolean): string {
   if (unavailable) return '诊断分布统计暂不可用';
-  const parts = [
-    `有风险 ${group.diagnosis.atRisk}`,
-    `需关注 ${group.diagnosis.needsAttention}`,
-    `健康 ${group.diagnosis.healthy}`,
-    `未体检 ${group.diagnosis.unchecked}`,
-  ];
-  if (group.diagnosis.stale > 0) parts.push(`已过期 ${group.diagnosis.stale}`);
+  const d = group.diagnosis;
+  const parts: string[] = [];
+  if (d.atRisk > 0) parts.push(`有风险 ${d.atRisk}`);
+  if (d.needsAttention > 0) parts.push(`需关注 ${d.needsAttention}`);
+  if (d.healthy > 0) parts.push(`健康 ${d.healthy}`);
+  if (d.stale > 0) parts.push(`已过期 ${d.stale}`);
+  if (d.unchecked > 0) parts.push(`未体检 ${d.unchecked}`);
   return parts.join(' · ');
 }
 
-interface GroupRowProps {
-  dimension: CatalogDimension;
-  group: SkillCatalogGroup;
-  open: boolean;
-  skills: SkillInfo[];
-  diagnosisUnavailable: boolean;
-  onToggle: () => void;
-  onOpenSkill?: (skill: SkillInfo) => void;
-  onDiagnoseGroup?: (items: SkillInfo[]) => void;
-  onDistributeGroup?: (items: SkillInfo[]) => void;
+interface ChipProps {
+  label: string;
+  count: number;
+  testId: string;
+  active?: boolean;
+  title?: string;
+  onClick?: () => void;
+}
+
+function SourceChip({ label, count, testId, active = false, title, onClick }: ChipProps): JSX.Element {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-pressed={active}
+      title={title}
+      onClick={onClick}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors',
+        active ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-accent',
+      )}
+    >
+      <span>{label}</span>
+      <span className="font-medium text-foreground">{count}</span>
+    </button>
+  );
 }
 
 function ExpandedSkills({
@@ -104,67 +126,81 @@ function ExpandedSkills({
   );
 }
 
-function GroupActions(props: GroupRowProps): JSX.Element {
-  return (
-    <>
-      {props.onDiagnoseGroup !== undefined && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-6 shrink-0 px-1.5 text-[11px]"
-          onClick={() => props.onDiagnoseGroup?.(props.skills)}
-        >
-          <Stethoscope className="h-3 w-3 mr-0.5" />
-          诊断本类
-        </Button>
-      )}
-      {props.onDistributeGroup !== undefined && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-6 shrink-0 px-1.5 text-[11px]"
-          onClick={() => props.onDistributeGroup?.(props.skills)}
-        >
-          <Upload className="h-3 w-3 mr-0.5" />
-          分发本类
-        </Button>
-      )}
-    </>
-  );
+interface GroupRowProps {
+  group: SkillCatalogGroup;
+  open: boolean;
+  skills: SkillInfo[];
+  diagnosisUnavailable: boolean;
+  onToggle: () => void;
+  onOpenSkill?: (skill: SkillInfo) => void;
+  onDiagnoseGroup?: (items: SkillInfo[]) => void;
+  onDistributeGroup?: (items: SkillInfo[]) => void;
 }
 
 function GroupRow(props: GroupRowProps): JSX.Element {
   const { group, open, skills, diagnosisUnavailable } = props;
-  const empty = group.count === 0;
   const latest = formatDay(group.latestModifiedAt);
+  const diagnosis = diagnosisDistribution(group, diagnosisUnavailable);
+  const other = group.key === 'other';
 
   return (
-    <div className="rounded-md border" data-testid={`catalog-group-${props.dimension}-${group.key}`}>
-      <div className="flex items-center gap-1 px-1.5 py-1">
+    <div
+      className={cn('rounded-md border', other && 'bg-muted/30')}
+      data-testid={`catalog-group-function-${group.key}`}
+    >
+      <div className="flex items-center gap-1 px-1.5 py-0.5">
         <button
           type="button"
-          aria-expanded={empty ? undefined : open}
-          disabled={empty}
+          aria-expanded={open}
           aria-label={`${open ? '收起' : '展开'}${group.label}分组`}
           onClick={props.onToggle}
-          className={cn(
-            'flex min-w-0 flex-1 items-center gap-2 rounded px-1.5 py-1 text-left text-xs hover:bg-accent',
-            empty && 'cursor-default opacity-50 hover:bg-transparent',
-          )}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded px-1.5 py-1 text-left text-xs hover:bg-accent"
         >
           {open ? (
             <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           ) : (
             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           )}
-          <span className="font-medium">{group.label}</span>
+          <span className={cn('font-medium', other && 'text-muted-foreground')}>{group.label}</span>
           <span className="text-muted-foreground">{group.count}</span>
           {latest !== '' && <span className="text-muted-foreground">最近更新 {latest}</span>}
-          <span className="truncate text-muted-foreground">{diagnosisDistribution(group, diagnosisUnavailable)}</span>
+          {diagnosis !== '' && <span className="truncate text-muted-foreground">{diagnosis}</span>}
         </button>
-        {!empty && <GroupActions {...props} />}
       </div>
-      {open && !empty && <ExpandedSkills skills={skills} {...(props.onOpenSkill === undefined ? {} : { onOpenSkill: props.onOpenSkill })} />}
+      {open && (
+        <>
+          {(props.onDiagnoseGroup !== undefined || props.onDistributeGroup !== undefined) && (
+            <div className="flex justify-end gap-1 border-t px-2 py-1">
+              {props.onDiagnoseGroup !== undefined && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-1.5 text-[11px]"
+                  onClick={() => props.onDiagnoseGroup?.(skills)}
+                >
+                  <Stethoscope className="h-3 w-3 mr-0.5" />
+                  诊断本类
+                </Button>
+              )}
+              {props.onDistributeGroup !== undefined && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-1.5 text-[11px]"
+                  onClick={() => props.onDistributeGroup?.(skills)}
+                >
+                  <Upload className="h-3 w-3 mr-0.5" />
+                  分发本类
+                </Button>
+              )}
+            </div>
+          )}
+          <ExpandedSkills
+            skills={skills}
+            {...(props.onOpenSkill === undefined ? {} : { onOpenSkill: props.onOpenSkill })}
+          />
+        </>
+      )}
     </div>
   );
 }
@@ -201,24 +237,8 @@ export function SkillCatalogBoard(props: SkillCatalogBoardProps): JSX.Element {
   }
 
   const diagnosisUnavailable = overview.partial?.diagnosisUnavailable === true;
-
-  const renderGroup = (dimension: CatalogDimension, group: SkillCatalogGroup): JSX.Element => {
-    const key = `${dimension}:${group.key}`;
-    return (
-      <GroupRow
-        key={key}
-        dimension={dimension}
-        group={group}
-        open={expanded === key}
-        skills={groupSkills(items, dimension, group.key)}
-        diagnosisUnavailable={diagnosisUnavailable}
-        onToggle={() => setExpanded((prev) => (prev === key ? null : key))}
-        {...(props.onOpenSkill === undefined ? {} : { onOpenSkill: props.onOpenSkill })}
-        {...(props.onDiagnoseGroup === undefined ? {} : { onDiagnoseGroup: props.onDiagnoseGroup })}
-        {...(props.onDistributeGroup === undefined ? {} : { onDistributeGroup: props.onDistributeGroup })}
-      />
-    );
-  };
+  const statusFilter = props.statusFilter ?? 'all';
+  const visibleGroups = overview.groups.function.filter((group) => group.count > 0);
 
   return (
     <section aria-label="技能分类看板" className="mb-4 rounded-lg border bg-card p-3">
@@ -230,17 +250,66 @@ export function SkillCatalogBoard(props: SkillCatalogBoardProps): JSX.Element {
           {overview.diagnosis.stale > 0 ? ` · 已过期 ${overview.diagnosis.stale}` : ''}
         </span>
       </div>
+
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        <SourceChip
+          testId="catalog-chip-library"
+          label="我的库"
+          count={overview.countByStatus.in}
+          active={statusFilter === 'in'}
+          onClick={() => props.onToggleStatus?.('in')}
+        />
+        <SourceChip
+          testId="catalog-chip-personal"
+          label="个人目录"
+          count={overview.countByStatus.out}
+          active={statusFilter === 'out'}
+          onClick={() => props.onToggleStatus?.('out')}
+        />
+        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+        <SourceChip
+          testId="catalog-chip-workspace"
+          label="工作区"
+          count={overview.countByScope.workspace}
+          active={props.workspaceOpen === true}
+          title="项目工作区里的技能副本，不计入资产；展开可收藏"
+          onClick={props.onToggleWorkspace}
+        />
+        <SourceChip
+          testId="catalog-chip-environment"
+          label="本机环境"
+          count={overview.countByScope.environment}
+          active={props.environmentOpen === true}
+          title="市场安装 / 插件自带 / 官方内置，未收藏前不计入资产"
+          onClick={props.onToggleEnvironment}
+        />
+      </div>
+
       {overview.total === 0 ? (
         <p className="text-xs text-muted-foreground">暂无技能</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          <div>
-            <h3 className="mb-1 text-xs font-medium text-muted-foreground">按来源</h3>
-            <div className="space-y-1">{overview.groups.provenance.map((group) => renderGroup('provenance', group))}</div>
-          </div>
-          <div>
-            <h3 className="mb-1 text-xs font-medium text-muted-foreground">按用途</h3>
-            <div className="space-y-1">{overview.groups.function.map((group) => renderGroup('function', group))}</div>
+        <div>
+          <h3 className="mb-1 flex items-center gap-1 text-xs font-medium text-muted-foreground">
+            <FolderTree className="h-3 w-3" aria-hidden="true" />
+            按用途
+          </h3>
+          <div className="space-y-1">
+            {visibleGroups.map((group) => {
+              const key = `function:${group.key}`;
+              return (
+                <GroupRow
+                  key={key}
+                  group={group}
+                  open={expanded === key}
+                  skills={groupSkills(items, group.key)}
+                  diagnosisUnavailable={diagnosisUnavailable}
+                  onToggle={() => setExpanded((prev) => (prev === key ? null : key))}
+                  {...(props.onOpenSkill === undefined ? {} : { onOpenSkill: props.onOpenSkill })}
+                  {...(props.onDiagnoseGroup === undefined ? {} : { onDiagnoseGroup: props.onDiagnoseGroup })}
+                  {...(props.onDistributeGroup === undefined ? {} : { onDistributeGroup: props.onDistributeGroup })}
+                />
+              );
+            })}
           </div>
         </div>
       )}

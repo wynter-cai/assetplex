@@ -34,12 +34,6 @@ import type {
 
 // ============ 标签与顺序 ============
 
-export const PROVENANCE_GROUP_LABELS: Record<SkillProvenanceGroup, string> = {
-  self: '自建',
-  platform: '平台自带',
-  imported: '导入',
-};
-
 export const FUNCTION_LABELS: Record<SkillFunction, string> = {
   coding: '编码开发',
   writing: '文档写作',
@@ -51,8 +45,6 @@ export const FUNCTION_LABELS: Record<SkillFunction, string> = {
   workflow: '工作流自动化',
   other: '其他',
 };
-
-const PROVENANCE_GROUP_ORDER: SkillProvenanceGroup[] = ['self', 'platform', 'imported'];
 
 const RECENT_LIMIT = 5;
 
@@ -168,48 +160,6 @@ function latestModifiedAtOf(entries: CatalogEntry[]): string | null {
   return latest;
 }
 
-function countUnknown(entries: CatalogEntry[]): number {
-  return entries.filter((entry) => entry.fields.provenanceUncertain === 'unknown').length;
-}
-
-function buildCountByProvenanceGroup(
-  entries: CatalogEntry[],
-  countByProvenance: Record<SkillProvenance, number>,
-): Record<SkillProvenanceGroup | SkillProvenanceUncertain, number> {
-  const unknown = countUnknown(entries);
-  return {
-    self: countByProvenance.self,
-    // 判不出的技能按五值兜底计入 builtin，这里扣掉后单列
-    platform: countByProvenance.builtin + countByProvenance.plugin - unknown,
-    imported: countByProvenance.marketplace + countByProvenance.github,
-    unknown,
-  };
-}
-
-function buildProvenanceGroups(
-  entries: CatalogEntry[],
-  countByProvenance: Record<SkillProvenance, number>,
-  summaries: Record<string, SkillDiagnosisSummaryView>,
-): SkillCatalogGroup[] {
-  return PROVENANCE_GROUP_ORDER.map((key) => {
-    const groupEntries = entries.filter((entry) => entry.fields.provenanceGroup === key);
-    // 组行沿用分面计数：platform 含「来源待确认」，与 R2.5「归入平台自带」一致
-    const count =
-      key === 'self'
-        ? countByProvenance.self
-        : key === 'imported'
-          ? countByProvenance.marketplace + countByProvenance.github
-          : countByProvenance.builtin + countByProvenance.plugin;
-    return {
-      key,
-      label: PROVENANCE_GROUP_LABELS[key],
-      count,
-      latestModifiedAt: latestModifiedAtOf(groupEntries),
-      diagnosis: summarizeDiagnosis(groupEntries, summaries),
-    };
-  });
-}
-
 function buildFunctionGroups(
   entries: CatalogEntry[],
   countByFunction: Record<SkillFunction, number>,
@@ -269,7 +219,7 @@ function buildDiagnosisTotals(
   return totals;
 }
 
-/** 看板聚合：三组 + 九类 + 最近更新 + 摘要分布 + AI 归类成本 */
+/** 看板聚合：用途九类 + 最近更新 + 摘要分布 + AI 归类成本 + 来源 chips 计数 */
 export function buildCatalogOverview(input: CatalogOverviewInput): SkillCatalogOverview {
   const { listing, sources, summaries, aiClassify, generatedAt, partial } = input;
   const entries: CatalogEntry[] = listing.items.map((skill) => ({
@@ -281,10 +231,10 @@ export function buildCatalogOverview(input: CatalogOverviewInput): SkillCatalogO
     scope: 'asset',
     total: listing.total,
     groups: {
-      provenance: buildProvenanceGroups(entries, listing.countByProvenance, summaries),
       function: buildFunctionGroups(entries, listing.countByFunction, summaries),
     },
-    countByProvenanceGroup: buildCountByProvenanceGroup(entries, listing.countByProvenance),
+    countByStatus: listing.countByStatus,
+    countByScope: listing.countByScope,
     recent: buildRecent(entries),
     diagnosis: buildDiagnosisTotals(entries, summaries),
     aiClassify,

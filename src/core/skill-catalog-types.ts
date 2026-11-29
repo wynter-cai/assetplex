@@ -72,10 +72,12 @@ export interface SkillCatalogOverview {
   scope: 'asset';
   total: number;
   groups: {
-    provenance: SkillCatalogGroup[];
     function: SkillCatalogGroup[];
   };
-  countByProvenanceGroup: Record<SkillProvenanceGroup | SkillProvenanceUncertain, number>;
+  /** 看板 chips：我的库(in) / 个人目录(out) */
+  countByStatus: { in: number; out: number };
+  /** 看板 chips：资产 / 工作区 / 本机环境入口计数 */
+  countByScope: { asset: number; workspace: number; environment: number };
   recent: SkillCatalogRecentItem[];
   diagnosis: SkillCatalogDiagnosisTotals;
   aiClassify: SkillCatalogAiClassify;
@@ -87,7 +89,10 @@ export interface SkillCatalogOverview {
 
 /** 聚合入参：列表结果（已按筛选过滤）+ 已判过 stale 的摘要投影 + AI 归类成本 */
 export interface CatalogOverviewInput {
-  listing: Pick<ListSkillsResult, 'items' | 'total' | 'countByFunction' | 'countByProvenance'>;
+  listing: Pick<
+    ListSkillsResult,
+    'items' | 'total' | 'countByFunction' | 'countByStatus' | 'countByScope'
+  >;
   sources: SkillSources;
   summaries: Record<string, SkillDiagnosisSummaryView>;
   aiClassify: SkillCatalogAiClassify;

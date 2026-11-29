@@ -144,7 +144,7 @@ describe('Vault 技能页容器高度（spec navigation-consolidation 长列表�
     },
     countByProvenance: { self: 0, marketplace: 0, plugin: 0, builtin: 0 },
     countByStatus: { in: 0, out: 0 },
-    countByScope: { asset: 0, environment: 0 },
+    countByScope: { asset: 0, workspace: 0, environment: 0  },
   };
 
   it('外部类别页容器不自拉伸（self-start），否则右侧详情面板没有 sticky 可粘滞空间', async () => {

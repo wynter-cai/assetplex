@@ -414,8 +414,8 @@ export type SkillProvenance = 'self' | 'marketplace' | 'plugin' | 'builtin' | 'g
 /** 库状态（管理轴，独立于出处）：in=已入我的库，out=未入库 */
 export type LibraryStatus = 'in' | 'out';
 
-/** 视图口径（refactor-skill-asset-first-view）：资产=入库∪自建；环境=未入库非自建 */
-export type SkillAssetScope = 'asset' | 'environment';
+/** 视图口径（refactor-skill-overview）：资产=入库∪个人目录；工作区=项目级未入库；环境=其余未入库 */
+export type SkillAssetScope = 'asset' | 'workspace' | 'environment';
 
 /** 分类来源：手动覆盖 / AI 分类 / 关键词规则兜底 */
 export type SkillFunctionSource = 'manual' | 'ai' | 'keyword';
@@ -520,10 +520,12 @@ export interface SkillCatalogOverview {
   scope: 'asset';
   total: number;
   groups: {
-    provenance: SkillCatalogGroup[];
     function: SkillCatalogGroup[];
   };
-  countByProvenanceGroup: Record<SkillProvenanceGroup | 'unknown', number>;
+  /** 看板 chips：我的库(in) / 个人目录(out) */
+  countByStatus: { in: number; out: number };
+  /** 看板 chips：资产 / 工作区 / 本机环境入口计数 */
+  countByScope: { asset: number; workspace: number; environment: number };
   recent: SkillCatalogRecentItem[];
   diagnosis: SkillCatalogDiagnosisTotals;
   aiClassify: SkillCatalogAiClassify;
@@ -711,8 +713,8 @@ export interface SkillListResult {
   countByProvenance: Partial<Record<SkillProvenance, number>>;
   /** 库状态计数：我的库 / 未入库（随 scope/provenance/search 联动） */
   countByStatus: { in: number; out: number };
-  /** 视图口径计数：资产/环境（随 function/provenance/status/search 联动，不含 scope 自身维度） */
-  countByScope: { asset: number; environment: number };
+  /** 视图口径计数：资产/工作区/环境（随 function/provenance/status/search 联动，不含 scope 自身维度） */
+  countByScope: { asset: number; workspace: number; environment: number };
 }
 
 /** 批量收藏单条失败明细 */
@@ -1868,10 +1870,14 @@ export interface IdentityVersionDetail extends IdentityVersion {
   diffFromCurrent?: string;
 }
 
+export type IdentityForm = 'persona' | 'user-profile';
+
 export interface DiagnosisRuleOption {
   id: string;
   severity: DiagnosisSeverity;
   mode: DiagnosisRuleMode;
+  /** 适用形态：persona / user-profile / universal（本地规则） */
+  form: 'persona' | 'user-profile' | 'universal';
   category: string;
   signal: string;
   recommendation: string;
@@ -1904,6 +1910,10 @@ export interface DiagnosisConfigDefaults {
     static: number;
     locked: number;
   };
+  /** 本次判定的档案形态与来源（后端返回） */
+  detectedForm?: IdentityForm;
+  detectedBy?: 'declared' | 'heuristic' | 'manual';
+  detectedReason?: string;
 }
 
 export interface PromptPreviewRequest {

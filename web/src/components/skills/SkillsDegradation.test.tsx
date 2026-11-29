@@ -47,7 +47,7 @@ function listResultOf(items: SkillInfo[], environment = 0): SkillListResult {
     },
     countByProvenance: { self: items.length, marketplace: 0, plugin: 0, builtin: 0 },
     countByStatus: { in: items.filter((s) => s.inLibrary).length, out: items.filter((s) => !s.inLibrary).length },
-    countByScope: { asset: items.length, environment },
+    countByScope: { asset: items.length, workspace: 0, environment },
   };
 }
 
@@ -68,16 +68,12 @@ function catalogOf(items: SkillInfo[]): CatalogFixture {
     scope: 'asset',
     total: items.length,
     groups: {
-      provenance: [
-        { key: 'self', label: '自建', count: items.length, latestModifiedAt: null, diagnosis: { unchecked: items.length, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } },
-        { key: 'platform', label: '平台自带', count: 0, latestModifiedAt: null, diagnosis: { unchecked: 0, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } },
-        { key: 'imported', label: '导入', count: 0, latestModifiedAt: null, diagnosis: { unchecked: 0, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } },
-      ],
       function: [
         { key: 'coding', label: '编码开发', count: items.length, latestModifiedAt: null, diagnosis: { unchecked: items.length, stale: 0, healthy: 0, needsAttention: 0, atRisk: 0 } },
       ],
     },
-    countByProvenanceGroup: { self: items.length, platform: 0, imported: 0, unknown: 0 },
+    countByStatus: { in: items.filter((s) => s.inLibrary).length, out: items.filter((s) => !s.inLibrary).length },
+    countByScope: { asset: items.length, workspace: 0, environment: 0 },
     recent: [],
     diagnosis: counts,
     aiClassify: { aiConfigured: false, pending: 0, cacheHits: 0, needCall: 0 },

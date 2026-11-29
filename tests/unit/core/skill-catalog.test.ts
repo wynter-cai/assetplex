@@ -202,7 +202,7 @@ describe('buildCatalogOverview（看板聚合）', () => {
 
   function overviewOf(
     all: SkillInfo[],
-    params: { scope?: 'asset' | 'environment' | 'all' },
+    params: { scope?: 'asset' | 'workspace' | 'environment' | 'all' },
     summaries: Record<string, SkillDiagnosisSummaryView> = {},
   ) {
     const facets = filterAndCountSkills(all, params, SKILL_FUNCTIONS);
@@ -211,7 +211,8 @@ describe('buildCatalogOverview（看板聚合）', () => {
         items: facets.items,
         total: facets.scopedTotal,
         countByFunction: facets.countByFunction,
-        countByProvenance: facets.countByProvenance,
+        countByStatus: facets.countByStatus,
+        countByScope: facets.countByScope,
       },
       sources: SOURCES,
       summaries,
@@ -220,16 +221,19 @@ describe('buildCatalogOverview（看板聚合）', () => {
     });
   }
 
-  it('scope=asset：三组之和等于资产总数，且 total 与列表一致', () => {
+  it('scope=asset：资产口径只含保险箱与个人目录，chips 计数三值闭合', () => {
     const all = skills();
     const facets = filterAndCountSkills(all, { scope: 'asset' }, SKILL_FUNCTIONS);
     const overview = overviewOf(all, { scope: 'asset' });
 
     expect(overview.total).toBe(facets.scopedTotal);
-    expect(overview.total).toBe(3); // demo-a(自建) + demo-d(导入) + demo-f(平台自带，库内)
-    expect(overview.groups.provenance.map((g) => g.key)).toEqual(['self', 'platform', 'imported']);
-    const sum = overview.groups.provenance.reduce((acc, g) => acc + g.count, 0);
-    expect(sum).toBe(overview.total);
+    expect(overview.total).toBe(3); // demo-a(个人) + demo-d / demo-f(库内)
+    expect(overview.groups.function.reduce((acc, g) => acc + g.count, 0)).toBe(overview.total);
+    expect(overview.countByStatus).toEqual({ in: 2, out: 1 });
+    expect(overview.countByScope).toEqual({ asset: 3, workspace: 0, environment: 3 });
+    expect(
+      overview.countByScope.asset + overview.countByScope.workspace + overview.countByScope.environment,
+    ).toBe(all.length);
     expect(overview.scope).toBe('asset');
     expect(overview.generatedAt).toBe('2026-11-15T00:00:00.000Z');
   });
@@ -244,22 +248,20 @@ describe('buildCatalogOverview（看板聚合）', () => {
     expect(byKey.get('other')).toBe(0);
   });
 
-  it('来源判不出计入 platform 组并单列 unknown 计数', () => {
-    const overview = overviewOf(skills(), {});
-    const platform = overview.groups.provenance.find((g) => g.key === 'platform');
-    // demo-b(内置) + demo-c(插件) + demo-f(库内插件来源) + demo-e(来源待确认)
-    expect(platform?.count).toBe(4);
-    expect(overview.countByProvenanceGroup).toEqual({ self: 1, platform: 3, imported: 1, unknown: 1 });
+  it('来源判不出的条目进入环境口径，不污染资产', () => {
+    const overview = overviewOf(skills(), { scope: 'asset' });
+    // demo-e 为来源待确认的内置副本 → environment，资产用途分布中不出现
+    expect(overview.groups.function.find((g) => g.key === 'other')?.count).toBe(0);
+    expect(overview.countByScope.environment).toBe(3);
   });
 
-  it('三组 latestModifiedAt 取组内最大值（无有效时间为 null）', () => {
+  it('用途组 latestModifiedAt 取组内最大值（无有效时间为 null）', () => {
     const overview = overviewOf(skills(), { scope: 'asset' });
-    const self = overview.groups.provenance.find((g) => g.key === 'self');
-    const platform = overview.groups.provenance.find((g) => g.key === 'platform');
-    const imported = overview.groups.provenance.find((g) => g.key === 'imported');
-    expect(self?.latestModifiedAt).toBe('2026-11-01T00:00:00.000Z');
-    expect(platform?.latestModifiedAt).toBe('2026-11-08T00:00:00.000Z');
-    expect(imported?.latestModifiedAt).toBe('2026-11-05T00:00:00.000Z');
+    const byKey = new Map(overview.groups.function.map((g) => [g.key, g]));
+    expect(byKey.get('coding')?.latestModifiedAt).toBe('2026-11-01T00:00:00.000Z');
+    expect(byKey.get('writing')?.latestModifiedAt).toBe('2026-11-08T00:00:00.000Z');
+    expect(byKey.get('data')?.latestModifiedAt).toBe('2026-11-05T00:00:00.000Z');
+    expect(byKey.get('other')?.latestModifiedAt).toBeNull();
   });
 
   it('stale 摘要不计入问题数与结论分布，未体检显示 unchecked', () => {
@@ -278,16 +280,15 @@ describe('buildCatalogOverview（看板聚合）', () => {
       healthy: 1,
       issues: { high: 1, medium: 2, low: 0 },
     });
-    const platform = overview.groups.provenance.find((g) => g.key === 'platform');
-    expect(platform?.diagnosis).toEqual({
+    const byKey = new Map(overview.groups.function.map((g) => [g.key, g]));
+    expect(byKey.get('writing')?.diagnosis).toEqual({
       unchecked: 0,
       stale: 0,
       healthy: 0,
       needsAttention: 1,
       atRisk: 0,
     });
-    const imported = overview.groups.provenance.find((g) => g.key === 'imported');
-    expect(imported?.diagnosis.stale).toBe(1);
+    expect(byKey.get('data')?.diagnosis.stale).toBe(1);
   });
 
   it('recent 最多 5 条、按时间倒序且排除 null', () => {
