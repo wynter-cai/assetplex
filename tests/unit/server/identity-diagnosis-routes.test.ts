@@ -24,6 +24,7 @@ const RULE_SET: DiagnosisRuleSet = {
       category: 'identity',
       severity: 'high',
       mode: 'llm',
+      form: 'user-profile',
       signal: '全文找不到角色陈述',
       recommendation: '补职能 + 领域 + 优化目标',
       source: '演示出处',
@@ -33,6 +34,7 @@ const RULE_SET: DiagnosisRuleSet = {
       category: 'identity',
       severity: 'medium',
       mode: 'llm',
+      form: 'user-profile',
       signal: '未出现受众',
       recommendation: '补为谁服务',
       source: '演示出处',
@@ -42,6 +44,7 @@ const RULE_SET: DiagnosisRuleSet = {
       category: 'identity',
       severity: 'low',
       mode: 'static',
+      form: 'universal',
       signal: '没有示例',
       recommendation: '补 1 至 3 个示例',
       source: '演示出处',
@@ -52,6 +55,7 @@ const RULE_SET: DiagnosisRuleSet = {
       appliesTo: ['identity'],
       severity: 'high',
       mode: 'static',
+      form: 'universal',
       signal: '命中密钥前缀',
       recommendation: '立即移除并轮换',
       source: '演示出处',
@@ -163,6 +167,13 @@ describe('GET /config', () => {
     expect(body.config).toMatchObject({ presetId: 'default', charBudget: 10000 });
     expect((body.config as { enabledRuleIds: string[] }).enabledRuleIds).toEqual(['ID-01', 'ID-02', 'ID-07', 'SEC-01']);
     expect((body.presets as Array<{ id: string }>).map((preset) => preset.id)).toEqual(['default', 'strict', 'light']);
+  });
+
+  it('披露形态判定：无「你是」类陈述时按用户档案，并给出可读依据', async () => {
+    const body = await defaults(harness());
+    expect(body.detectedForm).toBe('user-profile');
+    expect(body.detectedBy).toBe('heuristic');
+    expect(String(body.detectedReason)).toContain('用户档案');
   });
 });
 

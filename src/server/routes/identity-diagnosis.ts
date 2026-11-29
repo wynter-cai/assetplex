@@ -11,6 +11,9 @@
 
 import { Hono } from 'hono';
 import { buildIdentityDoc, MAIN_PROFILE_PATH, type IdentitySourceFile } from '../../core/identity-doc.js';
+import { detectIdentityForm, readDeclaredIdentityForm } from '../../core/identity-form.js';
+import { getHubRoot } from '../../utils/paths.js';
+import type { IdentityForm, IdentityFormDetection } from '../../core/types.js';
 import {
   buildDiagnosisConfigDefaults,
   configFingerprint,
@@ -76,11 +79,30 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
   /** 规则集不可用时的统一出口 */
   const ruleSetOrError = (): DiagnosisRuleSet | null => registry.ruleSet;
 
+  /** 形态判定：请求手动覆盖 > 元数据声明 > 内容自动判定 */
+  const resolveForm = (content: string, override: unknown): IdentityFormDetection => {
+    if (override === 'persona' || override === 'user-profile') {
+      const form: IdentityForm = override;
+      return { form, by: 'manual', reason: '按你在诊断设置里手动选择的形态' };
+    }
+    return detectIdentityForm(content, readDeclaredIdentityForm(getHubRoot()));
+  };
+
   routes.get('/config', (c) => {
     if (registry.error !== null) return c.json({ error: registry.error.message }, 422);
     const ruleSet = ruleSetOrError();
     if (ruleSet === null) return c.json({ error: '规则集未加载：未找到 diagnosis-rules.yaml' }, 422);
-    return c.json(buildDiagnosisConfigDefaults(ruleSet, { ...(deps.ruleOrigins === undefined ? {} : { origins: deps.ruleOrigins }) }));
+    const doc = buildIdentityDoc(listSourceFiles());
+    const detection = resolveForm(doc?.content ?? '', undefined);
+    return c.json({
+      ...buildDiagnosisConfigDefaults(ruleSet, {
+        form: detection.form,
+        ...(deps.ruleOrigins === undefined ? {} : { origins: deps.ruleOrigins }),
+      }),
+      detectedForm: detection.form,
+      detectedBy: detection.by,
+      detectedReason: detection.reason,
+    });
   });
 
   routes.post('/preview', async (c) => {
@@ -99,13 +121,14 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
       return c.json({ error: `一期只支持主档案：${MAIN_PROFILE_PATH}` }, 400);
     }
 
-    const validated = validateDiagnosisConfig(p['config'], ruleSet);
-    if (!validated.ok) return c.json({ error: validated.error }, 400);
-
     const doc = buildIdentityDoc(listSourceFiles());
     if (doc === null) return c.json({ error: '还没有身份档案' }, 404);
+    const detection = resolveForm(doc.content, p['form']);
 
-    const rules = enabledIdentityRules(ruleSet, validated.config);
+    const validated = validateDiagnosisConfig(p['config'], ruleSet, detection.form);
+    if (!validated.ok) return c.json({ error: validated.error }, 400);
+
+    const rules = enabledIdentityRules(ruleSet, validated.config, detection.form);
     const staticResult = runStaticChecks(
       { kind: 'identity', hubRelativePath: doc.hubPath, content: doc.content },
       { ...ruleSet, rules },
@@ -117,6 +140,7 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
         rules,
         preference: validated.config.preference,
         staticFindings: staticResult.findings,
+        form: detection.form,
       },
       { charLimit: validated.config.charBudget },
     );
@@ -128,6 +152,9 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
       sentChars: prompt.sentChars,
       model: isAiConfigComplete(aiConfig) ? aiConfig.model : '',
       fullDocument: prompt.fullDocument,
+      detectedForm: detection.form,
+      detectedBy: detection.by,
+      detectedReason: detection.reason,
       ...(prompt.truncatedSections === undefined ? {} : { truncatedSections: prompt.truncatedSections }),
     });
   });
@@ -148,14 +175,15 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
     const ruleSet = ruleSetOrError();
     if (ruleSet === null) return c.json({ error: '规则集未加载：未找到 diagnosis-rules.yaml' }, 422);
 
-    const validated = validateDiagnosisConfig(p['config'], ruleSet);
+    const doc = buildIdentityDoc(listSourceFiles());
+    if (doc === null) return c.json({ error: '还没有身份档案' }, 404);
+    const detection = resolveForm(doc.content, p['form']);
+
+    const validated = validateDiagnosisConfig(p['config'], ruleSet, detection.form);
     if (!validated.ok) return c.json({ error: validated.error }, 400);
     const config: DiagnosisConfig = validated.config;
 
-    const doc = buildIdentityDoc(listSourceFiles());
-    if (doc === null) return c.json({ error: '还没有身份档案' }, 404);
-
-    const rules = enabledIdentityRules(ruleSet, config);
+    const rules = enabledIdentityRules(ruleSet, config, detection.form);
     const scopedRuleSet: DiagnosisRuleSet = { ...ruleSet, rules };
     const staticResult = runStaticChecks(
       { kind: 'identity', hubRelativePath: doc.hubPath, content: doc.content },
@@ -168,13 +196,19 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
         rules,
         preference: config.preference,
         staticFindings: staticResult.findings,
+        form: detection.form,
       },
       { charLimit: config.charBudget },
     );
 
     const aiConfig = loadAiClassifyConfig(aiConfigStore);
     const generatedAt = now();
-    const fingerprint = configFingerprint(ruleSet.version, rules.map((rule) => rule.id), config.preference);
+    const fingerprint = configFingerprint(
+      ruleSet.version,
+      rules.map((rule) => rule.id),
+      config.preference,
+      detection.form,
+    );
     const contentHash = hashDoctorContent(doc.content);
     const force = p['force'] === true;
     const request = p as unknown as DiagnosisRunRequest;
@@ -238,8 +272,11 @@ export function createIdentityDiagnosisRoutes(deps: IdentityDiagnosisRouteDeps =
       overall: overallFromFindings([], findings),
       mechanicalOnly,
       suggestions,
-      skippedRuleIds: skippedIdentityRuleIds(ruleSet, config),
+      skippedRuleIds: skippedIdentityRuleIds(ruleSet, config, detection.form),
       rejectedCount,
+      detectedForm: detection.form,
+      detectedBy: detection.by,
+      detectedReason: detection.reason,
       disclosure: {
         rulesVersion: ruleSet.version,
         preferenceHash: hashPreference(config.preference),

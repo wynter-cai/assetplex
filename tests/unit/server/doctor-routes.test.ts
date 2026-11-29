@@ -209,7 +209,7 @@ describe('诊断报告新字段（add-diagnosis-rules T3）', () => {
     const h = harness();
     const body = await (await h.post(validBody)).json();
     const findings = body.findings as Array<{ ruleId: string; evidence: unknown[] }>;
-    expect(body.rulesVersion).toBe('1.0.0');
+    expect(body.rulesVersion).toBe('2.0.0');
     expect(findings.length).toBeGreaterThan(0);
     expect(findings.every((finding) => typeof finding.ruleId === 'string')).toBe(true);
     expect(body.coverage).toEqual({ evaluatedRules: 22, skippedRules: 0, skippedReasons: [] });

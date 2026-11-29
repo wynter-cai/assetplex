@@ -10,19 +10,24 @@
 
 import { collectSnippets, type IncrementalPrompt } from './diagnosis-llm.js';
 import { countLines } from './identity-doc.js';
-import type { DiagnosisRule, PromptSegment, RuleFinding } from './types.js';
+import type { DiagnosisRule, IdentityForm, PromptSegment, RuleFinding } from './types.js';
 
 /** 身份档案默认发送全文的字符上限；超过按节截断并在报告中披露 */
 export const IDENTITY_DOC_CHAR_LIMIT = 6000;
 
 /** L0 平台底座：内部固定，不在界面渲染（prompt-design §4.1） */
-export const IDENTITY_SYSTEM_PROMPT = [
-  '你是 AssetPlex 的身份档案诊断器。任务不是重写档案，而是找出「会让 AI 代理在真实使用中表现变差」的具体缺陷，并给出最小改法。',
-  '',
-  '【先判断形态】',
-  '1. AI 人设（persona）：出现「你是 / 你负责 / 你的角色」等对 AI 本身的设定，按角色、受众、边界、成功标准检查。',
-  '2. 用户档案（user profile）：通篇描述用户本人（如「我 / 用户 / 本人」的偏好、底线、背景），不要因为「没写 AI 角色 / 受众 / 完成标准」而报问题；重点看三件事：会不会让 AI 用错或泄密、是否规定了「信息不足 / 规则冲突 / 疑似涉密」时怎么办（没有就按 ID-06 报）、是否把平台专属规则复述成第二个事实源（有就按 CON-01 报）。',
-  '',
+const SYSTEM_HEAD =
+  '你是 AssetPlex 的身份档案诊断器。任务不是重写档案，而是找出「会让 AI 代理在真实使用中表现变差」的具体缺陷，并给出最小改法。';
+
+const PERSONA_SCOPE = [
+  '【本次形态】AI 人设（persona）：档案在设定 AI 本身。按角色与受众、可验证契约、边界与替代、信息不足时的策略检查。',
+];
+
+const USER_PROFILE_SCOPE = [
+  '【本次形态】用户档案（user profile）：档案描述用户本人。不要因为「没写 AI 角色 / 受众 / 完成标准」而报问题；重点看四件事：会不会让 AI 用错或泄密；同一事实是否出现两处互相竞争的口径（通用底线 + 平台细则的分层不算重复）；否定型约束与保密底线有没有给越界替代口径；信息不足、规则冲突、疑似涉密时有没有规定默认动作。',
+];
+
+const SYSTEM_RULES = [
   '【判定边界】',
   '1. 只能使用【候选规则】中出现的 ruleId；不得自造，不得扩展规则含义。',
   '2. 每条结论必须引用【正文】里的逐字片段：snippet 与原文完全一致，行号尽量给准；定位不到就不报。',
@@ -33,8 +38,18 @@ export const IDENTITY_SYSTEM_PROMPT = [
   '【输出格式】',
   '只输出 JSON，不要 Markdown 代码块、不要解释：',
   '{"findings":[{"ruleId":"ID-03","severity":"high|medium|low","confidence":"high|medium","finding":"哪里有问题","impact":"不修会怎样","suggestion":"最小改法","evidence":[{"line":12,"snippet":"原文片段，必须逐字来自正文"}]}]}',
-  'patch 可选：只有能给出可直接替换的原文时才输出；before 必须逐字来自正文，after 为空串表示删除该段。',
-].join('\n');
+  'patch 必须尽量给：只要问题能定位到具体原文，就输出 before（逐字原文，一行或一段）与 after（改后文本，空串表示删除）；没有 patch 的建议在界面上无法一键采纳。',
+  'patch 的 after 不得保留绝对路径、工单号、具体日期；确需指向外部文件时写「见对应项目笔记」或相对路径。',
+];
+
+/** 按形态生成 L0：persona 走角色口径，user-profile 走主人档案口径 */
+export function identitySystemPrompt(form: IdentityForm = 'user-profile'): string {
+  const scope = form === 'persona' ? PERSONA_SCOPE : USER_PROFILE_SCOPE;
+  return [SYSTEM_HEAD, '', ...scope, '', ...SYSTEM_RULES].join('\n');
+}
+
+/** 默认（用户档案）L0，保留导出供既有调用与测试 */
+export const IDENTITY_SYSTEM_PROMPT = identitySystemPrompt('user-profile');
 
 /** L2 偏好块的权限边界（偏好不能改变判定标准与安全规则） */
 const PREFERENCE_BOUNDARY =
@@ -48,6 +63,8 @@ export interface IdentityPromptInput {
   rules: DiagnosisRule[];
   preference: string;
   staticFindings: RuleFinding[];
+  /** 形态判定结果；缺省按用户档案处理 */
+  form?: IdentityForm;
 }
 
 export interface IdentityPromptOptions {
@@ -156,7 +173,7 @@ export function buildIdentityPrompt(
   ];
 
   return {
-    system: IDENTITY_SYSTEM_PROMPT,
+    system: identitySystemPrompt(input.form ?? 'user-profile'),
     user,
     sentChars: user.length,
     candidateCount: input.rules.filter((rule) => rule.mode === 'llm').length,

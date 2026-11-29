@@ -306,6 +306,13 @@ export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 export const RULE_MODES = ['static', 'llm'] as const;
 export type RuleMode = (typeof RULE_MODES)[number];
 
+/**
+ * 规则适用形态：persona = AI 是谁；user-profile = 主人是谁；universal = 与形态无关（本地规则）。
+ * 身份资产按形态只发对应语义规则，避免 persona 规则去判用户档案造成系统性误报。
+ */
+export const RULE_FORMS = ['persona', 'user-profile', 'universal'] as const;
+export type RuleForm = (typeof RULE_FORMS)[number];
+
 export const DIAGNOSIS_CONFIDENCES = ['high', 'medium', 'low'] as const;
 export type DiagnosisConfidence = (typeof DIAGNOSIS_CONFIDENCES)[number];
 
@@ -318,6 +325,8 @@ export interface DiagnosisRule {
   appliesTo?: RuleAssetCategory[];
   severity: DiagnosisSeverity;
   mode: RuleMode;
+  /** 适用形态；本地规则与跨资产规则为 universal */
+  form: RuleForm;
   signal: string;
   recommendation: string;
   source: string;
@@ -448,11 +457,24 @@ export interface IdentityVersionDetail extends IdentityVersion {
 
 export type DiagnosisRuleMode = RuleMode;
 
+/** 身份档案形态：persona（AI 是谁） / user-profile（主人是谁） */
+export const IDENTITY_FORMS = ['persona', 'user-profile'] as const;
+export type IdentityForm = (typeof IDENTITY_FORMS)[number];
+export type IdentityFormSource = 'declared' | 'heuristic' | 'manual';
+
+export interface IdentityFormDetection {
+  form: IdentityForm;
+  by: IdentityFormSource;
+  /** 可读依据，用于界面披露；不展示规则编号串 */
+  reason: string;
+}
+
 /** 诊断配置里的一条规则（界面开关用） */
 export interface DiagnosisRuleOption {
   id: string;
   severity: DiagnosisSeverity;
   mode: DiagnosisRuleMode;
+  form: RuleForm;
   category: string;
   signal: string;
   recommendation: string;

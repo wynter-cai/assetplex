@@ -95,7 +95,7 @@ describe('GET /api/diagnosis/rules', () => {
     expect(typeof body['error']).toBe('string');
   });
 
-  it('真实规则集计数与 YAML 一致（71 / 45 / 26）', async () => {
+  it('真实规则集计数与 YAML 一致（73 / 45 / 28）', async () => {
     const file = resolveRuleSetFile();
     expect(file).not.toBeNull();
     const { ruleSet } = loadRuleRegistryFromFile(file as string);
@@ -105,13 +105,13 @@ describe('GET /api/diagnosis/rules', () => {
     expect(status).toBe(200);
 
     const rules = body['rules'] as Array<{ category: string; mode: string }>;
-    expect(rules).toHaveLength(71);
-    expect(body['version']).toBe('1.0.0');
-    expect(body['modeCounts']).toEqual({ static: 45, llm: 26 });
+    expect(rules).toHaveLength(73);
+    expect(body['version']).toBe('2.0.0');
+    expect(body['modeCounts']).toEqual({ static: 45, llm: 28 });
 
     const counts = body['counts'] as Record<string, number>;
     expect(counts['cross']).toBe(rules.filter((rule) => rule.category === 'cross').length);
     const sevenSum = RULE_ASSET_CATEGORIES.reduce((sum, kind) => sum + counts[kind], 0);
-    expect(sevenSum).toBe(71 - counts['cross']);
+    expect(sevenSum).toBe(73 - counts['cross']);
   });
 });

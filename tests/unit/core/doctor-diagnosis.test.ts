@@ -89,7 +89,7 @@ describe('diagnoseAsset 规则化链路', () => {
     const h = harness();
     const report = await diagnoseAsset({ kind: 'skill', hubRelativePath: skillPath }, h.deps);
 
-    expect(report.rulesVersion).toBe('1.0.0');
+    expect(report.rulesVersion).toBe('2.0.0');
     expect(report.aiEvaluated).toBe(true);
     expect(report.rejected).toBe(0);
     expect(report.cached).toBe(false);

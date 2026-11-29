@@ -116,23 +116,45 @@ describe('内置规则集文件（diagnosis-rules.yaml）', () => {
     const resolved = resolveRuleSetFile();
     expect(resolved).not.toBeNull();
     expect(resolved?.endsWith('diagnosis-rules.yaml')).toBe(true);
-    expect(loadRuleRegistryFromFile(resolved as string).ruleSet.rules).toHaveLength(71);
+    expect(loadRuleRegistryFromFile(resolved as string).ruleSet.rules).toHaveLength(73);
   });
 
-  it('71 条规则全部合法：45 条 static + 26 条 llm，零告警，版本 1.0.0', () => {
+  it('73 条规则全部合法：45 条 static + 28 条 llm，零告警，版本 2.0.0', () => {
     const { ruleSet, warnings } = loadRuleRegistryFromFile(filePath);
     expect(warnings).toEqual([]);
-    expect(ruleSet.version).toBe('1.0.0');
-    expect(ruleSet.rules).toHaveLength(71);
+    expect(ruleSet.version).toBe('2.0.0');
+    expect(ruleSet.rules).toHaveLength(73);
     expect(ruleSet.rules.filter((r) => r.mode === 'static')).toHaveLength(45);
-    expect(ruleSet.rules.filter((r) => r.mode === 'llm')).toHaveLength(26);
+    expect(ruleSet.rules.filter((r) => r.mode === 'llm')).toHaveLength(28);
     // 编号唯一
-    expect(new Set(ruleSet.rules.map((r) => r.id)).size).toBe(71);
+    expect(new Set(ruleSet.rules.map((r) => r.id)).size).toBe(73);
     // 跨资产规则都带非空 appliesTo，类别专属规则 appliesTo 与 category 一致
     for (const rule of ruleSet.rules) {
       expect(rule.appliesTo, rule.id).toBeDefined();
       expect((rule.appliesTo ?? []).length, rule.id).toBeGreaterThan(0);
       if (rule.category !== 'cross') expect(rule.appliesTo).toEqual([rule.category]);
     }
+  });
+
+  it('身份语义规则按形态成对：persona P-01~P-04、user-profile U-01~U-04；静态规则为 universal', () => {
+    const { ruleSet } = loadRuleRegistryFromFile(filePath);
+    const identityLlm = ruleSet.rules.filter((rule) => rule.category === 'identity' && rule.mode === 'llm');
+    expect(identityLlm.filter((rule) => rule.form === 'persona').map((rule) => rule.id)).toEqual([
+      'P-01',
+      'P-02',
+      'P-03',
+      'P-04',
+    ]);
+    expect(identityLlm.filter((rule) => rule.form === 'user-profile').map((rule) => rule.id)).toEqual([
+      'U-01',
+      'U-02',
+      'U-03',
+      'U-04',
+    ]);
+    expect(
+      ruleSet.rules
+        .filter((rule) => rule.category === 'identity' && rule.mode === 'static')
+        .every((rule) => rule.form === 'universal'),
+    ).toBe(true);
   });
 });

@@ -13,12 +13,14 @@ import {
   DIAGNOSIS_SEVERITIES,
   RULE_ASSET_CATEGORIES,
   RULE_CATEGORIES,
+  RULE_FORMS,
   RULE_MODES,
   type DiagnosisRule,
   type DiagnosisRuleListResponse,
   type DiagnosisRuleSet,
   type RuleAssetCategory,
   type RuleCategory,
+  type RuleForm,
   type RuleMode,
 } from './types.js';
 
@@ -197,6 +199,16 @@ function validateRule(
   const appliesTo = parseAppliesTo(entry, id, category, warnings);
   if (appliesTo === null) return null;
 
+  const rawForm = entry['form'];
+  let form: RuleForm = 'universal';
+  if (rawForm !== undefined) {
+    if (!isOneOf(rawForm, RULE_FORMS)) {
+      warnings.push(`规则 ${id} form「${String(rawForm)}」不在闭集内，已跳过`);
+      return null;
+    }
+    form = rawForm;
+  }
+
   seen.add(id);
   return {
     id,
@@ -204,6 +216,7 @@ function validateRule(
     appliesTo,
     severity,
     mode: mode as RuleMode,
+    form,
     signal: textField(entry, 'signal') as string,
     recommendation: textField(entry, 'recommendation') as string,
     source: textField(entry, 'source') as string,

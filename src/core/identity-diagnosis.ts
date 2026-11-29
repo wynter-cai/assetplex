@@ -18,6 +18,7 @@ import type {
   DiagnosisRuleOption,
   DiagnosisRuleSet,
   DiagnosisSuggestion,
+  IdentityForm,
   RuleFinding,
 } from './types.js';
 
@@ -62,9 +63,12 @@ export function isSecurityRuleId(ruleId: string): boolean {
   return ruleId.startsWith(LOCKED_RULE_PREFIX);
 }
 
-/** 适用于身份的规则：identity 类别 + appliesTo 含 identity 的跨资产规则 */
-export function applicableIdentityRules(ruleSet: DiagnosisRuleSet): DiagnosisRule[] {
-  return ruleSet.rules.filter((rule) => ruleAppliesToKind(rule, 'identity'));
+/** 适用于身份的规则：identity 类别 + appliesTo 含 identity 的跨资产规则；给 form 时只留该形态与通用规则 */
+export function applicableIdentityRules(ruleSet: DiagnosisRuleSet, form?: IdentityForm): DiagnosisRule[] {
+  return ruleSet.rules.filter(
+    (rule) =>
+      ruleAppliesToKind(rule, 'identity') && (form === undefined || rule.form === 'universal' || rule.form === form),
+  );
 }
 
 export interface RuleOriginInfo {
@@ -75,20 +79,23 @@ export interface RuleOriginInfo {
 export interface BuildDefaultsOptions {
   /** 用户规则来源（来自规则合并层）；缺省全部按内置处理 */
   origins?: Map<string, RuleOriginInfo>;
+  /** 形态判定结果；给定时只展示该形态适用的语义规则 */
+  form?: IdentityForm;
 }
 
-/** 默认配置：全部适用规则启用、默认预设偏好、预算 6000 */
+/** 默认配置：本形态适用规则全部启用、默认预设偏好、默认预算 */
 export function buildDiagnosisConfigDefaults(
   ruleSet: DiagnosisRuleSet,
   options: BuildDefaultsOptions = {},
 ): DiagnosisConfigDefaults {
-  const applicable = applicableIdentityRules(ruleSet);
+  const applicable = applicableIdentityRules(ruleSet, options.form);
   const rules: DiagnosisRuleOption[] = applicable.map((rule) => {
     const origin = options.origins?.get(rule.id);
     return {
       id: rule.id,
       severity: rule.severity,
       mode: rule.mode,
+      form: rule.form,
       category: rule.category,
       signal: rule.signal,
       recommendation: rule.recommendation,
@@ -131,11 +138,15 @@ function parseBudget(raw: unknown): number {
  * - 全部可关闭规则被关闭 → 拒绝（不出现「0 条规则 → 健康」）；
  * - 偏好上限 600 字。
  */
-export function validateDiagnosisConfig(raw: unknown, ruleSet: DiagnosisRuleSet): ConfigValidation {
+export function validateDiagnosisConfig(
+  raw: unknown,
+  ruleSet: DiagnosisRuleSet,
+  form?: IdentityForm,
+): ConfigValidation {
   if (typeof raw !== 'object' || raw === null) return { ok: false, error: 'config 必须是 JSON 对象' };
   const p = raw as Record<string, unknown>;
 
-  const applicable = applicableIdentityRules(ruleSet);
+  const applicable = applicableIdentityRules(ruleSet, form);
   const applicableIds = new Set(applicable.map((rule) => rule.id));
   const lockedIds = applicable.filter((rule) => isSecurityRuleId(rule.id)).map((rule) => rule.id);
 
@@ -179,17 +190,25 @@ export function validateDiagnosisConfig(raw: unknown, ruleSet: DiagnosisRuleSet)
 }
 
 /** 本次启用的规则（保持规则集顺序） */
-export function enabledIdentityRules(ruleSet: DiagnosisRuleSet, config: DiagnosisConfig): DiagnosisRule[] {
+export function enabledIdentityRules(
+  ruleSet: DiagnosisRuleSet,
+  config: DiagnosisConfig,
+  form?: IdentityForm,
+): DiagnosisRule[] {
   const enabled = new Set(config.enabledRuleIds);
-  return applicableIdentityRules(ruleSet).filter(
+  return applicableIdentityRules(ruleSet, form).filter(
     (rule) => enabled.has(rule.id) || isSecurityRuleId(rule.id),
   );
 }
 
 /** 被用户关闭的规则编号（安全规则永不出现） */
-export function skippedIdentityRuleIds(ruleSet: DiagnosisRuleSet, config: DiagnosisConfig): string[] {
+export function skippedIdentityRuleIds(
+  ruleSet: DiagnosisRuleSet,
+  config: DiagnosisConfig,
+  form?: IdentityForm,
+): string[] {
   const enabled = new Set(config.enabledRuleIds);
-  return applicableIdentityRules(ruleSet)
+  return applicableIdentityRules(ruleSet, form)
     .filter((rule) => !isSecurityRuleId(rule.id) && !enabled.has(rule.id))
     .map((rule) => rule.id);
 }
@@ -198,13 +217,19 @@ export function hashPreference(preference: string): string {
   return createHash('sha256').update(preference, 'utf-8').digest('hex').slice(0, 16);
 }
 
-/** 规则与偏好指纹：任一项变化，上次结论过期、缓存失效 */
+/** 规则、形态与偏好指纹：任一项变化，上次结论过期、缓存失效 */
 export function configFingerprint(
   ruleSetVersion: string,
   enabledRuleIds: string[],
   preference: string,
+  form?: IdentityForm,
 ): string {
-  const canonical = [ruleSetVersion, [...enabledRuleIds].sort().join(','), hashPreference(preference)].join('\u0000');
+  const canonical = [
+    ruleSetVersion,
+    form ?? '',
+    [...enabledRuleIds].sort().join(','),
+    hashPreference(preference),
+  ].join('\u0000');
   return createHash('sha256').update(canonical, 'utf-8').digest('hex').slice(0, 32);
 }
 
