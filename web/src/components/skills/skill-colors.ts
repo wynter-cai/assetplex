@@ -24,7 +24,7 @@ export const FUNCTION_COLORS: Record<SkillFunction, FunctionColorMeta> = {
   devops: { token: '--fn-devops', hue: 12, dotClass: 'bg-fn-devops' },
   'ai-integration': { token: '--fn-ai', hue: 285, dotClass: 'bg-fn-ai-integration' },
   design: { token: '--fn-design', hue: 330, dotClass: 'bg-fn-design' },
-  workflow: { token: '--fn-workflow', hue: 178, dotClass: 'bg-fn-workflow' },
+  research: { token: '--fn-research', hue: 95, dotClass: 'bg-fn-research' },
   other: { token: '--fn-other', hue: 210, dotClass: 'bg-fn-other' },
 };
 

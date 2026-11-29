@@ -103,7 +103,7 @@ const FUNCTION_TOKENS = {
   devops: [12, 85, 42],
   ai: [285, 65, 50],
   design: [330, 75, 43],
-  workflow: [178, 70, 30],
+  research: [95, 70, 30],
   other: [210, 9, 42],
 } as const;
 

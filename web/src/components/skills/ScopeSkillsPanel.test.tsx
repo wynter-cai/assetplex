@@ -32,7 +32,7 @@ function result(items: SkillInfo[]): SkillListResult {
     items,
     countByFunction: {
       coding: 0, writing: 0, browser: 0, data: 0, devops: 0,
-      'ai-integration': 0, design: 0, workflow: 0, other: items.length,
+      'ai-integration': 0, design: 0, research: 0, other: items.length,
     },
     countByProvenance: {},
     countByStatus: { in: 0, out: items.length },

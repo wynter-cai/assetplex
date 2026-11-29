@@ -11,14 +11,22 @@
 import { createHash } from 'node:crypto';
 import { SKILL_FUNCTIONS, type SkillFunction } from './skills-inventory.js';
 
+/** 旧版职能值仅用于持久化兼容；读取出口会归一为当前闭集 */
+export type LegacySkillFunction = SkillFunction | 'workflow';
+
 /** 单条 AI 分类缓存（对应一份 SKILL.md 内容） */
 export interface AiClassifyCacheEntry {
-  /** 9 职能闭集之一 */
-  category: SkillFunction;
+  /** 当前 9 职能闭集或旧版 workflow；存储层保留原值 */
+  category: LegacySkillFunction;
   /** 产出该结果的模型名（审计用） */
   model: string;
   /** 分类时间 ISO 字符串 */
   classifiedAt: string;
+}
+
+/** 读取出口使用的当前闭集条目 */
+export interface NormalizedAiClassifyCacheEntry extends Omit<AiClassifyCacheEntry, 'category'> {
+  category: SkillFunction;
 }
 
 /** 缓存存储抽象（key = 内容 sha256 十六进制） */
@@ -32,7 +40,13 @@ export function hashSkillContent(content: string): string {
   return createHash('sha256').update(content, 'utf-8').digest('hex');
 }
 
-/** 过滤非法条目（category 不在闭集 / 字段残缺），防御手改的脏 JSON */
+/** 旧值读时归一：workflow → devops；闭集外未知值回退关键词 */
+export function normalizeLegacyCategory(category: string): SkillFunction | null {
+  if (category === 'workflow') return 'devops';
+  return (SKILL_FUNCTIONS as string[]).includes(category) ? (category as SkillFunction) : null;
+}
+
+/** 过滤非法条目（保留 legacy workflow / 字段残缺），防御手改的脏 JSON */
 export function sanitizeCacheEntries(
   raw: unknown,
 ): Record<string, AiClassifyCacheEntry> {
@@ -43,14 +57,14 @@ export function sanitizeCacheEntries(
     const entry = value as Record<string, unknown>;
     if (
       typeof entry.category === 'string' &&
-      (SKILL_FUNCTIONS as string[]).includes(entry.category) &&
+      (entry.category === 'workflow' || (SKILL_FUNCTIONS as string[]).includes(entry.category)) &&
       typeof entry.model === 'string' &&
       entry.model !== '' &&
       typeof entry.classifiedAt === 'string' &&
       entry.classifiedAt !== ''
     ) {
       out[key] = {
-        category: entry.category as SkillFunction,
+        category: entry.category as LegacySkillFunction,
         model: entry.model,
         classifiedAt: entry.classifiedAt,
       };
@@ -63,8 +77,11 @@ export function sanitizeCacheEntries(
 export function getCachedByHash(
   store: AiClassifyCacheStore,
   hash: string,
-): AiClassifyCacheEntry | null {
-  return sanitizeCacheEntries(store.load())[hash] ?? null;
+): NormalizedAiClassifyCacheEntry | null {
+  const entry = sanitizeCacheEntries(store.load())[hash];
+  if (!entry) return null;
+  const category = normalizeLegacyCategory(entry.category);
+  return category === null ? null : { ...entry, category };
 }
 
 /** 增量写入一条缓存（读取-合并-写回，不丢既有条目） */

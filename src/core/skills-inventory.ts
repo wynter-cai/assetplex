@@ -29,7 +29,7 @@ export type SkillFunction =
   | 'devops'
   | 'ai-integration'
   | 'design'
-  | 'workflow'
+  | 'research'
   | 'other';
 
 export type SkillOrigin = 'builtin' | 'plugin' | 'personal' | 'project' | 'marketplace' | 'vault';
@@ -153,7 +153,7 @@ export const SKILL_FUNCTIONS: SkillFunction[] = [
   'devops',
   'ai-integration',
   'design',
-  'workflow',
+  'research',
   'other',
 ];
 
@@ -172,12 +172,16 @@ export const SKILL_ORIGINS: SkillOrigin[] = [
  */
 const FUNCTION_KEYWORDS: Array<{ category: Exclude<SkillFunction, 'other'>; keywords: string[] }> = [
   {
+    category: 'research',
+    keywords: ['调研', '竞品分析', '事实核查', '资料搜集', 'deep research', '市场研究', '文献'],
+  },
+  {
     category: 'writing',
     keywords: ['pdf', 'docx', 'pptx', 'word文档', 'document', '文档', '写作', '文章', '论文', '文案', '翻译', 'translation', 'ppt'],
   },
   {
     category: 'browser',
-    keywords: ['browser', '浏览器', 'playwright', 'puppeteer', 'scrape', '网页', '爬虫'],
+    keywords: ['browser', '浏览器', 'playwright', 'puppeteer', 'scrape', '网页', '网页流程', '爬虫'],
   },
   {
     category: 'data',
@@ -185,7 +189,10 @@ const FUNCTION_KEYWORDS: Array<{ category: Exclude<SkillFunction, 'other'>; keyw
   },
   {
     category: 'devops',
-    keywords: ['docker', 'kubernetes', 'k8s', 'devops', '部署', '运维', 'terraform', 'ci/cd', '流水线', 'aws', 'cloud deploy'],
+    keywords: [
+      'docker', 'kubernetes', 'k8s', 'devops', '部署', '运维', 'terraform', 'ci/cd', '流水线', 'aws', 'cloud deploy',
+      'workflow', '工作流', '自动化编排', '定时任务', 'zapier', 'n8n', 'orchestrat',
+    ],
   },
   {
     category: 'ai-integration',
@@ -194,10 +201,6 @@ const FUNCTION_KEYWORDS: Array<{ category: Exclude<SkillFunction, 'other'>; keyw
   {
     category: 'design',
     keywords: ['figma', 'design', 'ui设计', '图标', 'logo', '海报', 'poster', '设计稿'],
-  },
-  {
-    category: 'workflow',
-    keywords: ['workflow', '工作流', '自动化编排', 'zapier', 'n8n', 'orchestrat', '定时任务'],
   },
   {
     category: 'coding',

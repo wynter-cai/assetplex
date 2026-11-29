@@ -32,7 +32,7 @@ const fullResult: SkillListResult = {
   ],
   countByFunction: {
     coding: 1, writing: 0, browser: 0, data: 0, devops: 0,
-    'ai-integration': 0, design: 0, workflow: 0, other: 1,
+    'ai-integration': 0, design: 0, research: 0, other: 1,
   },
   countByProvenance: { self: 99, marketplace: 292, plugin: 27, builtin: 24 },
   countByStatus: { in: 31, out: 411 },
@@ -44,7 +44,7 @@ const libraryResult: SkillListResult = {
   items: [fullResult.items[0]],
   countByFunction: {
     coding: 1, writing: 0, browser: 0, data: 0, devops: 0,
-    'ai-integration': 0, design: 0, workflow: 0, other: 0,
+    'ai-integration': 0, design: 0, research: 0, other: 0,
   },
   countByProvenance: { self: 31, marketplace: 0, plugin: 0, builtin: 0 },
   countByStatus: { in: 31, out: 0 },
@@ -134,7 +134,7 @@ describe('SkillsView 出处与库状态组合筛选', () => {
     fireEvent.click(screen.getByRole('button', { name: '按职能' }));
     const dots = Array.from(container.querySelectorAll('[data-function]')).map((el) => el.getAttribute('data-function'));
     // chips 上的九个色点必出现（卡面另有技能自己的色点）
-    for (const fn of ['coding', 'writing', 'browser', 'data', 'devops', 'ai-integration', 'design', 'workflow', 'other']) {
+    for (const fn of ['coding', 'writing', 'browser', 'data', 'devops', 'ai-integration', 'design', 'research', 'other']) {
       expect(dots).toContain(fn);
     }
   });

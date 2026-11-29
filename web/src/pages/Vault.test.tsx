@@ -140,7 +140,7 @@ describe('Vault 技能页容器高度（spec navigation-consolidation 长列表�
     items: [],
     countByFunction: {
       coding: 0, writing: 0, browser: 0, data: 0, devops: 0,
-      'ai-integration': 0, design: 0, workflow: 0, other: 0,
+      'ai-integration': 0, design: 0, research: 0, other: 0,
     },
     countByProvenance: { self: 0, marketplace: 0, plugin: 0, builtin: 0 },
     countByStatus: { in: 0, out: 0 },

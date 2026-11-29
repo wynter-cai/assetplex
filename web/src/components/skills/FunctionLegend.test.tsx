@@ -15,7 +15,7 @@ const COUNTS = {
   devops: 1,
   'ai-integration': 4,
   design: 2,
-  workflow: 6,
+  research: 6,
   other: 7,
 } as const;
 

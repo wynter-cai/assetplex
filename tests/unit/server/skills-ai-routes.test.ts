@@ -126,7 +126,7 @@ function buildApp(opts: AppOptions = {}) {
   const aiConfigStore = new MemoryAiConfigStore();
   if (opts.config) aiConfigStore.data = { ...opts.config };
   const aiCacheStore = new MemoryAiCacheStore();
-  const llm = opts.llm ?? makeLlm(['{"category":"workflow"}']);
+  const llm = opts.llm ?? makeLlm(['{"category":"research"}']);
   const app = new Hono();
   app.route('/api/skills', skillsRouteFactory({
     fs,
@@ -351,7 +351,7 @@ describe('POST /api/skills/ai-classify', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.classified).toHaveLength(1);
-    expect(body.classified[0].functionCategory).toBe('workflow');
+    expect(body.classified[0].functionCategory).toBe('research');
     expect(body.classified[0].functionSource).toBe('ai');
     expect(body.failed).toEqual([]);
     expect(Object.keys(aiCacheStore.data)).toHaveLength(1);
@@ -367,7 +367,7 @@ describe('POST /api/skills/ai-classify', () => {
     const list = await app.request('/api/skills');
     const items = (await list.json()).items as Array<{ id: string; functionSource: string; functionCategory: string }>;
     const airbnb = items.find((s) => s.id === 'airbnb');
-    expect(airbnb?.functionCategory).toBe('workflow');
+    expect(airbnb?.functionCategory).toBe('research');
     expect(airbnb?.functionSource).toBe('ai');
     const pdf = items.find((s) => s.id === 'pdf');
     expect(pdf?.functionSource).toBe('keyword');

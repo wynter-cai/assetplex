@@ -12,7 +12,7 @@ export const FUNCTION_LABELS: Record<SkillFunction, string> = {
   devops: 'DevOps/部署',
   'ai-integration': 'AI 集成',
   design: '设计创意',
-  workflow: '工作流自动化',
+  research: '研究调研',
   other: '其他',
 };
 
@@ -56,7 +56,7 @@ export const FUNCTION_SOURCE_LABELS: Record<SkillFunctionSource, string> = {
 };
 
 export const FUNCTION_ORDER: SkillFunction[] = [
-  'coding', 'writing', 'browser', 'data', 'devops', 'ai-integration', 'design', 'workflow', 'other',
+  'coding', 'writing', 'browser', 'data', 'devops', 'ai-integration', 'design', 'research', 'other',
 ];
 
 export const PROVENANCE_ORDER: SkillProvenance[] = ['self', 'marketplace', 'plugin', 'builtin', 'github'];

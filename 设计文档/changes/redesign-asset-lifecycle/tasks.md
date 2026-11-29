@@ -6,20 +6,20 @@
 
 ## 阶段 0 — 职能分类口径（P1 最前，阻塞装配与清单）
 
-### [ ] T1 后端九类闭集：移除 workflow、新增 research
+### [x] T1 后端九类闭集：移除 workflow、新增 research
 
 - 改动：`src/core/skills-inventory.ts`（`SkillFunction`、`SKILL_FUNCTIONS`、关键词规则）、`src/core/skill-catalog.ts`（`FUNCTION_LABELS`）、`src/core/skill-ai-classification.ts`（`CATEGORY_DEFINITIONS`）
 - 规则：`workflow` 的关键词（工作流、自动化编排、zapier、n8n、定时任务）拆给 `devops` 与 `browser`；`research` 关键词覆盖调研、竞品分析、事实核查、deep research
 - 测试：`tests/unit/core/skills-inventory.test.ts`、`skill-catalog.test.ts`、`skill-ai-classification.test.ts` —— 先加「九类含 research 不含 workflow」「关键词样例归到预期类」的失败用例
 - 验收：闭集长度 9；非法值仍被拒绝并给出支持列表
 
-### [ ] T2 AI 分类缓存读时归一
+### [x] T2 AI 分类缓存读时归一
 
 - 改动：`src/core/skill-ai-cache.ts` 或 `createAiLookup`（`skill-ai-classification.ts`）
 - 规则：读到 `workflow` 映射为 `devops`；读到闭集外未知值返回 `null`（回退关键词）；**不改写** `skill-ai-classifications.json`
 - 测试：`tests/unit/core/skill-ai-cache.test.ts`、`skills-inventory.test.ts` —— 旧缓存/脏缓存/正常值三组用例
 
-### [ ] T3 前端标签与类型同步
+### [x] T3 前端标签与类型同步
 
 - 改动：`web/src/components/skills/skill-labels.ts`、`web/src/types/api.ts`、`web/src/index.css`（`--fn-workflow` → `--fn-research`）、所有引用 `FUNCTION_LABELS/FUNCTION_ORDER` 的组件无需逻辑改动
 - 测试：更新既有夹具中的 `countByFunction` 形状与 `functionCategory: 'workflow'` 样例（`SkillsView.test.tsx`、`SkillsViewFilters.test.tsx`、`SkillsSelection.test.tsx` 等）

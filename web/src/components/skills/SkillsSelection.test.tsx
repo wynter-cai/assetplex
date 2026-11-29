@@ -40,7 +40,7 @@ const listResult: SkillListResult = {
   items,
   countByFunction: {
     coding: 2, writing: 0, browser: 0, data: 0, devops: 0,
-    'ai-integration': 0, design: 0, workflow: 0, other: 0,
+    'ai-integration': 0, design: 0, research: 0, other: 0,
   },
   countByProvenance: { self: 2, marketplace: 0, plugin: 0, builtin: 0 },
   countByStatus: { in: 1, out: 1 },

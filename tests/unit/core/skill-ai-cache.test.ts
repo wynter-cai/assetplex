@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getCachedByHash,
   hashSkillContent,
+  normalizeLegacyCategory,
   saveCacheEntry,
   sanitizeCacheEntries,
   type AiClassifyCacheEntry,
@@ -29,7 +30,8 @@ class MemoryCacheStore implements AiClassifyCacheStore {
   }
 }
 
-const ENTRY: AiClassifyCacheEntry = { category: 'workflow', model: 'lite', classifiedAt: '2026-10-06T00:00:00.000Z' };
+const ENTRY: AiClassifyCacheEntry = { category: 'research', model: 'lite', classifiedAt: '2026-10-06T00:00:00.000Z' };
+const LEGACY_ENTRY: AiClassifyCacheEntry = { ...ENTRY, category: 'workflow' };
 
 describe('hashSkillContent', () => {
   it('同内容 hash 相同（同内容跨技能复用的前提）', () => {
@@ -69,27 +71,78 @@ describe('getCachedByHash / saveCacheEntry', () => {
     saveCacheEntry(store, hashA, ENTRY);
     saveCacheEntry(store, hashB, { ...ENTRY, category: 'coding' });
     expect(Object.keys(store.load())).toHaveLength(2);
-    expect(getCachedByHash(store, hashA)?.category).toBe('workflow');
+    expect(getCachedByHash(store, hashA)?.category).toBe('research');
     expect(getCachedByHash(store, hashB)?.category).toBe('coding');
   });
 
   it('未保存的 hash 返回 null（缓存未命中）', () => {
     expect(getCachedByHash(new MemoryCacheStore(), hashSkillContent('x'))).toBeNull();
   });
+
+  it('旧 workflow 缓存读时映射为 devops，不触发保存且保留原条目', () => {
+    const store = new MemoryCacheStore();
+    const hash = hashSkillContent('legacy');
+    store.data[hash] = LEGACY_ENTRY;
+
+    expect(getCachedByHash(store, hash)?.category).toBe('devops');
+    expect(store.saves).toBe(0);
+    expect(store.data[hash]?.category).toBe('workflow');
+  });
+
+  it('未知分类读时返回 null，不触发保存', () => {
+    const store = new MemoryCacheStore();
+    const hash = hashSkillContent('dirty');
+    store.data[hash] = { ...ENTRY, category: 'foo' as AiClassifyCacheEntry['category'] };
+
+    expect(getCachedByHash(store, hash)).toBeNull();
+    expect(store.saves).toBe(0);
+  });
+
+  it('正常分类读时原样返回', () => {
+    const store = new MemoryCacheStore();
+    const hash = hashSkillContent('normal');
+    store.data[hash] = ENTRY;
+
+    expect(getCachedByHash(store, hash)).toEqual(ENTRY);
+    expect(store.saves).toBe(0);
+  });
+
+  it('增量保存新条目时保留旧 workflow 条目', () => {
+    const store = new MemoryCacheStore();
+    const legacyHash = hashSkillContent('legacy');
+    const nextHash = hashSkillContent('next');
+    store.data[legacyHash] = LEGACY_ENTRY;
+
+    saveCacheEntry(store, nextHash, { ...ENTRY, category: 'coding' });
+
+    expect(store.data[legacyHash]?.category).toBe('workflow');
+    expect(store.data[nextHash]?.category).toBe('coding');
+    expect(store.saves).toBe(1);
+  });
 });
 
 describe('sanitizeCacheEntries', () => {
-  it('丢弃 category 非法或字段残缺的条目（防御手改的脏 JSON）', () => {
+  it('保留 legacy workflow，丢弃其它非法 category 或字段残缺的条目', () => {
     const entries = sanitizeCacheEntries({
       ok: ENTRY,
+      legacy: LEGACY_ENTRY,
       badCategory: { category: 'travel', model: 'm', classifiedAt: 't' },
       noModel: { category: 'coding', model: '', classifiedAt: 't' },
       notObject: 'junk',
     });
-    expect(Object.keys(entries)).toEqual(['ok']);
+    expect(Object.keys(entries)).toEqual(['ok', 'legacy']);
+    expect(entries.legacy.category).toBe('workflow');
   });
 
   it('空输入返回空记录', () => {
     expect(sanitizeCacheEntries({})).toEqual({});
+  });
+});
+
+describe('normalizeLegacyCategory', () => {
+  it('workflow 映射为 devops，正常值不变，未知值为 null', () => {
+    expect(normalizeLegacyCategory('workflow')).toBe('devops');
+    expect(normalizeLegacyCategory('coding')).toBe('coding');
+    expect(normalizeLegacyCategory('foo')).toBeNull();
   });
 });

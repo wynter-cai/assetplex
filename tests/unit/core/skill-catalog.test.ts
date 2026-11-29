@@ -10,6 +10,7 @@ import {
   buildCatalogOverview,
   catalogFieldsOf,
   classifyOriginOrUnknown,
+  FUNCTION_LABELS,
   functionBasisOf,
   provenanceBasisOf,
   toProvenanceGroup,
@@ -87,6 +88,14 @@ describe('provenanceBasisOf（目录优先，元数据只在库内溯源时兜�
     expect(provenanceBasisOf('vault', 'personal:/x/demo-a/SKILL.md')).toBe('directory');
     expect(provenanceBasisOf('personal', 'marketplace:/x/demo-a/SKILL.md')).toBe('directory');
     expect(provenanceBasisOf('builtin', undefined)).toBe('directory');
+  });
+});
+
+describe('FUNCTION_LABELS（九类闭集标签）', () => {
+  it('research 使用研究调研标签且不再包含 workflow', () => {
+    expect(FUNCTION_LABELS.research).toBe('研究调研');
+    expect(FUNCTION_LABELS).not.toHaveProperty('workflow');
+    expect(Object.values(FUNCTION_LABELS)).not.toContain('工作流自动化');
   });
 });
 

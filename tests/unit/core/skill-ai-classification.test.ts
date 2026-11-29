@@ -49,10 +49,12 @@ class MemoryOverrideStore implements SkillOverrideStore {
 
 class MemoryCacheStore implements AiClassifyCacheStore {
   data: Record<string, AiClassifyCacheEntry> = {};
+  saves = 0;
   load(): Record<string, AiClassifyCacheEntry> {
     return { ...this.data };
   }
   save(entries: Record<string, AiClassifyCacheEntry>): void {
+    this.saves += 1;
     this.data = { ...entries };
   }
 }
@@ -108,7 +110,7 @@ interface DepsOverrides {
 }
 
 function makeDeps(ov: DepsOverrides = {}) {
-  const llm = ov.llm ?? makeLlm(['{"category":"workflow"}']);
+  const llm = ov.llm ?? makeLlm(['{"category":"research"}']);
   return {
     fs: makeFs(ov.files ?? baseFiles()),
     sources: SOURCES,
@@ -123,9 +125,11 @@ function makeDeps(ov: DepsOverrides = {}) {
 describe('buildClassifyPrompt', () => {
   it('system 提示词包含 9 分类闭集与只输出 JSON 的约束', () => {
     const { system } = buildClassifyPrompt({ name: 'x', description: 'y', rawContent: 'z' });
-    for (const c of ['coding', 'writing', 'browser', 'data', 'devops', 'ai-integration', 'design', 'workflow', 'other']) {
+    for (const c of ['coding', 'writing', 'browser', 'data', 'devops', 'ai-integration', 'design', 'research', 'other']) {
       expect(system).toContain(c);
     }
+    expect(system).toContain('资料搜集、竞品分析、事实核查、深度调研');
+    expect(system).not.toContain('workflow');
     expect(system).toContain('{"category"');
   });
 
@@ -146,14 +150,14 @@ describe('classifySkillsWithAi', () => {
     expect(deps.llm.calls).toHaveLength(1);
     expect(result.classified).toHaveLength(1);
     expect(result.classified[0].id).toBe('airbnb');
-    expect(result.classified[0].functionCategory).toBe('workflow');
+    expect(result.classified[0].functionCategory).toBe('research');
     expect(result.classified[0].functionSource).toBe('ai');
     expect(result.failed).toEqual([]);
     expect(result.skipped).toEqual([]);
     expect(result.cacheHits).toBe(0);
   });
 
-  it('缓存命中时不调 LLM，cacheHits 计数', async () => {
+  it('旧 workflow 缓存命中时映射为 devops，不调 LLM 且不改写缓存', async () => {
     const cache = new MemoryCacheStore();
     cache.data[hashSkillContent(SKILL('airbnb', '订房助手'))] = {
       category: 'workflow',
@@ -165,8 +169,10 @@ describe('classifySkillsWithAi', () => {
 
     expect(deps.llm.calls).toHaveLength(0);
     expect(result.cacheHits).toBe(1);
-    expect(result.classified[0].functionCategory).toBe('workflow');
+    expect(result.classified[0].functionCategory).toBe('devops');
     expect(result.classified[0].functionSource).toBe('ai');
+    expect((cache as MemoryCacheStore).saves).toBe(0);
+    expect(cache.data[hashSkillContent(SKILL('airbnb', '订房助手'))]?.category).toBe('workflow');
   });
 
   it('内容相同但路径迁移（模拟沉淀）时按 hash 命中缓存，不调 LLM', async () => {
@@ -187,7 +193,7 @@ describe('classifySkillsWithAi', () => {
 
     expect(deps.llm.calls).toHaveLength(1);
     expect(result.cacheHits).toBe(1);
-    expect(result.classified[0].functionCategory).toBe('workflow');
+    expect(result.classified[0].functionCategory).toBe('research');
     expect(result.classified[0].functionSource).toBe('ai');
   });
 
@@ -221,13 +227,17 @@ describe('classifySkillsWithAi', () => {
     const deps = makeDeps({ llm: makeLlm(['{"category":"travel"}']) });
     const result = await classifySkillsWithAi({ ids: ['airbnb'] }, deps);
 
-    expect(result.failed).toEqual([{ id: 'airbnb', name: 'airbnb', error: expect.stringContaining('不合法') }]);
+    expect(result.failed).toEqual([{
+      id: 'airbnb',
+      name: 'airbnb',
+      error: expect.stringContaining('支持：coding, writing, browser, data, devops, ai-integration, design, research, other'),
+    }]);
     expect(result.classified).toEqual([]);
     expect(Object.keys((deps.cache as MemoryCacheStore).data)).toHaveLength(0);
   });
 
   it('LLM 输出非 JSON：该条 failed', async () => {
-    const deps = makeDeps({ llm: makeLlm(['我认为这是 workflow 类技能']) });
+    const deps = makeDeps({ llm: makeLlm(['我认为这是 research 类技能']) });
     const result = await classifySkillsWithAi({ ids: ['airbnb'] }, deps);
 
     expect(result.failed).toEqual([{ id: 'airbnb', name: 'airbnb', error: expect.stringContaining('解析') }]);
@@ -273,7 +283,7 @@ describe('classifySkillsWithAi', () => {
 
     expect(deps.llm.calls).toHaveLength(2);
     expect(result.cacheHits).toBe(0);
-    expect(result.classified[0].functionCategory).toBe('workflow');
+    expect(result.classified[0].functionCategory).toBe('research');
   });
 
   it('写入缓存的条目含模型名与分类时间', async () => {
@@ -282,7 +292,7 @@ describe('classifySkillsWithAi', () => {
     await classifySkillsWithAi({ ids: ['airbnb'] }, deps);
 
     const entry = Object.values(cache.data)[0];
-    expect(entry.category).toBe('workflow');
+    expect(entry.category).toBe('research');
     expect(entry.model).toBe('lite-model');
     expect(entry.classifiedAt).toBe('2026-10-06T00:00:00.000Z');
   });
@@ -294,7 +304,7 @@ describe('classifySkillsWithAi', () => {
 
     expect(result.classified[0].functionSource).toBe('ai');
     const hashed = hashSkillContent(SKILL('airbnb', '订房助手'));
-    expect(cache.data[hashed]?.category).toBe('workflow');
+    expect(cache.data[hashed]?.category).toBe('research');
   });
 });
 
@@ -304,17 +314,36 @@ describe('createAiLookup（缓存 → 盘点回调组装）', () => {
   it('hash 命中返回缓存分类，未命中返回 null', async () => {
     const { createAiLookup } = await import('../../../src/core/skill-ai-classification.js');
     const cache = new MemoryCacheStore();
-    cache.data[hashSkillContent(RAW)] = { category: 'workflow', model: 'lite', classifiedAt: 't' };
+    cache.data[hashSkillContent(RAW)] = { category: 'research', model: 'lite', classifiedAt: 't' };
     const lookup = createAiLookup(cache);
 
-    expect(lookup(RAW)).toBe('workflow');
+    expect(lookup(RAW)).toBe('research');
     expect(lookup(SKILL('other', '别的技能'))).toBeNull();
+  });
+
+  it('旧 workflow 缓存读时映射为 devops且不写缓存', async () => {
+    const { createAiLookup } = await import('../../../src/core/skill-ai-classification.js');
+    const cache = new MemoryCacheStore();
+    cache.data[hashSkillContent(RAW)] = { category: 'workflow', model: 'lite', classifiedAt: 't' };
+
+    expect(createAiLookup(cache)(RAW)).toBe('devops');
+    expect(cache.saves).toBe(0);
+    expect(cache.data[hashSkillContent(RAW)]?.category).toBe('workflow');
+  });
+
+  it('未知缓存值返回 null，回退关键词且不写缓存', async () => {
+    const { createAiLookup } = await import('../../../src/core/skill-ai-classification.js');
+    const cache = new MemoryCacheStore();
+    cache.data[hashSkillContent(RAW)] = { category: 'foo' as SkillFunction, model: 'lite', classifiedAt: 't' };
+
+    expect(createAiLookup(cache)(RAW)).toBeNull();
+    expect(cache.saves).toBe(0);
   });
 
   it('内容变更后旧缓存不再命中', async () => {
     const { createAiLookup } = await import('../../../src/core/skill-ai-classification.js');
     const cache = new MemoryCacheStore();
-    cache.data[hashSkillContent(RAW)] = { category: 'workflow', model: 'lite', classifiedAt: 't' };
+    cache.data[hashSkillContent(RAW)] = { category: 'research', model: 'lite', classifiedAt: 't' };
     const lookup = createAiLookup(cache);
 
     expect(lookup(SKILL('airbnb', '订房助手（改版）'))).toBeNull();

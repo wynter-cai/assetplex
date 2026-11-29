@@ -32,7 +32,7 @@ const result: SkillListResult = {
   ],
   countByFunction: {
     coding: 1, writing: 1, browser: 0, data: 0, devops: 0,
-    'ai-integration': 0, design: 0, workflow: 0, other: 0,
+    'ai-integration': 0, design: 0, research: 0, other: 0,
   },
   countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 1 },
   countByStatus: { in: 0, out: 2 },
@@ -213,7 +213,7 @@ describe('SkillsView 我的库写管理', () => {
     items: [librarySkill, result.items[1]],
     countByFunction: {
       coding: 0, writing: 2, browser: 0, data: 0, devops: 0,
-      'ai-integration': 0, design: 0, workflow: 0, other: 0,
+      'ai-integration': 0, design: 0, research: 0, other: 0,
     },
     countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 1 },
     countByStatus: { in: 1, out: 1 },
@@ -367,7 +367,7 @@ describe('SkillsView 批量收藏', () => {
     items: [librarySkill, result.items[1]],
     countByFunction: {
       coding: 0, writing: 2, browser: 0, data: 0, devops: 0,
-      'ai-integration': 0, design: 0, workflow: 0, other: 0,
+      'ai-integration': 0, design: 0, research: 0, other: 0,
     },
     countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 1 },
     countByStatus: { in: 1, out: 1 },
@@ -574,21 +574,21 @@ describe('SkillsView AI 智能分类', () => {
 
 describe('SkillsView 项目技能', () => {
   const projectSkill = skill({
-    id: 'douyin-x',
-    name: 'douyin-x',
-    description: '抖音知识提取',
-    functionCategory: 'workflow',
+    id: 'research-helper',
+    name: 'research-helper',
+    description: '资料搜集与竞品分析',
+    functionCategory: 'research',
     provenance: 'self',
-    path: 'd:/demo/Zhihu/.trae/skills/douyin-x/SKILL.md',
-    workspaceName: 'Zhihu',
-    workspacePath: 'd:/demo/Zhihu',
+    path: 'd:/demo/demo-workspace/.trae/skills/research-helper/SKILL.md',
+    workspaceName: 'demo-workspace',
+    workspacePath: 'd:/demo/demo-workspace',
   });
   const projectResult: SkillListResult = {
     total: 1,
     items: [projectSkill],
     countByFunction: {
       coding: 0, writing: 0, browser: 0, data: 0, devops: 0,
-      'ai-integration': 0, design: 0, workflow: 1, other: 0,
+      'ai-integration': 0, design: 0, research: 1, other: 0,
     },
     countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 0 },
     countByStatus: { in: 0, out: 1 },
@@ -597,21 +597,21 @@ describe('SkillsView 项目技能', () => {
 
   beforeEach(() => {
     vi.spyOn(api, 'listSkills').mockResolvedValue(projectResult);
-    vi.spyOn(api, 'getSkill').mockResolvedValue({ skill: projectSkill, rawContent: '# douyin-x' });
+    vi.spyOn(api, 'getSkill').mockResolvedValue({ skill: projectSkill, rawContent: '# research-helper' });
   });
 
   it('卡片徽章显示「自建 · 工作区名」，默认出处维度下归入自建分组', async () => {
     renderView();
-    expect(await screen.findByText('自建 · Zhihu')).toBeInTheDocument();
+    expect(await screen.findByText('自建 · demo-workspace')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '自建 1' })).toBeInTheDocument();
   });
 
   it('详情展示所属工作区路径，且提供收藏到我的库入口', async () => {
     renderView();
-    fireEvent.click(await screen.findByRole('button', { name: '展开 douyin-x 卡片' }));
+    fireEvent.click(await screen.findByRole('button', { name: '展开 research-helper 卡片' }));
     expect(await screen.findByText('所属工作区')).toBeInTheDocument();
-    expect(screen.getByText('Zhihu')).toBeInTheDocument();
-    expect(screen.getByText('d:/demo/Zhihu')).toBeInTheDocument();
+    expect(screen.getByText('demo-workspace')).toBeInTheDocument();
+    expect(screen.getByText('d:/demo/demo-workspace')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /收藏到我的库/ })).toBeInTheDocument();
   });
 });
@@ -653,7 +653,7 @@ describe('SkillsView 页头（spec refactor-design-system page-headers）', () =
       items: [],
       countByFunction: {
         coding: 0, writing: 0, browser: 0, data: 0, devops: 0,
-        'ai-integration': 0, design: 0, workflow: 0, other: 0,
+        'ai-integration': 0, design: 0, research: 0, other: 0,
       },
       countByProvenance: { self: 0, marketplace: 0, plugin: 0, builtin: 0 },
       countByStatus: { in: 0, out: 0 },
@@ -672,7 +672,7 @@ describe('SkillsView 页头（spec refactor-design-system page-headers）', () =
       items: [skill({ id: 's1', name: '示例技能', functionCategory: 'coding', provenance: 'self' })],
       countByFunction: {
         coding: 1, writing: 0, browser: 0, data: 0, devops: 0,
-        'ai-integration': 0, design: 0, workflow: 0, other: 0,
+        'ai-integration': 0, design: 0, research: 0, other: 0,
       },
       countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 0 },
       countByStatus: { in: 0, out: 1 },

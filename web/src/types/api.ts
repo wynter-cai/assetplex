@@ -405,7 +405,7 @@ export type SkillFunction =
   | 'devops'
   | 'ai-integration'
   | 'design'
-  | 'workflow'
+  | 'research'
   | 'other';
 
 /** 纯出处五类（MECE：按这个技能最初从哪来，互斥且穷尽） */

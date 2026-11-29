@@ -75,7 +75,7 @@ export default {
           devops: 'hsl(var(--fn-devops))',
           'ai-integration': 'hsl(var(--fn-ai))',
           design: 'hsl(var(--fn-design))',
-          workflow: 'hsl(var(--fn-workflow))',
+          research: 'hsl(var(--fn-research))',
           other: 'hsl(var(--fn-other))',
         },
       },

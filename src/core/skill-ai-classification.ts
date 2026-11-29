@@ -64,12 +64,12 @@ export function createAiLookup(cache: AiClassifyCacheStore): AiCacheLookup {
 const CATEGORY_DEFINITIONS: Array<{ category: SkillFunction; hint: string }> = [
   { category: 'coding', hint: '编程开发：写代码、调试、重构、代码审查' },
   { category: 'writing', hint: '文档写作：文档、文章、翻译、PPT/Word/PDF 处理' },
-  { category: 'browser', hint: '浏览器自动化：网页操作、爬取、端到端测试' },
+  { category: 'browser', hint: '浏览器自动化：网页操作、网页流程、爬取、端到端测试' },
   { category: 'data', hint: '数据处理：表格、SQL、数据清洗与分析' },
-  { category: 'devops', hint: '部署运维：CI/CD、容器、云资源、监控' },
+  { category: 'devops', hint: '部署运维：CI/CD、容器、云资源、监控、工作流与自动化编排' },
   { category: 'ai-integration', hint: 'AI/LLM 集成：调用模型、RAG、Agent 编排接入' },
   { category: 'design', hint: '设计：UI 设计稿、图标、海报、视觉素材' },
-  { category: 'workflow', hint: '工作流自动化：任务编排、定时任务、跨应用流程' },
+  { category: 'research', hint: '研究调研：资料搜集、竞品分析、事实核查、深度调研' },
   { category: 'other', hint: '其他：不属于以上任何类别' },
 ];
 
@@ -122,7 +122,7 @@ export function parseCategoryOutput(output: string): SkillFunction {
   }
   const category = (parsed as Record<string, unknown>).category;
   if (typeof category !== 'string' || !(SKILL_FUNCTIONS as string[]).includes(category)) {
-    throw new Error(`输出分类不合法：${String(category)}`);
+    throw new Error(`输出分类不合法：${String(category)}，支持：${SKILL_FUNCTIONS.join(', ')}`);
   }
   return category as SkillFunction;
 }

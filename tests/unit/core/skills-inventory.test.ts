@@ -21,6 +21,12 @@ import {
   type SkillFunction,
   type SkillOverrideStore,
 } from '../../../src/core/skills-inventory.js';
+import { createAiLookup } from '../../../src/core/skill-ai-classification.js';
+import {
+  hashSkillContent,
+  type AiClassifyCacheEntry,
+  type AiClassifyCacheStore,
+} from '../../../src/core/skill-ai-cache.js';
 
 const SKILL = (name: string, description: string, extra = ''): string =>
   `---\nname: ${name}\ndescription: ${description}${extra}\n---\n# ${name}\n正文内容\n`;
@@ -66,6 +72,18 @@ class MemoryOverrideStore implements SkillOverrideStore {
   save(map: Record<string, SkillFunction>): void {
     this.saves += 1;
     this.data = { ...map };
+  }
+}
+
+class MemoryAiCacheStore implements AiClassifyCacheStore {
+  public data: Record<string, AiClassifyCacheEntry> = {};
+  public saves = 0;
+  load(): Record<string, AiClassifyCacheEntry> {
+    return { ...this.data };
+  }
+  save(entries: Record<string, AiClassifyCacheEntry>): void {
+    this.saves += 1;
+    this.data = { ...entries };
   }
 }
 
@@ -300,6 +318,12 @@ describe('discoverSkillFiles 跨来源发现', () => {
 });
 
 describe('classifyFunction 职能自动分类', () => {
+  it('职能闭集固定为九类，含 research 且不含 workflow', () => {
+    expect(SKILL_FUNCTIONS).toEqual([
+      'coding', 'writing', 'browser', 'data', 'devops', 'ai-integration', 'design', 'research', 'other',
+    ]);
+  });
+
   const cases: Array<[string, string, SkillFunction]> = [
     ['pdf-tools', '处理 pdf/docx/pptx 文档写作与导出', 'writing'],
     ['TRAE-browseruse', 'browser 浏览器自动化与网页抓取', 'browser'],
@@ -307,7 +331,9 @@ describe('classifyFunction 职能自动分类', () => {
     ['deploy-kit', 'docker/kubernetes 部署与 devops 运维', 'devops'],
     ['rag-builder', '接入 openai/llm 模型构建 RAG', 'ai-integration'],
     ['figma-mate', 'figma 设计稿与 UI 图标生成', 'design'],
-    ['zap-flow', 'workflow 工作流自动化编排', 'workflow'],
+    ['zap-flow', 'workflow 工作流自动化编排与 n8n 定时任务', 'devops'],
+    ['web-flow', '网页流程自动化与批量操作', 'browser'],
+    ['market-research', 'deep research 竞品分析、事实核查与资料搜集', 'research'],
     ['refactor-pro', 'typescript 代码重构与 debug', 'coding'],
     ['mystery', '完全无法判断用途的技能', 'other'],
   ];
@@ -418,7 +444,9 @@ describe('手动覆盖职能分类', () => {
   it('非法职能抛错，不存在的技能 id 返回 null', () => {
     const fs = makeFs({ [`${SOURCES.userSkillsDir}/a/SKILL.md`]: SKILL('a', '编程') });
     const store = new MemoryOverrideStore();
-    expect(() => overrideSkillFunction('a', 'nope' as SkillFunction, { fs, sources: SOURCES, store })).toThrow();
+    expect(() => overrideSkillFunction('a', 'nope' as SkillFunction, { fs, sources: SOURCES, store })).toThrow(
+      '无效职能：nope，支持：coding, writing, browser, data, devops, ai-integration, design, research, other',
+    );
     expect(overrideSkillFunction('ghost', 'data', { fs, sources: SOURCES, store })).toBeNull();
   });
 });
@@ -838,10 +866,10 @@ describe('AI 分类盘点集成（优先级 手动 > AI > 关键词）', () => {
     const fs = makeFs(files());
     const result = listSkills({
       fs, sources: SOURCES, store: new MemoryOverrideStore(),
-      aiLookup: (raw) => (raw.includes('airbnb') ? 'workflow' : null),
+      aiLookup: (raw) => (raw.includes('airbnb') ? 'research' : null),
     });
     const airbnb = result.items.find((s) => s.id === 'airbnb');
-    expect(airbnb?.functionCategory).toBe('workflow');
+    expect(airbnb?.functionCategory).toBe('research');
     expect(airbnb?.functionSource).toBe('ai');
   });
 
@@ -850,7 +878,7 @@ describe('AI 分类盘点集成（优先级 手动 > AI > 关键词）', () => {
     const store = new MemoryOverrideStore({ pdf: 'data' });
     const result = listSkills({
       fs, sources: SOURCES, store,
-      aiLookup: () => 'workflow',
+      aiLookup: () => 'research',
     });
     const pdf = result.items.find((s) => s.id === 'pdf');
     expect(pdf?.functionCategory).toBe('data');
@@ -887,5 +915,38 @@ describe('AI 分类盘点集成（优先级 手动 > AI > 关键词）', () => {
       },
     });
     expect(seen.some((raw) => raw.startsWith('---\nname: airbnb'))).toBe(true);
+  });
+
+  it('旧 workflow 缓存按 devops 统计，未知值回退关键词，正常值不变且读取不写缓存', () => {
+    const legacy = SKILL('legacy-flow', '通用助手');
+    const dirty = SKILL('dirty-cache', 'pdf 文档处理');
+    const normal = SKILL('normal-cache', '通用助手');
+    const fs = makeFs({
+      [`${SOURCES.userSkillsDir}/legacy-flow/SKILL.md`]: legacy,
+      [`${SOURCES.userSkillsDir}/dirty-cache/SKILL.md`]: dirty,
+      [`${SOURCES.userSkillsDir}/normal-cache/SKILL.md`]: normal,
+    });
+    const cache = new MemoryAiCacheStore();
+    cache.data[hashSkillContent(legacy)] = { category: 'workflow', model: 'm', classifiedAt: 't' };
+    cache.data[hashSkillContent(dirty)] = { category: 'foo' as SkillFunction, model: 'm', classifiedAt: 't' };
+    cache.data[hashSkillContent(normal)] = { category: 'coding', model: 'm', classifiedAt: 't' };
+
+    const result = listSkills({
+      fs, sources: SOURCES, store: new MemoryOverrideStore(), aiLookup: createAiLookup(cache),
+    });
+
+    expect(result.items.find((s) => s.id === 'legacy-flow')).toMatchObject({
+      functionCategory: 'devops', functionSource: 'ai',
+    });
+    expect(result.items.find((s) => s.id === 'dirty-cache')).toMatchObject({
+      functionCategory: 'writing', functionSource: 'keyword',
+    });
+    expect(result.items.find((s) => s.id === 'normal-cache')).toMatchObject({
+      functionCategory: 'coding', functionSource: 'ai',
+    });
+    expect(result.countByFunction.devops).toBe(1);
+    expect(result.countByFunction.research).toBe(0);
+    expect(cache.saves).toBe(0);
+    expect(cache.data[hashSkillContent(legacy)]?.category).toBe('workflow');
   });
 });

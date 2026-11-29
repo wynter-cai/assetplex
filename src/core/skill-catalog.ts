@@ -42,7 +42,7 @@ export const FUNCTION_LABELS: Record<SkillFunction, string> = {
   devops: 'DevOps/部署',
   'ai-integration': 'AI 集成',
   design: '设计创意',
-  workflow: '工作流自动化',
+  research: '研究调研',
   other: '其他',
 };
 

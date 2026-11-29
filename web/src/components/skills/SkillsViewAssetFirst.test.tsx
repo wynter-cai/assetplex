@@ -37,7 +37,7 @@ function listResult(
   return {
     countByFunction: {
       coding: 0, writing: 0, browser: 0, data: 0, devops: 0,
-      'ai-integration': 0, design: 0, workflow: 0, other: 0,
+      'ai-integration': 0, design: 0, research: 0, other: 0,
     },
     countByProvenance: { self: 0, marketplace: 0, plugin: 0, builtin: 0 },
     countByStatus: { in: 0, out: 0 },
@@ -57,7 +57,7 @@ const assetResult = listResult({
   items: [mycode],
   countByFunction: {
     coding: 1, writing: 0, browser: 0, data: 0, devops: 0,
-    'ai-integration': 0, design: 0, workflow: 0, other: 0,
+    'ai-integration': 0, design: 0, research: 0, other: 0,
   },
   countByProvenance: { self: 1, marketplace: 0, plugin: 0, builtin: 0 },
   countByStatus: { in: 0, out: 1 },
@@ -70,7 +70,7 @@ const envResult = listResult({
   items: [pdf, airbnb, pluginX],
   countByFunction: {
     coding: 0, writing: 1, browser: 0, data: 0, devops: 0,
-    'ai-integration': 0, design: 0, workflow: 0, other: 2,
+    'ai-integration': 0, design: 0, research: 0, other: 2,
   },
   countByProvenance: { self: 0, marketplace: 1, plugin: 1, builtin: 1 },
   countByStatus: { in: 0, out: 3 },

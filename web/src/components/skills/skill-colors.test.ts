@@ -12,7 +12,7 @@ const EXPECTED_HUE: Record<SkillFunction, number> = {
   devops: 12,
   'ai-integration': 285,
   design: 330,
-  workflow: 178,
+  research: 95,
   other: 210,
 };
 
@@ -28,6 +28,14 @@ describe('FUNCTION_COLORS', () => {
     for (const fn of FUNCTION_ORDER) {
       expect(FUNCTION_LABELS[fn]).toBeTruthy();
     }
+  });
+
+  it('九类顺序固定，research 标签为研究调研且无旧工作流标签', () => {
+    expect(FUNCTION_ORDER).toEqual([
+      'coding', 'writing', 'browser', 'data', 'devops', 'ai-integration', 'design', 'research', 'other',
+    ]);
+    expect(FUNCTION_LABELS.research).toBe('研究调研');
+    expect(Object.keys(FUNCTION_LABELS).sort()).toEqual([...FUNCTION_ORDER].sort());
   });
 
   it('token 前缀统一为 --fn- 且互不重复', () => {
