@@ -78,6 +78,15 @@ HANDOFF.md
 # HTML 分享包（本地导出临时产物）
 .trae-html-share-packages/
 
+# 已废弃的中间原型（仅本机留存，最终稿 assetplex-hifi.html 入库）
+设计文档/assetplex-asset-map-v2.html
+设计文档/assetplex-final-prototype.html
+设计文档/assetplex-harness-prototype.html
+设计文档/assetplex-wireframe-v3.html
+设计文档/assetplex-wireframe-v4.html
+设计文档/assetplex-wireframe-v5.html
+设计文档/assetplex-wireframe-v6.html
+
 # 实操测试工坊（含真实人设案例与模型返回，仅本机留存，绝不入库）
 实操测试/
 
