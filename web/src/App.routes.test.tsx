@@ -1,9 +1,8 @@
 /**
- * 旧 URL 重定向测试（refactor-home-action-panel T13）
+ * 路由骨架与旧地址重定向测试（redesign-asset-lifecycle T4）
  *
- * spec: specs/navigation.spec.md Requirement 4 Scenario 4.2 / 4.3
- * spec: refactor-governance-center/specs/governance-center.spec.md Scenario 1.2 / 6.2
- * 断言：旧地址逐条映射到新地址；跳转为替换式（不新增历史记录）；未知路径行为不变（落 `/`）。
+ * spec: specs/asset-lifecycle.spec.md Scenario A2 / A3
+ * 断言：旧地址逐条替换式落到新地址；未知路径落 `/assets`；新一级路由渲染对应页面。
  * 页面与布局全部打桩，只验证路由映射本身。
  */
 
@@ -28,7 +27,6 @@ vi.mock('./components/onboarding/FirstRunGate', () => ({
 
 vi.mock('./components/ui/toast', () => ({ Toaster: (): null => null }));
 
-vi.mock('./pages/Home', () => ({ default: (): JSX.Element => <div>page-home</div> }));
 vi.mock('./pages/Vault', () => ({ default: (): JSX.Element => <div>page-vault</div> }));
 vi.mock('./pages/Connections', () => ({ default: (): JSX.Element => <div>page-connections</div> }));
 vi.mock('./pages/Sync', () => ({ default: (): JSX.Element => <div>page-sync</div> }));
@@ -51,22 +49,17 @@ vi.mock('./components/criteria/CriteriaView', () => ({
 }));
 vi.mock('./pages/Activities', () => ({ default: (): JSX.Element => <div>page-activities</div> }));
 vi.mock('./pages/Onboarding', () => ({ default: (): JSX.Element => <div>page-onboarding</div> }));
-// T13 之后这些旧页面不再挂路由，桩仍保留以明确「不再直接渲染」
-vi.mock('./pages/Tools', () => ({ default: (): JSX.Element => <div>page-tools</div> }));
-vi.mock('./pages/Dashboard', () => ({ default: (): JSX.Element => <div>page-dashboard</div> }));
 vi.mock('./pages/IdentityWorkbench', () => ({
   default: (): JSX.Element => <div>page-identity-workbench</div>,
 }));
-vi.mock('./pages/Skills', () => ({ default: (): JSX.Element => <div>page-skills</div> }));
-vi.mock('./pages/Rules', () => ({ default: (): JSX.Element => <div>page-rules</div> }));
-vi.mock('./pages/Mcp', () => ({ default: (): JSX.Element => <div>page-mcp</div> }));
 
+/** 地址探针：必须同时显示 pathname 与 search，才能断言 `/assets?category=skill` */
 function LocationProbe(): JSX.Element {
   const location = useLocation();
   const navigationType = useNavigationType();
   return (
     <div data-testid="location" data-nav-type={navigationType}>
-      {location.pathname}
+      {location.pathname + location.search + location.hash}
     </div>
   );
 }
@@ -98,19 +91,29 @@ function renderAt(path: string): ReturnType<typeof render> {
 }
 
 const REDIRECTS: ReadonlyArray<readonly [string, string]> = [
+  ['/vault', '/assets'],
   ['/vault/identity', '/identity'],
-  ['/rules', '/vault/rule'],
-  ['/skills', '/vault/skill'],
-  ['/mcp', '/vault/mcp'],
-  ['/tools', '/connections'],
-  ['/swap', '/sync'],
-  ['/legacy/dashboard', '/'],
-  ['/governance', '/quality'],
-  ['/governance/batch', '/quality/batch'],
-  ['/vault/criteria', '/quality/criteria'],
+  ['/vault/criteria', '/diagnosis/criteria'],
+  ['/vault/skill', '/assets?category=skill'],
+  ['/rules', '/assets?category=rule'],
+  ['/skills', '/assets?category=skill'],
+  ['/mcp', '/assets?category=mcp'],
+  ['/quality', '/diagnosis'],
+  ['/quality/batch', '/diagnosis/batch'],
+  ['/quality/rules', '/diagnosis/rules'],
+  ['/quality/criteria', '/diagnosis/criteria'],
+  ['/governance', '/diagnosis'],
+  ['/governance/batch', '/diagnosis/batch'],
+  ['/connections', '/distribution/tools'],
+  ['/tools', '/distribution/tools'],
+  ['/sync', '/distribution'],
+  ['/swap', '/distribution'],
+  ['/activities', '/settings/activity'],
+  ['/import', '/intake'],
+  ['/legacy/dashboard', '/assets'],
 ];
 
-describe('App 旧 URL 重定向', () => {
+describe('App 旧 URL 重定向（spec A2）', () => {
   it.each(REDIRECTS)('%s 替换式跳转到 %s', async (from, to) => {
     renderAt(from);
     const probe = await screen.findByTestId('location');
@@ -119,59 +122,77 @@ describe('App 旧 URL 重定向', () => {
     expect(probe.dataset.navType).toBe('REPLACE');
   });
 
-  it('未知路径仍落到首页，且为替换式', async () => {
-    renderAt('/no-such-page');
+  it('旧治理地址保留查询串与锚点', async () => {
+    renderAt('/governance/rules?tab=ignored#top');
     const probe = await screen.findByTestId('location');
-    await waitFor(() => expect(probe.textContent).toBe('/'));
-    expect(probe.dataset.navType).toBe('REPLACE');
-    expect(await screen.findByText('page-home')).toBeInTheDocument();
+    await waitFor(() => expect(probe.textContent).toBe('/diagnosis/rules?tab=ignored#top'));
   });
 
-  it('保留路径行为不变（不触发跳转）', async () => {
-    renderAt('/vault/skill');
+  it('/vault/:category 保留其余查询参数，只补 category', async () => {
+    renderAt('/vault/skill?q=weekly');
     const probe = await screen.findByTestId('location');
-    expect(probe.textContent).toBe('/vault/skill');
-    expect(probe.dataset.navType).toBe('POP');
+    await waitFor(() => expect(probe.textContent).toBe('/assets?q=weekly&category=skill'));
+  });
+
+  it('未知路径落到 /assets，且为替换式', async () => {
+    renderAt('/no-such-page');
+    const probe = await screen.findByTestId('location');
+    await waitFor(() => expect(probe.textContent).toBe('/assets'));
+    expect(probe.dataset.navType).toBe('REPLACE');
     expect(await screen.findByText('page-vault')).toBeInTheDocument();
   });
 });
 
-describe('App 身份工作台路由（redesign-identity-workbench T9）', () => {
-  it('/identity 直接渲染工作台', async () => {
-    renderAt('/identity');
+describe('App 新一级路由（spec A2/A3）', () => {
+  it('/ 在首跑守卫放行后替换式落到 /assets', async () => {
+    renderAt('/');
     const probe = await screen.findByTestId('location');
-    expect(probe.textContent).toBe('/identity');
-    expect(await screen.findByText('page-identity-workbench')).toBeInTheDocument();
+    await waitFor(() => expect(probe.textContent).toBe('/assets'));
+    expect(probe.dataset.navType).toBe('REPLACE');
+    expect(await screen.findByText('page-vault')).toBeInTheDocument();
   });
-});
 
-describe('App 质量中心路由（governance-center Scenario 1.2 / 1.4 / 6.1）', () => {
   it.each([
-    ['/quality', 'page-quality-center'],
-    ['/quality/batch', 'page-quality-batch'],
-    ['/quality/rules', 'page-quality-rules'],
-    ['/quality/criteria', 'page-quality-criteria'],
-  ])('%s 渲染质量中心对应页面', async (path, text) => {
+    ['/assets', 'page-vault'],
+    ['/intake', 'page-import'],
+    ['/diagnosis', 'page-quality-center'],
+    ['/diagnosis/batch', 'page-quality-batch'],
+    ['/diagnosis/rules', 'page-quality-rules'],
+    ['/diagnosis/criteria', 'page-quality-criteria'],
+    ['/distribution', 'page-sync'],
+    ['/distribution/tools', 'page-connections'],
+    ['/settings', 'page-settings'],
+    ['/settings/activity', 'page-activities'],
+    ['/identity', 'page-identity-workbench'],
+    ['/projects', 'page-projects'],
+    ['/discover', 'page-discover'],
+    ['/duplicates', 'page-duplicates'],
+  ])('%s 直接渲染对应页面（不跳转）', async (path, text) => {
     renderAt(path);
     const probe = await screen.findByTestId('location');
     expect(probe.textContent).toBe(path);
+    expect(probe.dataset.navType).toBe('POP');
     expect(await screen.findByText(text)).toBeInTheDocument();
   });
+});
 
-  it('从 /quality 后退不会弹回 /governance（旧地址已被替换出历史）', async () => {
+describe('App 旧治理地址后退不会弹回（spec A2）', () => {
+  it('从 /assets 进入 /governance 后后退回到 /assets', async () => {
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/assets']}>
         <App />
         <HistoryProbe />
       </MemoryRouter>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: '去旧治理地址' }));
-    await waitFor(() => expect(screen.getByTestId('probe-location').textContent).toBe('/quality'));
+    await waitFor(() =>
+      expect(screen.getByTestId('probe-location').textContent).toBe('/diagnosis'),
+    );
     expect(await screen.findByText('page-quality-center')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '后退' }));
-    await waitFor(() => expect(screen.getByTestId('probe-location').textContent).toBe('/'));
-    expect(await screen.findByText('page-home')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('probe-location').textContent).toBe('/assets'));
+    expect(await screen.findByText('page-vault')).toBeInTheDocument();
   });
 });

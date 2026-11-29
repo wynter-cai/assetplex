@@ -31,7 +31,8 @@ export default function Vault(): JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const selectedCategory = params.category ?? null;
+  // 新路由 /assets 用查询串选类别（spec A2）；保留 useParams 分支供旧 /vault/:category 自建路由使用
+  const selectedCategory = params.category ?? searchParams.get('category') ?? null;
   // 搜索词只认地址里的 q：切类别后新地址没有 q，搜索自然归零，不再另存一份状态
   const search = searchParams.get('q') ?? '';
   // 当前类别的 label / description / external 一律以接口清单为准，查不到再回退 fallback（tasks I1）
@@ -188,7 +189,7 @@ export default function Vault(): JSX.Element {
   const singleAsset = assets.length === 1;
 
   // 旧地址 /vault/identity 一律进工作台（spec Scenario 1.2）
-  if (params.category === 'identity') {
+  if (selectedCategory === 'identity') {
     return <Navigate to="/identity" replace />;
   }
 

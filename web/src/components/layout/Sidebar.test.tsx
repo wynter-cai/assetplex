@@ -1,20 +1,19 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
 import { api } from '@/lib/api';
-import { makeCategoryDescriptor } from '@/lib/test-factories';
 import { APP_VERSION } from '@/lib/app-version';
 import { HOME_DASHBOARD_QUERY_KEY } from '@/lib/use-home-dashboard';
+import { resolveNavSummary } from './nav-items';
 import type { HomeDashboardResponse } from '@/types/api';
 
 /**
- * Sidebar 组件测试
+ * Sidebar 组件测试（redesign-asset-lifecycle T4，spec A1/A4）
  *
- * 验证 spec: refactor-home-action-panel/specs/navigation.spec.md
- *   R1 五组结构 / R2 命中自动展开与手动折叠 / R3 质量中心徽标 / R6 键盘与语义
- * 验证 spec: asset-center-consistency Scenario 1（类别清单唯一声明源在后端）
+ * 主区四项单链接：资产收纳 / 资产查看 / 资产诊断 / 分发同步。
+ * 底部：新手引导 / 系统设置 / 版本号。旧一级名不得再出现。
  */
 
 function makeDashboard(total: number | null): HomeDashboardResponse {
@@ -61,261 +60,99 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Sidebar — 五组结构（navigation Scenario 1.1/1.2）', () => {
-  it('从上到下呈现总览 / 资产库 / 质量中心 / 连接与同步 / 活动', () => {
+describe('Sidebar — 四项一级导航（spec A1）', () => {
+  it('主区自上而下为 资产收纳 / 资产查看 / 资产诊断 / 分发同步', () => {
     renderSidebar();
     const nav = screen.getByRole('navigation', { name: '主导航' });
     const text = nav.textContent ?? '';
-    const order = ['总览', '资产库', '质量中心', '连接与同步', '活动'].map((label) =>
+    const order = ['资产收纳', '资产查看', '资产诊断', '分发同步'].map((label) =>
       text.indexOf(label),
     );
     order.forEach((index) => expect(index).toBeGreaterThanOrEqual(0));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('总览与活动是直接链接，不含展开按钮（Scenario 1.2）', () => {
+  it('四项都是单链接，指向 /intake /assets /diagnosis /distribution', () => {
     renderSidebar();
-    const homeLink = screen.getByRole('link', { name: '总览' });
-    expect(homeLink).toHaveAttribute('href', '/');
-    const activityLink = screen.getByRole('link', { name: '活动' });
-    expect(activityLink).toHaveAttribute('href', '/activities');
-    expect(screen.queryByRole('button', { name: /总览|活动/ })).not.toBeInTheDocument();
-  });
-
-  it('资产库 / 质量中心 / 连接与同步是组按钮，带 aria-expanded 与 aria-controls（Scenario 1.2/6.1）', () => {
-    renderSidebar('/vault');
-    for (const label of ['资产库', '质量中心', '连接与同步']) {
-      const groupButton = screen.getByRole('button', { name: new RegExp(label) });
-      expect(groupButton).toHaveAttribute('aria-expanded');
-      const controls = groupButton.getAttribute('aria-controls');
-      expect(controls).toBeTruthy();
-      expect(document.getElementById(controls as string)).not.toBeNull();
+    const expected: Array<[string, string]> = [
+      ['资产收纳', '/intake'],
+      ['资产查看', '/assets'],
+      ['资产诊断', '/diagnosis'],
+      ['分发同步', '/distribution'],
+    ];
+    for (const [label, to] of expected) {
+      expect(screen.getByRole('link', { name: new RegExp(label) })).toHaveAttribute('href', to);
     }
+    // 单链接：主区内不再有展开按钮
+    expect(screen.getByRole('navigation', { name: '主导航' }).querySelector('button')).toBeNull();
   });
 
-  it('不存在「更多」折叠层，也不把子项平铺成一级入口（Scenario 1.1）', () => {
-    renderSidebar();
-    expect(screen.queryByText('更多')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '同步' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '切换' })).not.toBeInTheDocument();
+  it('旧一级名（总览 / 资产库 / 质量中心 / 连接与同步 / 活动）不再出现', () => {
+    renderSidebar('/assets');
+    for (const oldName of ['总览', '资产库', '质量中心', '连接与同步', '活动']) {
+      expect(screen.queryByText(oldName)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole('link', { name: '活动' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '设置' })).not.toBeInTheDocument();
   });
 
-  it('设置 / 新手引导 / 版本号固定在底部区（Scenario 1.1）', () => {
+  it('不再渲染类别子项与子项地标', () => {
+    // 类别清单接口不再被侧栏调用
+    const categoriesSpy = vi.spyOn(api, 'getAssetCategories');
+    renderSidebar('/assets');
+    expect(screen.queryByRole('navigation', { name: '资产类别' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: '质量中心子项' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: '连接与同步子项' })).not.toBeInTheDocument();
+    expect(categoriesSpy).not.toHaveBeenCalled();
+  });
+
+  it('底部固定区为 新手引导 / 系统设置 / 版本号', () => {
     renderSidebar();
-    const settings = screen.getByRole('link', { name: '设置' });
-    expect(settings).toHaveAttribute('href', '/settings');
     expect(screen.getByTestId('nav-onboarding')).toHaveAttribute('href', '/onboarding');
+    expect(screen.getByRole('link', { name: '系统设置' })).toHaveAttribute('href', '/settings');
     expect(screen.getByText(new RegExp(APP_VERSION))).toBeInTheDocument();
     expect(screen.getByText('AssetPlex')).toBeInTheDocument();
   });
 });
 
-describe('Sidebar — 子项内容（Scenario 1.3/1.4）', () => {
-  it('资产库子项为动态类别清单 +「发现外部技能」，不再列出裁决准则', () => {
-    renderSidebar('/vault');
-    const list = screen.getByRole('navigation', { name: '资产类别' });
-    expect(within(list).getByText('身份')).toBeInTheDocument();
-    expect(within(list).getByText('技能')).toBeInTheDocument();
-    expect(within(list).getByText('规则')).toBeInTheDocument();
-    expect(within(list).getByText('MCP')).toBeInTheDocument();
-    // governance-center Scenario 6.1：裁决准则迁入质量中心，资产库不再单列
-    expect(within(list).queryByText('裁决准则')).not.toBeInTheDocument();
-    expect(within(list).getByRole('link', { name: '发现外部技能' })).toHaveAttribute(
-      'href',
-      '/discover',
-    );
-  });
-
-  it('接口新增类别自动出现在资产库子项，且不再出现未下发的旧类别', async () => {
-    vi.spyOn(api, 'getAssetCategories').mockResolvedValue({
-      declaredAt: '2026-10-26T00:00:00.000Z',
-      categories: [
-        makeCategoryDescriptor({ code: 'identity', label: '身份', order: 10 }),
-        makeCategoryDescriptor({ code: 'plugin', label: '插件', order: 70 }),
-      ],
-    });
-
-    renderSidebar('/vault');
-
-    await waitFor(() => expect(screen.getByText('插件')).toBeInTheDocument());
-    expect(screen.queryByText('规则')).not.toBeInTheDocument();
-    expect(screen.getByText('插件').closest('a')).toHaveAttribute('href', '/vault/plugin');
-  });
-
-  it('接口不可用时回退 fallback 且不白屏', async () => {
-    vi.spyOn(api, 'getAssetCategories').mockRejectedValue(new Error('network down'));
-
-    renderSidebar('/vault');
-
-    await waitFor(() => expect(screen.getByText('身份')).toBeInTheDocument());
-    expect(screen.getByText('技能')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '总览' })).toBeInTheDocument();
-  });
-
-  it('质量中心子项为体检报告 / 跨类别批量 / 规则与忽略 / 重复项 / 裁决准则（Scenario 1.1 / 6.1）', () => {
-    renderSidebar('/quality');
-    const list = screen.getByRole('navigation', { name: '质量中心子项' });
-    const expected: Array<[string, string]> = [
-      ['体检报告', '/quality'],
-      ['跨类别批量', '/quality/batch'],
-      ['规则与忽略', '/quality/rules'],
-      ['重复项', '/duplicates'],
-      ['裁决准则', '/quality/criteria'],
-    ];
-    for (const [label, to] of expected) {
-      expect(within(list).getByRole('link', { name: label })).toHaveAttribute('href', to);
-    }
-  });
-
-  it('连接与同步子项为工具连接 / 分发与同步 / 项目工作区', () => {
-    renderSidebar('/connections');
-    const list = screen.getByRole('navigation', { name: '连接与同步子项' });
-    const expected: Array<[string, string]> = [
-      ['工具连接', '/connections'],
-      ['分发与同步', '/sync'],
-      ['项目工作区', '/projects'],
-    ];
-    for (const [label, to] of expected) {
-      expect(within(list).getByRole('link', { name: label })).toHaveAttribute('href', to);
-    }
-  });
-});
-
-describe('Sidebar — 命中与展开（Scenario 2.1–2.4）', () => {
-  it('深链 /projects 自动展开「连接与同步」并高亮「项目工作区」', () => {
-    renderSidebar('/projects');
-    const groupButton = screen.getByRole('button', { name: /连接与同步/ });
-    expect(groupButton).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: '项目工作区' })).toHaveAttribute(
+describe('Sidebar — 当前页高亮（spec A1/A4）', () => {
+  it.each([
+    ['/intake', '资产收纳'],
+    ['/assets', '资产查看'],
+    ['/diagnosis/rules', '资产诊断'],
+    ['/distribution/tools', '分发同步'],
+  ])('%s 高亮其一级项「%s」', (path, label) => {
+    renderSidebar(path);
+    expect(screen.getByRole('link', { name: new RegExp(label) })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('button', { name: /资产库/ })).toHaveAttribute(
-      'aria-expanded',
-      'false',
+    const others = ['资产收纳', '资产查看', '资产诊断', '分发同步'].filter(
+      (item) => item !== label,
     );
-  });
-
-  it('访问 /vault/rule：资产库展开、规则高亮、总览不误高亮（Scenario 2.2）', () => {
-    renderSidebar('/vault/rule');
-    expect(screen.getByRole('button', { name: /资产库/ })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: /资产库/ })).toHaveAttribute('data-active', 'true');
-    expect(screen.getByRole('link', { name: '规则' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: '总览' })).not.toHaveAttribute('aria-current');
-  });
-
-  it('访问 / 只精确命中总览，不误命中其他组', () => {
-    renderSidebar('/');
-    expect(screen.getByRole('link', { name: '总览' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: /资产库/ })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-  });
-
-  it('手动折叠后子项隐藏，组按钮保留命中态且页面不卸载（Scenario 2.3）', () => {
-    renderSidebar('/duplicates');
-    const groupButton = screen.getByRole('button', { name: /质量中心/ });
-    expect(screen.getByRole('link', { name: '重复项' })).toBeInTheDocument();
-
-    fireEvent.click(groupButton);
-
-    expect(screen.queryByRole('link', { name: '重复项' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /质量中心/ })).toHaveAttribute(
-      'data-active',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: /质量中心/ })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    // 当前页链接仍在（高亮位置没丢）
-    expect(screen.getByRole('navigation', { name: '主导航' })).toBeInTheDocument();
-  });
-
-  it('手动折叠的组在路由切换后重新按命中自动展开（Scenario 2.4）', () => {
-    // 探针：模拟「通过任意入口再次进入 /sync」
-    function NavProbe(): JSX.Element {
-      const navigate = useNavigate();
-      return (
-        <button type="button" onClick={() => navigate('/sync')}>
-          去同步页
-        </button>
+    for (const other of others) {
+      expect(screen.getByRole('link', { name: new RegExp(other) })).not.toHaveAttribute(
+        'aria-current',
       );
     }
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/sync']}>
-          <Sidebar />
-          <NavProbe />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+  });
 
-    const groupButton = screen.getByRole('button', { name: /连接与同步/ });
-    fireEvent.click(groupButton);
-    expect(screen.queryByRole('link', { name: '项目工作区' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('link', { name: '活动' }));
-    expect(screen.getByRole('button', { name: /连接与同步/ })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-
-    // 再次进入命中路由：重新自动展开并高亮子项
-    fireEvent.click(screen.getByRole('button', { name: '去同步页' }));
-    expect(screen.getByRole('button', { name: /连接与同步/ })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(screen.getByRole('link', { name: '分发与同步' })).toHaveAttribute(
+  it('/settings/activity 高亮底部「系统设置」', () => {
+    renderSidebar('/settings/activity');
+    expect(screen.getByRole('link', { name: '系统设置' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-  });
-
-  it('可手动展开未命中的组（渐进披露，不强制只看命中组）', () => {
-    renderSidebar('/');
-    const groupButton = screen.getByRole('button', { name: /质量中心/ });
-    expect(groupButton).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(groupButton);
-    expect(groupButton).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: '重复项' })).toBeInTheDocument();
-  });
-
-  it('访问 /quality 自动展开质量中心组并高亮体检报告（Scenario 1.4）', () => {
-    renderSidebar('/quality');
-    expect(screen.getByRole('button', { name: /质量中心/ })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(screen.getByRole('link', { name: '体检报告' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-  });
-
-  it('访问 /quality/batch 时只有跨类别批量高亮（Scenario 1.4）', () => {
-    renderSidebar('/quality/batch');
-    expect(screen.getByRole('link', { name: '跨类别批量' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    expect(screen.getByRole('link', { name: '体检报告' })).not.toHaveAttribute('aria-current');
   });
 });
 
-describe('Sidebar — 质量中心徽标（Scenario 3.1–3.3）', () => {
-  it('首页数据已加载且待治理为 12 时，组按钮显示 12（与状态条同源）', () => {
+describe('Sidebar — 资产诊断徽标（navigation Scenario 3.1–3.3）', () => {
+  it('待治理为 12 时，资产诊断链接显示 12（与首页状态条同源）', () => {
     renderSidebar('/', { dashboardTotal: 12 });
     const badge = screen.getByLabelText('12 项待治理');
     expect(badge).toHaveTextContent('12');
-    const groupButton = screen.getByRole('button', { name: /质量中心/ });
-    expect(within(groupButton).getByText('12')).toBeInTheDocument();
+    const diagnosisLink = screen.getByRole('link', { name: /资产诊断/ });
+    expect(within(diagnosisLink).getByText('12')).toBeInTheDocument();
   });
 
   it('待治理为 0 时不显示徽标', () => {
@@ -336,22 +173,26 @@ describe('Sidebar — 质量中心徽标（Scenario 3.1–3.3）', () => {
   });
 });
 
-describe('Sidebar — 语义与无障碍（Scenario 6.1/6.2）', () => {
+describe('Sidebar — 窄屏摘要（spec A4）', () => {
+  it('按一级路径返回新一级名，未识别路径回退资产收纳', () => {
+    expect(resolveNavSummary('/intake')).toBe('资产收纳');
+    expect(resolveNavSummary('/assets')).toBe('资产查看');
+    expect(resolveNavSummary('/diagnosis/rules')).toBe('资产诊断');
+    expect(resolveNavSummary('/distribution/tools')).toBe('分发同步');
+    expect(resolveNavSummary('/settings/activity')).toBe('系统设置');
+    expect(resolveNavSummary('/no-such-page')).toBe('资产收纳');
+  });
+});
+
+describe('Sidebar — 语义与无障碍（navigation Scenario 6.1/6.2）', () => {
   it('不存在按钮嵌套在链接内的非法结构', () => {
-    const { container } = renderSidebar('/vault');
+    const { container } = renderSidebar('/assets');
     expect(container.querySelectorAll('a button')).toHaveLength(0);
   });
 
-  it('组按钮与链接并列，Tab 顺序不被非法结构打断', () => {
-    renderSidebar('/');
-    const groupButton = screen.getByRole('button', { name: /质量中心/ });
-    expect(groupButton.closest('a')).toBeNull();
-  });
-
-  it('地标有名字：侧边栏、主导航、资产类别', () => {
-    renderSidebar('/vault');
+  it('地标有名字：侧边栏、主导航', () => {
+    renderSidebar('/assets');
     expect(screen.getByRole('complementary', { name: '侧边栏' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: '主导航' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: '资产类别' })).toBeInTheDocument();
   });
 });

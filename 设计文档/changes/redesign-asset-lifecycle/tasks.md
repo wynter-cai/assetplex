@@ -27,7 +27,7 @@
 
 ## 阶段 1 — 导航 + 收纳 + 查看（P1）
 
-### [ ] T4 导航数据与路由骨架
+### [x] T4 导航数据与路由骨架
 
 - 改动：`web/src/components/layout/nav-items.ts`（五项：资产收纳 `/intake`、资产查看 `/assets`、资产诊断 `/diagnosis`、分发同步 `/distribution`）、`web/src/App.tsx`（新路由 + 旧地址重定向 + `/` → `/assets`）、`web/src/components/layout/Sidebar.tsx`（底部「设置」→「系统设置」）
 - 测试：`web/src/components/layout/Sidebar.test.tsx`、`web/src/App.routes.test.tsx` —— 五项顺序、旧地址 replace 跳转、窄屏摘要
