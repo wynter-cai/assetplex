@@ -27,7 +27,7 @@ vi.mock('./components/onboarding/FirstRunGate', () => ({
 
 vi.mock('./components/ui/toast', () => ({ Toaster: (): null => null }));
 
-vi.mock('./pages/Vault', () => ({ default: (): JSX.Element => <div>page-vault</div> }));
+vi.mock('./pages/Assets', () => ({ default: (): JSX.Element => <div>page-assets</div> }));
 vi.mock('./pages/Connections', () => ({ default: (): JSX.Element => <div>page-connections</div> }));
 vi.mock('./pages/Sync', () => ({ default: (): JSX.Element => <div>page-sync</div> }));
 vi.mock('./pages/Import', () => ({ default: (): JSX.Element => <div>page-import</div> }));
@@ -139,7 +139,7 @@ describe('App 旧 URL 重定向（spec A2）', () => {
     const probe = await screen.findByTestId('location');
     await waitFor(() => expect(probe.textContent).toBe('/assets'));
     expect(probe.dataset.navType).toBe('REPLACE');
-    expect(await screen.findByText('page-vault')).toBeInTheDocument();
+    expect(await screen.findByText('page-assets')).toBeInTheDocument();
   });
 });
 
@@ -149,11 +149,11 @@ describe('App 新一级路由（spec A2/A3）', () => {
     const probe = await screen.findByTestId('location');
     await waitFor(() => expect(probe.textContent).toBe('/assets'));
     expect(probe.dataset.navType).toBe('REPLACE');
-    expect(await screen.findByText('page-vault')).toBeInTheDocument();
+    expect(await screen.findByText('page-assets')).toBeInTheDocument();
   });
 
   it.each([
-    ['/assets', 'page-vault'],
+    ['/assets', 'page-assets'],
     ['/intake', 'page-import'],
     ['/diagnosis', 'page-quality-center'],
     ['/diagnosis/batch', 'page-quality-batch'],
@@ -193,6 +193,6 @@ describe('App 旧治理地址后退不会弹回（spec A2）', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '后退' }));
     await waitFor(() => expect(screen.getByTestId('probe-location').textContent).toBe('/assets'));
-    expect(await screen.findByText('page-vault')).toBeInTheDocument();
+    expect(await screen.findByText('page-assets')).toBeInTheDocument();
   });
 });

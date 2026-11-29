@@ -1,0 +1,152 @@
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AssemblyEmptyState } from '@/components/assembly/AssemblyEmptyState';
+import { AssemblyView } from '@/components/assembly/AssemblyView';
+import { TOOL_DISPLAY_NAME } from '@/components/connections/tool-display';
+import { api } from '@/lib/api';
+import type { ToolStatus } from '@/types/api';
+import Vault from './Vault';
+
+type AssetView = 'assembly' | 'list';
+
+function viewFromSearch(params: URLSearchParams): AssetView {
+  const requested = params.get('view');
+  if (requested === 'assembly' || requested === 'list') return requested;
+  // 旧类别/搜索/详情深链继续进入原列表，不让 T9 改变既有行为。
+  return params.has('category') || params.has('q') || params.has('asset') ? 'list' : 'assembly';
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function connected(tools: ToolStatus[]): ToolStatus[] {
+  return tools.filter((tool) => tool.installed && tool.enabled !== false);
+}
+
+export default function Assets(): JSX.Element {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedTool, setSelectedTool] = useState('vault');
+  const view = viewFromSearch(searchParams);
+  const assemblyEnabled = view === 'assembly';
+
+  const toolsQuery = useQuery({
+    queryKey: ['tools'],
+    queryFn: api.getTools,
+    enabled: assemblyEnabled,
+  });
+  const connectedTools = useMemo(() => connected(toolsQuery.data?.tools ?? []), [toolsQuery.data]);
+  const activeTool = selectedTool === 'vault' || connectedTools.some((tool) => tool.name === selectedTool)
+    ? selectedTool
+    : 'vault';
+
+  const assemblyQuery = useQuery({
+    queryKey: ['assembly', activeTool],
+    queryFn: () => api.getAssembly(activeTool),
+    enabled: assemblyEnabled,
+  });
+
+  const changeView = (next: AssetView): void => {
+    const params = new URLSearchParams(searchParams);
+    params.set('view', next);
+    setSearchParams(params);
+  };
+
+  const tools = toolsQuery.data?.tools;
+  const toolOptions = connectedTools.map((tool) => (
+    <Button
+      key={tool.name}
+      type="button"
+      size="sm"
+      variant={activeTool === tool.name ? 'default' : 'outline'}
+      aria-pressed={activeTool === tool.name}
+      onClick={() => setSelectedTool(tool.name)}
+    >
+      {TOOL_DISPLAY_NAME[tool.name] ?? tool.name}
+    </Button>
+  ));
+  const emptyVault = activeTool === 'vault' && assemblyQuery.data !== undefined
+    && assemblyQuery.data.layers.every((layer) => layer.count === 0);
+
+  return (
+    <div className="flex h-full min-w-0 flex-col gap-4">
+      {view === 'assembly' && (
+        <PageHeader
+          title="资产查看"
+          subtitle="装配视图看模型每次启动按什么顺序读你；资产清单看每个东西的具体内容。"
+        />
+      )}
+      <Tabs value={view} onValueChange={(value) => changeView(value as AssetView)} className="shrink-0">
+        <TabsList aria-label="资产查看方式" className="h-auto w-full justify-start rounded-lg p-1 sm:w-auto">
+          <TabsTrigger value="assembly">装配视图</TabsTrigger>
+          <TabsTrigger value="list">资产清单</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {view === 'list' ? (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <p className="mb-3 rounded-md border border-info/20 bg-info-soft/40 px-3 py-2 text-xs text-muted-foreground">
+            清单表格将在 T11 替换；当前先复用现有资产库列表，新建、编辑与分发能力保持不变。
+          </p>
+          <div className="min-h-0 min-w-0 flex-1">
+            <Vault />
+          </div>
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-4">
+          <section aria-label="工具切换" className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-xs font-medium text-muted-foreground">查看工具</span>
+              <div role="group" aria-label="查看工具" className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={activeTool === 'vault' ? 'default' : 'outline'}
+                  aria-pressed={activeTool === 'vault'}
+                  onClick={() => setSelectedTool('vault')}
+                >
+                  我的资产箱
+                </Button>
+                {toolOptions}
+              </div>
+            </div>
+            {toolsQuery.isLoading && <p role="status" className="mt-2 text-xs text-muted-foreground">正在读取工具列表…</p>}
+            {tools !== undefined && connectedTools.length === 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">连接工具后可看到各工具的实际装载顺序</p>
+            )}
+            {toolsQuery.isError && (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                工具列表暂时无法读取，当前仅显示我的资产箱。
+              </p>
+            )}
+          </section>
+
+          {assemblyQuery.isLoading && (
+            <div role="status" className="rounded-lg border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+              正在读取装配数据…
+            </div>
+          )}
+          {assemblyQuery.isError && (
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-6">
+              <p className="text-sm text-destructive">装配数据读取失败：{errorText(assemblyQuery.error)}</p>
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => void assemblyQuery.refetch()}>
+                重试
+              </Button>
+            </div>
+          )}
+          {emptyVault && <AssemblyEmptyState />}
+          {assemblyQuery.data !== undefined && !emptyVault && (
+            <AssemblyView
+              data={assemblyQuery.data}
+              connectedToolCount={toolsQuery.isLoading ? null : connectedTools.length}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,155 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import Assets from './Assets';
+import { api } from '@/lib/api';
+import type { AssemblyLayer, AssemblyResponse, ToolStatus } from '@/types/api';
+
+vi.mock('./Vault', () => ({ default: (): JSX.Element => <div>vault-list-content</div> }));
+
+const KEYS: AssemblyLayer['key'][] = ['identity', 'memory', 'catalog', 'tools', 'body', 'deep'];
+
+function assembly(tool = 'vault', empty = false): AssemblyResponse {
+  return {
+    tool: { id: tool, name: tool === 'vault' ? '我的资产箱' : '接口工具名' },
+    layers: KEYS.map((key, index) => ({
+      key,
+      label: `第 ${index + 1} 层`,
+      mode: index < 4 ? 'always' : 'on-demand',
+      support: 'supported',
+      count: empty ? 0 : 1,
+      tokens: empty ? 0 : 10,
+      items: empty
+        ? []
+        : [{ id: `${key}/demo`, name: `${key} 条目`, category: 'demo', tokens: 10 }],
+    })),
+    totalAlwaysTokens: empty ? 0 : 40,
+    incompleteLayers: [],
+  };
+}
+
+function tool(name: string, overrides: Partial<ToolStatus> = {}): ToolStatus {
+  return {
+    name,
+    installed: true,
+    configDirExists: true,
+    configDir: `/demo/${name}`,
+    enabled: true,
+    ...overrides,
+  };
+}
+
+function LocationProbe(): JSX.Element {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname + location.search}</div>;
+}
+
+function renderAssets(path = '/assets'): ReturnType<typeof render> {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/assets" element={<Assets />} />
+          <Route path="/intake" element={<div>intake-page</div>} />
+        </Routes>
+        <LocationProbe />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  vi.spyOn(api, 'getTools').mockResolvedValue({ tools: [] });
+  vi.spyOn(api, 'getAssembly').mockImplementation(async (id) => assembly(id));
+});
+
+describe('Assets 装配视图与工具切换', () => {
+  it('/assets 默认请求资产箱，仅显示真实已连接工具', async () => {
+    vi.mocked(api.getTools).mockResolvedValue({
+      tools: [
+        tool('demo-tool'),
+        tool('disabled-tool', { enabled: false }),
+        tool('missing-tool', { installed: false, configDirExists: false, enabled: undefined }),
+      ],
+    });
+    renderAssets();
+
+    expect(await screen.findByTestId('assembly-view')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '资产查看' })).toBeInTheDocument();
+    expect(api.getAssembly).toHaveBeenCalledWith('vault');
+    const switcher = within(screen.getByRole('group', { name: '查看工具' }));
+    expect(switcher.getByRole('button', { name: '我的资产箱' })).toHaveAttribute('aria-pressed', 'true');
+    expect(switcher.getByRole('button', { name: 'demo-tool' })).toBeInTheDocument();
+    expect(switcher.queryByRole('button', { name: 'disabled-tool' })).not.toBeInTheDocument();
+    expect(switcher.queryByRole('button', { name: 'missing-tool' })).not.toBeInTheDocument();
+    expect(screen.queryByText('连接工具后可看到各工具的实际装载顺序')).not.toBeInTheDocument();
+
+    fireEvent.click(switcher.getByRole('button', { name: 'demo-tool' }));
+    await waitFor(() => expect(api.getAssembly).toHaveBeenCalledWith('demo-tool'));
+    expect(await screen.findByText('接口工具名')).toBeInTheDocument();
+    expect(switcher.getByRole('button', { name: 'demo-tool' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(switcher.getByRole('button', { name: '我的资产箱' }));
+    await waitFor(() => expect(api.getAssembly).toHaveBeenCalledTimes(3));
+    expect(switcher.getByRole('button', { name: '我的资产箱' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('未连接工具时只显示资产箱并给出连接提示', async () => {
+    renderAssets();
+    await screen.findByTestId('assembly-view');
+
+    const switcher = within(screen.getByRole('group', { name: '查看工具' }));
+    expect(switcher.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByText('连接工具后可看到各工具的实际装载顺序')).toBeInTheDocument();
+  });
+
+  it('资产清单复用 Vault，标注 T11 占位且切回后恢复装配视图', async () => {
+    const user = userEvent.setup();
+    renderAssets();
+    await screen.findByTestId('assembly-view');
+    await user.click(screen.getByRole('tab', { name: '资产清单' }));
+
+    expect(await screen.findByText('vault-list-content')).toBeInTheDocument();
+    expect(screen.getByText(/清单表格将在 T11 替换/)).toBeInTheDocument();
+    expect(screen.queryByTestId('assembly-view')).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/assets?view=list');
+
+    await user.click(screen.getByRole('tab', { name: '装配视图' }));
+    expect(await screen.findByTestId('assembly-view')).toBeInTheDocument();
+    expect(screen.queryByText('vault-list-content')).not.toBeInTheDocument();
+  });
+
+  it('旧类别深链仍进入资产清单，保持旧页面行为', async () => {
+    renderAssets('/assets?category=rule');
+    expect(await screen.findByText('vault-list-content')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/assets?category=rule');
+    expect(api.getAssembly).not.toHaveBeenCalled();
+    expect(api.getTools).not.toHaveBeenCalled();
+  });
+
+  it('空资产箱显示唯一主动作并跳转 /intake', async () => {
+    vi.mocked(api.getAssembly).mockResolvedValue(assembly('vault', true));
+    renderAssets();
+    expect(await screen.findByText('我的资产箱还没有资产')).toBeInTheDocument();
+    expect(screen.queryByTestId('assembly-view')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: '去盘点' }));
+    expect(await screen.findByText('intake-page')).toBeInTheDocument();
+  });
+
+  it('加载中不显示空态，失败后可重试', async () => {
+    vi.mocked(api.getAssembly).mockRejectedValueOnce(new Error('读取失败'));
+    renderAssets();
+
+    expect(screen.getByText('正在读取装配数据…')).toBeInTheDocument();
+    expect(screen.queryByText('我的资产箱还没有资产')).not.toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText(/读取失败/)).toBeInTheDocument();
+    fireEvent.click(within(alert).getByRole('button', { name: '重试' }));
+    expect(await screen.findByTestId('assembly-view')).toBeInTheDocument();
+    expect(api.getAssembly).toHaveBeenCalledTimes(2);
+  });
+});

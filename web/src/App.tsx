@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
-import Vault from './pages/Vault';
+import Assets from './pages/Assets';
 import Connections from './pages/Connections';
 import Sync from './pages/Sync';
 import Import from './pages/Import';
@@ -76,7 +76,7 @@ export default function App(): JSX.Element {
         />
 
         {/* 四项一级页：本轮先桥接旧页面，后续任务再替换本体 */}
-        <Route path="/assets" element={<Vault />} />
+        <Route path="/assets" element={<Assets />} />
         <Route path="/intake" element={<Import />} />
         <Route path="/diagnosis" element={<QualityCenter />} />
         <Route path="/diagnosis/batch" element={<QualityBatch />} />

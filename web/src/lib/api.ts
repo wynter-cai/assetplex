@@ -20,6 +20,7 @@ import type {
   AssetDetail,
   AssetListResult,
   AssetCategoriesResponse,
+  AssemblyResponse,
   DistributionIndexResponse,
   AssetCategoryCode,
   DiscoveredFiles,
@@ -182,6 +183,10 @@ export const api = {
 
   /** 资产类别声明源（唯一真相，前端只作 fallback 覆盖） */
   getAssetCategories: () => request<AssetCategoriesResponse>('/asset-categories'),
+
+  /** 六层装配视图；工具 id 只作为查询参数，默认查看我的资产箱 */
+  getAssembly: (tool = 'vault') =>
+    request<AssemblyResponse>(`/assembly?${new URLSearchParams({ tool }).toString()}`),
 
   // Tools
   getTools: () => request<{ tools: ToolStatus[] }>('/tools'),

@@ -58,7 +58,7 @@
 - 测试：`tests/unit/core/assembly-profile.test.ts` —— 六个适配器逐一断言，不允许用资产箱数据兜底
 - 验收：Scenario C3/C4/C5；UI 文案由接口 reason 驱动
 
-### [ ] T9 装配视图 UI
+### [x] T9 装配视图 UI
 
 - 改动：新增 `web/src/pages/Assets.tsx`（视图切换 + 工具切换）与 `web/src/components/assembly/*`（层卡、token 合计、按需/常驻标签、空态）
 - 测试：`web/src/pages/Assets.test.tsx`、`web/src/components/assembly/AssemblyView.test.tsx` —— 六层顺序、合计、工具切换、不可接管文案

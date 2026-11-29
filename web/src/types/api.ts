@@ -12,6 +12,36 @@ export interface ToolStatus {
   enabled?: boolean;
 }
 
+export type AssemblyLayerKey = 'identity' | 'memory' | 'catalog' | 'tools' | 'body' | 'deep';
+export type AssemblyLayerMode = 'always' | 'on-demand';
+export type AssemblyLayerSupport = 'supported' | 'unsupported' | 'unknown';
+
+export interface AssemblyItem {
+  id: string;
+  name: string;
+  category: string;
+  path?: string;
+  tokens: number | null;
+}
+
+export interface AssemblyLayer {
+  key: AssemblyLayerKey;
+  label: string;
+  mode: AssemblyLayerMode;
+  support: AssemblyLayerSupport;
+  reason?: string;
+  count: number;
+  tokens: number | null;
+  items: AssemblyItem[];
+}
+
+export interface AssemblyResponse {
+  tool: { id: string; name: string };
+  layers: AssemblyLayer[];
+  totalAlwaysTokens: number;
+  incompleteLayers: AssemblyLayerKey[];
+}
+
 export interface HubItem {
   type: string;
   relativePath: string;
