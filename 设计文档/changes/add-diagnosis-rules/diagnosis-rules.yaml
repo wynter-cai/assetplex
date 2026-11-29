@@ -1,6 +1,6 @@
-version: "1.0.0"
+version: "2.0.0"
 changeId: add-diagnosis-rules
-updatedAt: "2026-11-15"
+updatedAt: "2026-11-22"
 severityScale:
   high: "P0：安全或功能失效，须立即处理"
   medium: "P1：显著降低触发率、可维护性或执行稳定性"
@@ -15,48 +15,70 @@ categories:
   memory: "长期记忆"
   cross: "跨资产通用"
 rules:
-  - id: ID-01
+  - id: P-01
     category: identity
+    form: persona
     severity: high
     mode: llm
-    signal: "全文找不到「你是 / 你负责 / 角色」类陈述，或只有「AI 助手」这类无领域、无职能的泛称"
-    recommendation: "补一句「职能 + 领域 + 优化目标」，并写明最容易被误判成的「不是什么」"
-    source: "identity-rules-authoring.md §4.1 ID-01"
-  - id: ID-02
+    signal: "没有「你是谁 / 你负责」的角色陈述，或角色、受众至少一项缺失或只有泛称"
+    recommendation: "补「职能 + 领域 + 为谁」，并写明最容易被误判成的「不是什么」"
+    source: "trim-identity-diagnosis-rules P-01（合并 ID-01 + ID-02）"
+  - id: P-02
     category: identity
+    form: persona
     severity: medium
     mode: llm
-    signal: "未出现受众、知识水平、决策权、使用场景中的任何一项"
-    recommendation: "补「为谁、在什么场景、用来支持什么决定」；不写受众等于默认面向所有人"
-    source: "identity-rules-authoring.md §4.1 ID-02"
-  - id: ID-03
-    category: identity
-    severity: high
-    mode: llm
-    signal: "没有可验收的完成标准，只有「高质量 / 有帮助 / 专业」类表述"
+    signal: "语气或成功标准只有形容词（高质量、专业、有帮助），语言、长度、格式、称呼显式声明少于两项"
     recommendation: "改成可数契约：输出字段、条数、长度上限、判定条件"
-    source: "identity-rules-authoring.md §4.1 ID-03"
-  - id: ID-04
+    source: "trim-identity-diagnosis-rules P-02（合并 ID-03 + ID-04）"
+  - id: P-03
     category: identity
-    severity: medium
-    mode: llm
-    signal: "语气只用形容词描述；语言、长度、格式、称呼四项中显式声明少于两项"
-    recommendation: "把语气翻译成可观察项，例如「中文；先结论后论据；正文不超过 300 字；称呼用你」"
-    source: "identity-rules-authoring.md §4.1 ID-04"
-  - id: ID-05
-    category: identity
+    form: persona
     severity: high
     mode: llm
-    signal: "否定型约束少于 2 条，或只写「不做什么」而没写越界时改做什么"
+    signal: "否定型约束少于 2 条，或只写「不要 X」而没写越界时改做什么"
     recommendation: "列「不做 X 则改做 Y」，并补拒绝与转交条件"
-    source: "identity-rules-authoring.md §4.1 ID-05"
-  - id: ID-06
+    source: "trim-identity-diagnosis-rules P-03（ID-05）"
+  - id: P-04
     category: identity
+    form: persona
     severity: medium
     mode: llm
-    signal: "未规定信息不足时的行为，提问、停下、声明假设三种策略一个都没有"
+    signal: "未规定信息不足、规则冲突或请求越界时怎么办，提问、停下、声明假设三种策略一个都没有"
     recommendation: "写明触发条件与默认动作，例如「歧义超过两处先提问，不自行假设」"
-    source: "identity-rules-authoring.md §4.1 ID-06"
+    source: "trim-identity-diagnosis-rules P-04（ID-06）"
+  - id: U-01
+    category: identity
+    form: user-profile
+    severity: high
+    mode: llm
+    signal: "把某次项目或客户的专属经验写成长期身份口径（项目背景、交付细节、一次性任务混入底线与偏好）"
+    recommendation: "改成匿名化的行业观察，或迁到项目级规则；档案只留跨项目稳定的偏好与底线"
+    source: "trim-identity-diagnosis-rules U-01"
+  - id: U-02
+    category: identity
+    form: user-profile
+    severity: low
+    mode: llm
+    signal: "溯源日期或出处在条目内与行为约束同一行，影响可读与执行"
+    recommendation: "溯源集中到文件头或附录，正文只留行为"
+    source: "trim-identity-diagnosis-rules U-02"
+  - id: U-03
+    category: identity
+    form: user-profile
+    severity: high
+    mode: llm
+    signal: "同一事实出现两处互相竞争的口径（两套标题规则、两处不同定义），或声明外部文件为唯一来源却仍复述该文件负责的执行细则（钩子、配额、平台判据）；通用底线 + 平台细则的分层不算"
+    recommendation: "定单一事实源，另一处改为指针引用；删除过时一方"
+    source: "trim-identity-diagnosis-rules U-03"
+  - id: U-04
+    category: identity
+    form: user-profile
+    severity: medium
+    mode: llm
+    signal: "否定型约束或保密底线只写「不提 X / 不做 Y」，没写越界时改说什么；或未规定信息不足、规则冲突、疑似涉密时的默认动作"
+    recommendation: "补替代口径与默认动作，例如「不提雇主名，改说一线大厂」「歧义超过两处先提问」"
+    source: "trim-identity-diagnosis-rules U-04"
   - id: ID-07
     category: identity
     severity: low
@@ -498,7 +520,7 @@ rules:
     source: "identity ID-08、rule RU-05、memory MEM-02"
   - id: CON-01
     category: cross
-    appliesTo: ["identity", "rule", "skill", "mcp", "command", "agent", "memory"]
+    appliesTo: ["rule", "skill", "mcp", "command", "agent", "memory"]
     severity: high
     mode: llm
     signal: "同一主题在不同文件或章节取值不一致（包管理器、测试框架、缩进、语言、提交格式），或身份规定的语气与规则相冲突"

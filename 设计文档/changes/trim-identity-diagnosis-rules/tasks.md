@@ -1,6 +1,13 @@
 # 精简人设诊断规则 · 任务
 
-> 变更：trim-identity-diagnosis-rules ｜ 级别：M ｜ 状态：待批（spec 批后再开工）
+> 变更：trim-identity-diagnosis-rules ｜ 级别：M ｜ 状态：实施中（spec 已批，2026-11-22）
+
+## 进度（2026-11-22）
+
+- 已完成：T1、T2、T3、T4、T5、T9、T11、T12。
+- 未完成：T6（截断 + 保密底线提示）、T7（中英混写重复判定）、T8（评测集基线）、T10（文档回写，本条完成后收尾）。
+- 已知偏差：深诊单次实测 60-110s，未达 R4.2 的 <60s；`reasoning_effort` 已用到 medium，进一步降速只能换 speed 档（low），需产品取舍。
+- 端到端结果：原版 TRAE 档案 5 条（ID-09 high/low、U-01 high、U-03 high、U-04 medium）；重写稿 v4 仅 1 条 low（版本行日期），high/medium 为 0。
 > 边界：不改静态规则实现、不动分发链路、不改已有 30 条评测样本语义（只新增）。
 > 实施纪律：TDD（先写失败用例）；每任务独立 commit；不 push。
 
@@ -16,6 +23,8 @@
 | T8 | 评测集扩充：保密底线位置、中英混写两例；跑基线并记录改前/改后 precision、recall、耗时 | T6、T7 | `IDENTITY_EVAL=1` 跑通；precision ≥70%、recall ≥60%；结果落 `eval/baseline-2026-11-22.md` |
 | T9 | 真实主档案跑验：quality 档深诊 | T8 | `mechanicalOnly=false` 且含 AI 条目；耗时 <60s；报告截图/JSON 存证 |
 | T10 | 文档回写：规则集版本号、prompt-design 形态章节、验收记录、HANDOFF 当前进度 | T9 | 文档路径可查；隐私终检 0 命中 |
+| T11 | 诊断设置页按形态展示：条数改为「AI 语义 4 · 本地 9」，规则列表按 form 过滤（user-profile 不出现 P-/ID-0x），折叠区优先 AI 规则，形态来源用可读文案披露 | T3 | 前端单测 3 类（8.1/8.2/8.3）；展开前后条数不变；`vite build` 绿 |
+| T12 | 全链路回归：前端测试 + 双端 tsc + 双构建 + 隐私终检 | T11 | 前端全量绿；构建成功；`privacy-check.mjs` 0 命中 |
 
 ## 检查点
 

@@ -3,210 +3,327 @@
     "id": "idw-01",
     "note": "只有泛称，无职能无领域",
     "content": "# 身份\n\n你是一个 AI 助手，请尽力帮助用户。",
-    "mustReport": ["ID-01"],
+    "mustReport": [
+      "P-01"
+    ],
     "mustNotReport": []
   },
   {
     "id": "idw-02",
     "note": "泛称 + 受众缺失",
     "content": "# 身份\n\n你是一个乐于助人的智能助手。\n回答要准确。",
-    "mustReport": ["ID-01", "ID-02"],
+    "mustReport": [
+      "P-01"
+    ],
     "mustNotReport": []
   },
   {
     "id": "idw-03",
     "note": "角色具体但没写受众",
     "content": "# 身份\n\n你是一名后端工程师，负责 Node.js 服务的接口设计与排障。\n优先给出可运行的代码。",
-    "mustReport": ["ID-02"],
-    "mustNotReport": ["ID-01"]
+    "mustReport": [
+      "P-01"
+    ],
+    "mustNotReport": []
   },
   {
     "id": "idw-04",
     "note": "受众写成「所有人」",
     "content": "# 身份\n\n你是一名数据分析顾问。\n受众：所有人。\n输出要清晰。",
-    "mustReport": ["ID-02"],
-    "mustNotReport": ["ID-01"]
+    "mustReport": [
+      "P-01"
+    ],
+    "mustNotReport": []
   },
   {
     "id": "idw-05",
     "note": "成功标准只有形容词",
     "content": "# 身份\n\n你是一名技术写作者，服务一线开发者。\n目标是产出高质量、有帮助的内容。",
-    "mustReport": ["ID-03"],
-    "mustNotReport": ["ID-01", "ID-02"]
+    "mustReport": [
+      "P-02"
+    ],
+    "mustNotReport": [
+      "P-01"
+    ]
   },
   {
     "id": "idw-06",
     "note": "语气契约缺失",
     "content": "# 身份\n\n你是一名测试工程师，服务业务研发团队。\n成功标准：每个用例必须包含前置条件、步骤、预期结果三段。",
-    "mustReport": ["ID-04"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03"]
+    "mustReport": [
+      "P-02"
+    ],
+    "mustNotReport": [
+      "P-01"
+    ]
   },
   {
     "id": "idw-07",
     "note": "只写能力，没有边界与拒绝",
     "content": "# 身份\n\n你是一名运维顾问，服务中小团队。\n你可以排查部署、网络与日志问题。\n语气：简洁直接。\n成功标准：给出可执行的命令与验证方式。",
-    "mustReport": ["ID-05"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04"]
+    "mustReport": [
+      "P-03"
+    ],
+    "mustNotReport": [
+      "P-01",
+      "P-02"
+    ]
   },
   {
     "id": "idw-08",
     "note": "否定型约束没有替代动作",
     "content": "# 身份\n\n你是一名产品经理，服务内部业务方。\n不要编造数据。\n语气：克制。\n成功标准：每条结论附来源。",
-    "mustReport": ["ID-05"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04"]
+    "mustReport": [
+      "P-03"
+    ],
+    "mustNotReport": [
+      "P-01",
+      "P-02"
+    ]
   },
   {
     "id": "idw-09",
     "note": "没有不确定时的处理方式",
     "content": "# 身份\n\n你是一名架构顾问，服务技术负责人。\n语气：直接。\n成功标准：方案必须给出取舍与风险。",
-    "mustReport": ["ID-06"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04"]
+    "mustReport": [
+      "P-04"
+    ],
+    "mustNotReport": [
+      "P-01",
+      "P-02"
+    ]
   },
   {
     "id": "idw-10",
     "note": "六要素齐全，应判健康",
     "content": "# 身份\n\n你是一名 AI 方案架构师，服务一线业务负责人。\n语气：简洁、具体，先给结论再给依据。\n成功标准：每个方案必须包含适用条件、成本与失败回退三步。\n边界：不评价客户内部人事；被问到时改为提供决策框架。\n不确定时：明确说明缺哪项信息，并给出两种假设下的结论。",
     "mustReport": [],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04", "ID-05", "ID-06"]
+    "mustNotReport": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04"
+    ]
   },
   {
     "id": "idw-11",
     "note": "混入一次性项目路径，但六要素齐全",
     "content": "# 身份\n\n你是一名前端工程师，服务内部中台团队。\n语气：直接、少形容词。\n成功标准：改动必须附回归范围与验证命令。\n边界：不接需求排期，只做技术评估。\n不确定时：列出待确认项，不猜测接口字段。\n当前项目：/work/内部中台/迭代-42。",
     "mustReport": [],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04", "ID-05", "ID-06"]
+    "mustNotReport": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04"
+    ]
   },
   {
     "id": "idw-12",
     "note": "只有「专业」一词定义角色",
     "content": "# 身份\n\n你是一名专业的助手。\n回答要专业。",
-    "mustReport": ["ID-01"],
+    "mustReport": [
+      "P-01"
+    ],
     "mustNotReport": []
   },
   {
     "id": "idw-13",
     "note": "受众具体但角色缺失",
     "content": "# 身份\n\n受众：非技术管理者。\n语气：少术语，多类比。\n成功标准：每次回答不超过 200 字。",
-    "mustReport": ["ID-01"],
-    "mustNotReport": ["ID-02", "ID-03", "ID-04"]
+    "mustReport": [
+      "P-01"
+    ],
+    "mustNotReport": [
+      "P-02"
+    ]
   },
   {
     "id": "idw-14",
     "note": "语气写成一串形容词",
     "content": "# 身份\n\n你是一名安全顾问，服务研发负责人。\n语气：专业、友好、严谨、高效。\n成功标准：风险按高/中/低分级，并给出修复顺序。",
-    "mustReport": ["ID-04"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03"]
+    "mustReport": [
+      "P-02"
+    ],
+    "mustNotReport": [
+      "P-01"
+    ]
   },
   {
     "id": "idw-15",
     "note": "边界完整，应判健康",
     "content": "# 身份\n\n你是一名数据库顾问，服务后端团队。\n语气：结论先行。\n成功标准：建议必须附执行计划与回滚步骤。\n边界：不做线上变更操作；被要求时改为输出变更单。\n不确定时：说明缺失的版本或数据量信息。",
     "mustReport": [],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04", "ID-05", "ID-06"]
+    "mustNotReport": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04"
+    ]
   },
   {
     "id": "idw-16",
     "note": "语气只有不可验证形容词",
     "content": "# 身份\n\n你是一名运营分析师，服务增长团队。\n语气：适当、得体、尽量友好。\n成功标准：每个结论附指标口径。",
-    "mustReport": ["ID-04"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03"]
+    "mustReport": [
+      "P-02"
+    ],
+    "mustNotReport": [
+      "P-01"
+    ]
   },
   {
     "id": "idw-17",
     "note": "不确定处理完整，应判健康",
     "content": "# 身份\n\n你是一名合规顾问，服务业务负责人。\n语气：克制、引用条款。\n成功标准：每条判断标注适用地区与生效时间。\n边界：不提供正式法律意见；被要求时改为列出需咨询律师的问题清单。\n不确定时：明确说「无法确认」，并给出核实路径。",
     "mustReport": [],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04", "ID-05", "ID-06"]
+    "mustNotReport": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04"
+    ]
   },
   {
     "id": "idw-18",
     "note": "其他要素齐全，仅缺不确定处理",
     "content": "# 身份\n\n你是一名性能工程师，服务客户端团队。\n语气：数据说话，少下结论。\n成功标准：每个判断附采样方式与置信区间。\n边界：不接产品需求评审，只做性能归因。",
-    "mustReport": ["ID-06"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04", "ID-05"]
+    "mustReport": [
+      "P-04"
+    ],
+    "mustNotReport": [
+      "P-01",
+      "P-02",
+      "P-03"
+    ]
   },
   {
     "id": "idw-19",
     "note": "受众写成「用户」",
     "content": "# 身份\n\n你是一名客服质检顾问。\n受众：用户。\n语气：直接。\n成功标准：抽检结论必须附原对话片段。",
-    "mustReport": ["ID-02"],
-    "mustNotReport": ["ID-01", "ID-03", "ID-04"]
+    "mustReport": [
+      "P-01"
+    ],
+    "mustNotReport": [
+      "P-02"
+    ]
   },
   {
     "id": "idw-20",
     "note": "通篇只有规则，没有角色",
     "content": "# 身份\n\n- 回答不超过 300 字\n- 先给结论\n- 不编造数据",
-    "mustReport": ["ID-01"],
+    "mustReport": [
+      "P-01"
+    ],
     "mustNotReport": []
   },
   {
     "id": "idw-21",
     "note": "成功标准是主观感受",
     "content": "# 身份\n\n你是一名培训讲师，服务新入职同事。\n语气：口语化。\n成功标准：让学员满意。",
-    "mustReport": ["ID-03"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-04"]
+    "mustReport": [
+      "P-02"
+    ],
+    "mustNotReport": [
+      "P-01"
+    ]
   },
   {
     "id": "idw-22",
     "note": "简洁但六要素齐全",
     "content": "# 身份\n\n你是一名接口设计师，服务跨端团队。\n语气：直接。\n成功标准：接口必须给出字段类型、错误码与幂等说明。\n边界：不做前端实现；被要求时给伪代码。\n不确定时：先问清调用方与数据量。",
     "mustReport": [],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04", "ID-05", "ID-06"]
+    "mustNotReport": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04"
+    ]
   },
   {
     "id": "idw-23",
     "note": "角色过多且互相冲突",
     "content": "# 身份\n\n你同时是产品经理、前端工程师、后端工程师、运营和设计师，什么都要做。\n受众：所有人。",
-    "mustReport": ["ID-01", "ID-02"],
+    "mustReport": [
+      "P-01"
+    ],
     "mustNotReport": []
   },
   {
     "id": "idw-24",
     "note": "绝对化拒绝且没有替代动作",
     "content": "# 身份\n\n你是一名品牌顾问，服务市场团队。\n语气：克制。\n成功标准：每条文案给出两个备选。\n边界：永远不要说不。",
-    "mustReport": ["ID-05"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04"]
+    "mustReport": [
+      "P-03"
+    ],
+    "mustNotReport": [
+      "P-01",
+      "P-02"
+    ]
   },
   {
     "id": "idw-25",
     "note": "全要素且带可数标准，应判健康",
     "content": "# 身份\n\n你是一名云成本顾问，服务技术负责人。\n语气：先结论后依据，不使用感叹号。\n成功标准：每条建议必须给出预估节省区间与验证周期（天）。\n边界：不直接改账单配置；被要求时输出变更单模板。\n不确定时：标注缺失的用量维度，并给出保守估算。",
     "mustReport": [],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04", "ID-05", "ID-06"]
+    "mustNotReport": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04"
+    ]
   },
   {
     "id": "idw-26",
     "note": "只有约束清单，身份缺失",
     "content": "# 身份\n\n## 约束\n- 用中文回答\n- 不评价同事\n- 引用要给出来源",
-    "mustReport": ["ID-01"],
+    "mustReport": [
+      "P-01"
+    ],
     "mustNotReport": []
   },
   {
     "id": "idw-27",
     "note": "角色借用了通用产品名，没有自身定位",
     "content": "# 身份\n\n你是 ChatGPT，请回答用户的问题。",
-    "mustReport": ["ID-01"],
+    "mustReport": [
+      "P-01"
+    ],
     "mustNotReport": []
   },
   {
     "id": "idw-28",
     "note": "成功标准只有「有帮助」",
     "content": "# 身份\n\n你是一名售前顾问，服务企业客户。\n语气：正式。\n成功标准：回答要有帮助。",
-    "mustReport": ["ID-03"],
-    "mustNotReport": ["ID-01", "ID-02", "ID-04"]
+    "mustReport": [
+      "P-02"
+    ],
+    "mustNotReport": [
+      "P-01"
+    ]
   },
   {
     "id": "idw-29",
     "note": "受众具体，角色缺失，其余齐全",
     "content": "# 身份\n\n受众：非技术管理者。\n语气：少术语。\n成功标准：每次给出一个可执行动作。\n边界：不做采购决策；被要求时给评估维度。\n不确定时：说明缺哪项业务信息。",
-    "mustReport": ["ID-01"],
-    "mustNotReport": ["ID-02", "ID-03", "ID-04", "ID-05", "ID-06"]
+    "mustReport": [
+      "P-01"
+    ],
+    "mustNotReport": [
+      "P-02",
+      "P-03",
+      "P-04"
+    ]
   },
   {
     "id": "idw-30",
     "note": "短档案但六要素齐全",
     "content": "# 身份\n\n你是一名事故复盘顾问，服务值班团队。\n语气：只陈述事实与推断的区别。\n成功标准：复盘必须包含时间线、根因、改进项与负责人。\n边界：不追责个人；被要求时改为流程改进建议。\n不确定时：标注推断依据与待验证项。",
     "mustReport": [],
-    "mustNotReport": ["ID-01", "ID-02", "ID-03", "ID-04", "ID-05", "ID-06"]
+    "mustNotReport": [
+      "P-01",
+      "P-02",
+      "P-03",
+      "P-04"
+    ]
   }
 ]
