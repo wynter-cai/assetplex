@@ -71,6 +71,7 @@ HANDOFF.md
 
 # 本地走查截图与素材（可能含本机真实资产名，不入库）
 设计文档/assets/
+.screenshots/
 
 # 已废弃的导航改造草稿（未实施、无对应代码，仅本机留存）
 设计文档/changes/simplify-navigation-ia/
