@@ -45,14 +45,14 @@
 - 测试：后端 `tests/unit/core/*import*` + 前端 `Intake.test.tsx`
 - 验收：Scenario B3/B4；同内容不重复入库，重名不覆盖
 
-### [ ] T7 装配数据层（core 纯逻辑 + 接口）
+### [x] T7 装配数据层（core 纯逻辑 + 接口）
 
 - 改动：新增 `src/core/assembly-view.ts`（六层聚合、层内条目、token 估算、支持三态）、`src/server/routes/assembly.ts`、`src/server/index.ts` 注册 `GET /api/assembly`
 - 依赖：`estimateTokens`（`src/core/diagnosis-evidence.ts`）、现有资产清单与技能清单、`distribution-tools` 的支持矩阵
 - 测试：`tests/unit/core/assembly-view.test.ts`、`tests/unit/server/assembly-route.test.ts` —— 层顺序固定、合计口径、未知层显示 unknown、1000 资产 P95 预算
 - 验收：Scenario C1/C2/C7
 
-### [ ] T8 工具装载画像（支持三态）
+### [x] T8 工具装载画像（支持三态）
 
 - 改动：新增 `src/core/assembly-profile.ts`（每工具每层的 `supported/unsupported/unknown` 静态声明，缺失即 unknown）；由 `/api/assembly` 输出；声明为云端型的记忆来源标 `unsupported` 且注明原因（当前 6 个适配器均无云端记忆，先留契约与测试，不虚构工具）
 - 测试：`tests/unit/core/assembly-profile.test.ts` —— 六个适配器逐一断言，不允许用资产箱数据兜底
