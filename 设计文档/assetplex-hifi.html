@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetPlex · 高保真原型</title>
+<style>
+  :root {
+    --bg: #F7F8FA;
+    --card: #FFFFFF;
+    --line: #E6E8EE;
+    --line-2: #D3D7E0;
+    --ink: #101828;
+    --ink-2: #475467;
+    --ink-3: #98A2B3;
+    --blue: #2563EB;
+    --blue-dark: #1D4ED8;
+    --blue-soft: #EFF4FF;
+    --green: #067647;
+    --green-soft: #ECFDF3;
+    --amber: #B54708;
+    --amber-soft: #FFFAEB;
+    --red: #B42318;
+    --red-soft: #FEF3F2;
+    --r: 8px;
+    --r-card: 12px;
+    --font: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
+
+  .app { display: grid; grid-template-columns: 216px minmax(0,1fr); grid-template-rows: 56px 1fr; min-height: 100vh; }
+
+  /* 顶栏 */
+  .top { grid-column: 1/-1; display: flex; align-items: center; gap: 18px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 9px; width: 180px; flex: none; }
+  .bmark { width: 26px; height: 26px; border-radius: 7px; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .bname { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .gsearch { flex: 1; max-width: 480px; height: 34px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 0 11px; color: var(--ink-3); font-size: 13px; }
+  .gsearch:hover { border-color: var(--blue); background: var(--card); }
+  .gsearch .kbd { margin-left: auto; font: 11px var(--mono); border: 1px solid var(--line-2); background: var(--card); border-radius: 4px; padding: 1px 6px; }
+  .avatar { width: 28px; height: 28px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 12px; font-weight: 600; margin-left: auto; }
+
+  /* 侧栏 */
+  .side { background: var(--card); border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; }
+  .nav-lab { font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .04em; padding: 14px 10px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r); color: var(--ink-2); font-size: 13px; }
+  .nav-item .ic { width: 15px; height: 15px; flex: none; opacity: .55; }
+  .nav-item:hover { background: var(--bg); }
+  .nav-item.on { background: var(--blue-soft); color: var(--blue); font-weight: 500; }
+  .nav-item.on .ic { opacity: 1; }
+  .nav-badge { margin-left: auto; font-size: 11px; background: var(--red-soft); color: var(--red); border-radius: 999px; padding: 1px 7px; font-weight: 500; }
+  .side-foot { margin-top: auto; }
+
+  /* 主区 */
+  .main { padding: 24px 28px 40px; min-width: 0; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .page-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .h1 { font-size: 22px; font-weight: 650; letter-spacing: -.015em; }
+  .sub { font-size: 13px; color: var(--ink-2); margin-top: 5px; }
+  .hint { margin-top: 24px; padding-top: 14px; border-top: 1px dashed var(--line-2); font-size: 12px; color: var(--ink-3); }
+
+  .btn { border: 1px solid var(--line-2); border-radius: var(--r); padding: 6px 13px; font-size: 13px; background: var(--card); white-space: nowrap; transition: .12s; }
+  .btn:hover { border-color: var(--blue); color: var(--blue); }
+  .btn.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.pri:hover { background: var(--blue-dark); border-color: var(--blue-dark); color: #fff; }
+  .btn.sm { font-size: 12px; padding: 4px 10px; }
+  .btn.ghost { border-style: dashed; color: var(--ink-3); }
+
+  .tag { display: inline-flex; align-items: center; font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--ink-2); background: var(--card); white-space: nowrap; }
+  .tag.ok { background: var(--green-soft); border-color: transparent; color: var(--green); }
+  .tag.warn { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+  .tag.bad { background: var(--red-soft); border-color: transparent; color: var(--red); }
+  .tag.blue { background: var(--blue-soft); border-color: transparent; color: var(--blue); }
+  .chip { font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); }
+  .chip:hover { border-color: var(--blue); color: var(--blue); }
+  .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .filters { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin: 16px 0 14px; }
+  .filters .num { font-size: 12px; color: var(--ink-3); }
+
+  /* 收纳 stepper */
+  .stepper { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 20px 0 16px; }
+  .stp { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 15px 17px; position: relative; }
+  .stp.on { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .stp.done { background: #FBFCFE; }
+  .stp-n { font-size: 11px; color: var(--ink-3); letter-spacing: .05em; display: flex; align-items: center; gap: 6px; }
+  .stp-n b { width: 16px; height: 16px; border-radius: 999px; background: var(--line); color: var(--ink-2); display: grid; place-items: center; font-size: 10px; font-weight: 600; }
+  .stp.done .stp-n b { background: var(--green); color: #fff; }
+  .stp.on .stp-n b { background: var(--blue); color: #fff; }
+  .stp-t { font-size: 14px; font-weight: 600; margin-top: 8px; }
+  .stp-d { font-size: 12px; color: var(--ink-2); margin-top: 5px; line-height: 1.55; }
+  .path { font: 11px var(--mono); color: var(--ink-2); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; margin-top: 9px; word-break: break-all; }
+  .note { font-size: 12px; color: var(--ink-2); background: var(--blue-soft); border-radius: var(--r); padding: 11px 14px; line-height: 1.65; margin-top: 14px; }
+
+  /* 表格 */
+  .tbox { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); overflow: hidden; }
+  table.tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tb th { text-align: left; font-size: 11px; font-weight: 500; color: var(--ink-3); padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; background: #FCFCFD; }
+  table.tb td { padding: 11px 14px; border-top: 1px solid #F2F4F7; vertical-align: middle; }
+  table.tb tbody tr { cursor: pointer; }
+  table.tb tbody tr:hover td { background: #FAFBFC; }
+  table.tb tbody tr:first-child td { border-top: 0; }
+  .nm { display: flex; align-items: center; gap: 10px; }
+  .sq { width: 28px; height: 28px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink-2); flex: none; }
+  .nm-t { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
+  .nm-d { display: block; font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+  .mono { font: 11px var(--mono); color: var(--ink-3); }
+  .mkts { display: flex; gap: 6px; align-items: center; }
+  .mk { width: 9px; height: 9px; border-radius: 999px; background: var(--blue); }
+  .mk.off { background: transparent; border: 1.5px solid var(--line-2); }
+  .mk-lab { font-size: 11px; color: var(--ink-3); margin-left: 5px; }
+
+  /* 装配视图 */
+  .ov-row { display: flex; gap: 10px; margin: 18px 0 20px; flex-wrap: wrap; }
+  .ov-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 12px 18px; min-width: 124px; }
+  .ov-n { font-size: 21px; font-weight: 650; line-height: 1.15; letter-spacing: -.02em; }
+  .ov-l { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+  .ov-card.hl .ov-n { color: var(--blue); }
+
+  .axis { position: relative; padding-left: 46px; max-width: 860px; }
+  .axis::before { content: ''; position: absolute; left: 17px; top: 18px; bottom: 26px; width: 2px; background: linear-gradient(var(--blue), var(--line)); border-radius: 2px; opacity: .35; }
+  .step { position: relative; margin-bottom: 12px; }
+  .step::before { content: attr(data-n); position: absolute; left: -46px; top: 16px; width: 26px; height: 26px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); display: grid; place-items: center; font-size: 11px; color: var(--ink-2); font-weight: 600; z-index: 1; }
+  .step-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 14px 17px; transition: .15s; }
+  .step-card:hover { border-color: var(--line-2); box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+  .step-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .step-name { font-size: 14px; font-weight: 600; }
+  .step-when { font-size: 11px; border-radius: 4px; padding: 1px 7px; background: var(--bg); color: var(--ink-2); border: 1px solid var(--line); }
+  .step-when.paid { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+  .step-when.free { background: var(--green-soft); border-color: transparent; color: var(--green); }
+  .step-cost { margin-left: auto; font: 11px var(--mono); color: var(--ink-3); }
+  .step-desc { font-size: 12px; color: var(--ink-2); margin-top: 7px; line-height: 1.6; }
+  .items { margin-top: 11px; border-top: 1px solid #F2F4F7; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #F2F4F7; }
+  .item:last-child { border-bottom: 0; }
+  .item-dot { width: 5px; height: 5px; border-radius: 999px; background: var(--line-2); flex: none; }
+  .item-n { font-size: 12.5px; }
+  .item-d { font-size: 11px; color: var(--ink-3); margin-left: auto; text-align: right; }
+  .item-more { font-size: 11px; color: var(--ink-3); padding: 8px 0 2px; }
+
+  /* 诊断 */
+  .dcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); gap: 12px; margin: 20px 0 16px; }
+  .dc { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 15px 17px; transition: .15s; }
+  .dc:hover { border-color: var(--line-2); }
+  .dc.on { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .dc-t { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dc-n { font-size: 11px; background: var(--bg); border-radius: 999px; padding: 1px 8px; color: var(--ink-2); font-weight: 500; }
+  .dc.on .dc-n { background: var(--blue); color: #fff; }
+  .dc-d { font-size: 12px; color: var(--ink-2); margin-top: 7px; line-height: 1.55; }
+
+  .issues { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); overflow: hidden; }
+  .issue { border-top: 1px solid #F2F4F7; }
+  .issue:first-child { border-top: 0; }
+  .issue-row { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 13px 16px; }
+  .issue-row:hover { background: #FAFBFC; }
+  .sev { font-size: 11px; font-weight: 500; border-radius: 4px; padding: 3px 0; text-align: center; }
+  .sev.bad { background: var(--red-soft); color: var(--red); }
+  .sev.warn { background: var(--amber-soft); color: var(--amber); }
+  .issue-t { font-size: 13px; font-weight: 500; }
+  .issue-d { font-size: 12px; color: var(--ink-3); margin-top: 3px; line-height: 1.5; }
+  .acts { display: flex; gap: 6px; }
+  .issue-detail { display: none; padding: 0 16px 16px 82px; }
+  .issue.open .issue-detail { display: block; }
+  .evidence { background: #FCFCFD; border: 1px solid var(--line); border-left: 2px solid var(--line-2); border-radius: 0 6px 6px 0; padding: 11px 13px; font: 11.5px var(--mono); color: var(--ink-2); line-height: 1.7; white-space: pre-wrap; word-break: break-all; }
+  .why { font-size: 12px; color: var(--ink-2); margin-top: 9px; line-height: 1.65; }
+
+  /* 分发 */
+  .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px,1fr)); gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 15px 17px; }
+  .tc-top { display: flex; align-items: center; gap: 10px; }
+  .tc-name { font-size: 14px; font-weight: 600; flex: 1; }
+  .tc-meta { font-size: 12px; color: var(--ink-2); margin-top: 9px; }
+  .tc-bar { height: 6px; border-radius: 999px; background: var(--bg); margin-top: 10px; overflow: hidden; }
+  .tc-bar i { display: block; height: 100%; background: var(--blue); border-radius: 999px; }
+  .tc-bar i.full { background: var(--green); }
+
+  /* 设置 */
+  .set-group { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); margin-top: 14px; overflow: hidden; }
+  .set-head { padding: 12px 17px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--line); background: #FCFCFD; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 17px; border-top: 1px solid #F2F4F7; }
+  .set-row:first-of-type { border-top: 0; }
+  .set-lab { font-size: 13px; }
+  .set-desc { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+
+  /* 抽屉 */
+  .mask { position: fixed; inset: 0; background: rgba(16,24,40,.24); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 40; }
+  .mask.on { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 440px; max-width: 94vw; background: var(--card); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(16,24,40,.10); transform: translateX(103%); transition: transform .2s ease; z-index: 41; display: flex; flex-direction: column; }
+  .drawer.on { transform: none; }
+  .dw-head { padding: 18px 20px 15px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 12px; }
+  .dw-ic { width: 38px; height: 38px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 14px; font-weight: 600; flex: none; }
+  .dw-t { flex: 1; min-width: 0; }
+  .dw-name { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  .dw-meta { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+  .dw-x { width: 28px; height: 28px; border-radius: 6px; color: var(--ink-3); display: grid; place-items: center; font-size: 17px; }
+  .dw-x:hover { background: var(--bg); }
+  .dw-body { padding: 18px 20px 28px; overflow-y: auto; }
+  .sec + .sec { margin-top: 22px; }
+  .sec-lab { font-size: 11px; font-weight: 600; color: var(--ink-3); letter-spacing: .04em; margin-bottom: 9px; }
+  .dr { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--r); }
+  .dr + .dr { margin-top: 6px; }
+  .dr-n { flex: 1; font-size: 13px; }
+  .ck { display: flex; gap: 9px; padding: 9px 0; border-top: 1px solid #F2F4F7; }
+  .ck:first-child { border-top: 0; }
+  .ck-dot { width: 7px; height: 7px; border-radius: 999px; margin-top: 6px; flex: none; }
+  .ck-dot.ok { background: var(--green); }
+  .ck-dot.warn { background: var(--amber); }
+  .ck-dot.bad { background: var(--red); }
+  .ck-t { font-size: 12.5px; }
+  .ck-d { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.55; }
+  .panel-box { border: 1px solid var(--line); border-radius: var(--r); padding: 11px 13px; background: #FCFCFD; }
+
+  /* 搜索浮层 */
+  .sov { position: fixed; inset: 0; background: rgba(16,24,40,.34); display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 50; }
+  .sov.on { display: flex; }
+  .spanel { width: min(600px, 92vw); background: var(--card); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 24px 48px rgba(16,24,40,.18); overflow: hidden; }
+  .sinput { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: 16px 18px; font: 15px var(--font); color: var(--ink); background: transparent; outline: none; }
+  .slist { max-height: 380px; overflow-y: auto; padding: 8px; }
+  .sitem { display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: var(--r); }
+  .sitem:hover, .sitem.on { background: var(--blue-soft); }
+  .sitem .sq { width: 26px; height: 26px; }
+  .sitem-t { font-size: 13px; }
+  .sitem-d { font-size: 11px; color: var(--ink-3); }
+  .sfoot { border-top: 1px solid var(--line); padding: 9px 16px; font-size: 11px; color: var(--ink-3); }
+
+  @media (max-width: 1000px) {
+    .app { grid-template-columns: 1fr; }
+    .side { flex-direction: row; align-items: center; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; }
+    .nav-lab, .nav-badge { display: none; }
+    .nav-item { width: auto; white-space: nowrap; }
+    .main { padding: 18px 14px 32px; }
+    .stepper { grid-template-columns: 1fr; }
+    .axis { padding-left: 34px; }
+    .step::before { left: -34px; }
+    table.tb th:nth-child(5), table.tb td:nth-child(5) { display: none; }
+    .issue-row { grid-template-columns: 44px minmax(0,1fr); }
+    .acts { grid-column: 1 / -1; justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><div class="bmark">A</div><div class="bname">AssetPlex</div></div>
+    <button class="gsearch" id="openSearch">搜索资产、工具和命令<span class="kbd">Ctrl K</span></button>
+    <div class="avatar">涛</div>
+  </header>
+
+  <aside class="side">
+    <div class="nav-lab">工作区</div>
+    <button class="nav-item on" data-v="collect"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5.5 8 2l6 3.5v5L8 14l-6-3.5z"/><path d="M2 5.5 8 9l6-3.5M8 9v5"/></svg>资产收纳</button>
+    <button class="nav-item" data-v="view"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6.5h12"/></svg>资产查看</button>
+    <button class="nav-item" data-v="diagnose"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3M8 11.5v.5"/></svg>资产诊断<span class="nav-badge">10</span></button>
+    <button class="nav-item" data-v="sync"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 6a5 5 0 0 0-8.5-2M3 10a5 5 0 0 0 8.5 2"/><path d="M13 2.5V6H9.5M3 13.5V10h3.5"/></svg>分发同步</button>
+    <div class="nav-lab">系统</div>
+    <div class="side-foot">
+      <button class="nav-item" data-v="settings"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>系统设置</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ========== 资产收纳 ========== -->
+    <section class="view on" id="v-collect">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">资产收纳</h1>
+          <p class="sub">把散落在各个工具里的 AI 资产收进同一个箱子，之后才有版本、能诊断、可分发。</p>
+        </div>
+        <button class="btn pri">重新扫描</button>
+      </div>
+
+      <div class="stepper">
+        <div class="stp done">
+          <div class="stp-n"><b>1</b>本地资产盘点</div>
+          <div class="stp-t">已扫描 4 个工具</div>
+          <div class="stp-d">找到散落的人设、规则、技能、子代理、MCP 和记忆。</div>
+          <div class="path">D:\AssetPlex</div>
+        </div>
+        <div class="stp on">
+          <div class="stp-n"><b>2</b>查看结果</div>
+          <div class="stp-t">发现 56 个资产</div>
+          <div class="stp-d">其中 12 个在多个工具里各有一份，需要你决定保留哪版。</div>
+          <div class="path">技能 23 · 规则 6 · 子代理 8 · MCP 12 · 记忆 6 · 人设 1</div>
+        </div>
+        <div class="stp">
+          <div class="stp-n"><b>3</b>收进资产箱</div>
+          <div class="stp-t">统一写入并留版本</div>
+          <div class="stp-d">原文件保留，随时可回退。文本文件，不会执行也不会带毒。</div>
+          <button class="btn pri" style="margin-top:11px">收进 56 个资产</button>
+        </div>
+      </div>
+
+      <div class="note">资产箱是本地一个普通目录，内容全部是 md / json / yaml 文本。唯一需要留意的是市场技能附带的 scripts 脚本，安装时会单独标注，默认不执行。收进来之后每一次修改都会自动留一版。</div>
+
+      <div class="filters">
+        <span class="chip on">全部 56</span>
+        <span class="chip">有重复 12</span>
+        <span class="chip">仅单个工具 44</span>
+      </div>
+
+      <div class="tbox">
+        <table class="tb">
+          <thead><tr><th style="width:32%">名称</th><th style="width:14%">来源工具</th><th style="width:10%">类别</th><th style="width:14%">状态</th><th style="width:30%">位置</th></tr></thead>
+          <tbody>
+            <tr data-asset="sample-report"><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">sample-report</span><span class="nm-d">多份素材整理成结构化报告</span></span></div></td><td><span class="tag">TRAE</span></td><td><span class="tag">技能</span></td><td><span class="tag warn">待收</span></td><td><span class="mono">~/.trae-cn/skills/</span></td></tr>
+            <tr data-asset="sample-report"><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">sample-report</span><span class="nm-d">同名，正文比 TRAE 少 2 段</span></span></div></td><td><span class="tag">Claude Code</span></td><td><span class="tag">技能</span></td><td><span class="tag bad">重复</span></td><td><span class="mono">~/.claude/skills/</span></td></tr>
+            <tr data-asset="coding-style"><td><div class="nm"><span class="sq">规</span><span><span class="nm-t">coding-style</span><span class="nm-d">代码风格与命名约定</span></span></div></td><td><span class="tag">TRAE</span></td><td><span class="tag">规则</span></td><td><span class="tag warn">待收</span></td><td><span class="mono">~/.trae-cn/rules/</span></td></tr>
+            <tr data-asset="filesystem"><td><div class="nm"><span class="sq">M</span><span><span class="nm-t">filesystem</span><span class="nm-d">文件读写与目录操作</span></span></div></td><td><span class="tag">多工具</span></td><td><span class="tag">MCP</span></td><td><span class="tag bad">重复</span></td><td><span class="mono">4 个项目分组</span></td></tr>
+            <tr data-asset="ui-designer"><td><div class="nm"><span class="sq">代</span><span><span class="nm-t">ui-designer</span><span class="nm-d">界面设计与组件规范</span></span></div></td><td><span class="tag">TRAE</span></td><td><span class="tag">子代理</span></td><td><span class="tag warn">待收</span></td><td><span class="mono">~/.trae-cn/agents/</span></td></tr>
+            <tr data-asset="env-pitfalls"><td><div class="nm"><span class="sq">记</span><span><span class="nm-t">环境踩坑</span><span class="nm-d">PowerShell 编码、路径必须绝对</span></span></div></td><td><span class="tag">TRAE</span></td><td><span class="tag">记忆</span></td><td><span class="tag warn">待收</span></td><td><span class="mono">~/.trae-cn/memory/</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== 资产查看 ========== -->
+    <section class="view" id="v-view">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">资产查看</h1>
+          <p class="sub">装配视图看模型每次启动按什么顺序读你；资产清单看每个东西的具体内容。</p>
+        </div>
+        <button class="btn">导出清单</button>
+      </div>
+
+      <div class="filters">
+        <button class="chip on" id="vTabAxis">装配视图</button>
+        <button class="chip" id="vTabList">资产清单</button>
+      </div>
+
+      <div id="vPaneAxis">
+        <div class="ov-row">
+          <div class="ov-card"><div class="ov-n">56</div><div class="ov-l">个资产</div></div>
+          <div class="ov-card hl"><div class="ov-n">9,060</div><div class="ov-l">每轮固定开销 tokens</div></div>
+          <div class="ov-card"><div class="ov-n">6</div><div class="ov-l">个装配层级</div></div>
+          <div class="ov-card"><div class="ov-n">4</div><div class="ov-l">个消费端</div></div>
+        </div>
+
+        <div class="axis">
+          <div class="step" data-n="1"><div class="step-card">
+            <div class="step-head"><span class="step-name">身份</span><span class="step-when paid">每轮必装</span><span class="step-cost">3,200 tokens</span></div>
+            <div class="step-desc">你是谁、什么口吻、什么边界。所有工具启动时第一件事就是读它，所以它是固定的开销。</div>
+            <div class="items"><div class="item"><span class="item-dot"></span><span class="item-n">人设</span><span class="item-d">语气、专业边界、不主动提雇主</span></div></div>
+          </div></div>
+
+          <div class="step" data-n="2"><div class="step-card">
+            <div class="step-head"><span class="step-name">记忆</span><span class="step-when paid">常驻 3 条 · 按需 3 条</span><span class="step-cost">4,100 tokens</span></div>
+            <div class="step-desc">工具攒下的偏好与踩坑。写进自动注入文件的每轮都付钱，存在记忆库里的等检索命中才付。</div>
+            <div class="items">
+              <div class="item"><span class="item-dot"></span><span class="item-n">写作偏好</span><span class="item-d">常驻 · 每轮加载</span></div>
+              <div class="item"><span class="item-dot"></span><span class="item-n">环境踩坑</span><span class="item-d">常驻 · 编码与绝对路径</span></div>
+              <div class="item"><span class="item-dot"></span><span class="item-n">协作习惯</span><span class="item-d">按需 · 浏览器用完即关</span></div>
+              <div class="item-more">还有 3 条，其中 2 条永远进不了常驻</div>
+            </div>
+          </div></div>
+
+          <div class="step" data-n="3"><div class="step-card">
+            <div class="step-head"><span class="step-name">能力目录</span><span class="step-when paid">每轮只给名字和描述</span><span class="step-cost">1,760 tokens</span></div>
+            <div class="step-desc">技能和子代理先只亮一张清单，模型读完描述再决定用哪个。这是最容易打架的一层。</div>
+            <div class="items">
+              <div class="item"><span class="item-dot"></span><span class="item-n">技能目录 23 个</span><span class="item-d">sample-report · api-client · csv-cleaner</span></div>
+              <div class="item"><span class="item-dot"></span><span class="item-n">子代理目录 8 个</span><span class="item-d">ui-designer · backend-architect</span></div>
+            </div>
+          </div></div>
+
+          <div class="step" data-n="4"><div class="step-card">
+            <div class="step-head"><span class="step-name">工具目录</span><span class="step-when paid">目录级常驻</span><span class="step-cost">2,400 tokens</span></div>
+            <div class="step-desc">MCP 服务器连同它暴露的工具，每轮都要把工具名和用途说一遍，所以它是常驻大户。</div>
+            <div class="items">
+              <div class="item"><span class="item-dot"></span><span class="item-n">filesystem</span><span class="item-d">读写与目录操作</span></div>
+              <div class="item"><span class="item-dot"></span><span class="item-n">drawio</span><span class="item-d">生成与编辑流程图</span></div>
+              <div class="item-more">共 12 组，挂在多个项目下</div>
+            </div>
+          </div></div>
+
+          <div class="step" data-n="5"><div class="step-card">
+            <div class="step-head"><span class="step-name">按需正文</span><span class="step-when free">选中技能才读</span><span class="step-cost">0 常驻</span></div>
+            <div class="step-desc">模型选定某个技能后，才去读它的 SKILL.md 正文。长短只影响那一次对话。</div>
+            <div class="items"><div class="item"><span class="item-dot"></span><span class="item-n">23 个技能正文</span><span class="item-d">平均 180 行，最长 610 行</span></div></div>
+          </div></div>
+
+          <div class="step" data-n="6"><div class="step-card">
+            <div class="step-head"><span class="step-name">深度资源</span><span class="step-when free">正文再往下指才读</span><span class="step-cost">0 常驻</span></div>
+            <div class="step-desc">references、scripts 挂在正文下面，只有正文明确引用了才会被读到。</div>
+            <div class="items"><div class="item"><span class="item-dot"></span><span class="item-n">142 个资源文件</span><span class="item-d">references 98 · scripts 44 · 约 4.2 MB</span></div></div>
+          </div></div>
+        </div>
+      </div>
+
+      <div id="vPaneList" style="display:none">
+        <div class="filters">
+          <span class="chip on">全部 56</span><span class="chip">人设 1</span><span class="chip">记忆 6</span><span class="chip">规则 6</span><span class="chip">技能 23</span><span class="chip">子代理 8</span><span class="chip">MCP 12</span>
+        </div>
+        <div class="filters" style="margin-top:-6px">
+          <span class="num">技能筛选</span>
+          <span class="chip on">全部职能</span>
+          <span class="chip">编程开发 9</span><span class="chip">文档写作 6</span><span class="chip">浏览器自动化 3</span>
+          <span class="chip">数据处理 2</span><span class="chip">设计 2</span><span class="chip">更多 4</span>
+          <span style="width:12px"></span>
+          <span class="chip on">全部来源</span><span class="chip">自建 15</span><span class="chip">官方内置 5</span><span class="chip">市场安装 3</span>
+        </div>
+        <p style="font-size:11px;color:var(--ink-3);margin:-8px 0 14px;line-height:1.6">职能由 AI 按名称和描述自动归类，类别随资产变化、不固定；分错了可以手动纠正，纠正后不再被自动分类覆盖。</p>
+        <div class="tbox">
+          <table class="tb">
+            <thead><tr><th style="width:34%">名称</th><th style="width:10%">类别</th><th style="width:12%">职能</th><th style="width:10%">来源</th><th style="width:22%">分布</th><th style="width:12%">健康</th></tr></thead>
+            <tbody>
+              <tr data-asset="sample-report"><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">sample-report</span><span class="nm-d">多份素材整理成结构化报告</span></span></div></td><td><span class="tag">技能</span></td><td><span class="tag">文档写作</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk"></span><span class="mk"></span><span class="mk off"></span><span class="mk-lab">3 / 4</span></div></td><td><span class="tag ok">健康</span></td></tr>
+              <tr data-asset="api-client"><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">api-client</span><span class="nm-d">封装外部 API 调用与鉴权</span></span></div></td><td><span class="tag">技能</span></td><td><span class="tag">编程开发</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk off"></span><span class="mk off"></span><span class="mk off"></span><span class="mk-lab">1 / 4</span></div></td><td><span class="tag bad">死链</span></td></tr>
+              <tr data-asset="csv-cleaner"><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">csv-cleaner</span><span class="nm-d">清洗 CSV 与表格数据</span></span></div></td><td><span class="tag">技能</span></td><td><span class="tag">编程开发</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk off"></span><span class="mk"></span><span class="mk off"></span><span class="mk-lab">2 / 4</span></div></td><td><span class="tag warn">疑似冲突</span></td></tr>
+              <tr data-asset="browser-test"><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">browser-test</span><span class="nm-d">页面交互与截图验证</span></span></div></td><td><span class="tag">技能</span></td><td><span class="tag">浏览器自动化</span></td><td><span class="tag">市场安装</span></td><td><div class="mkts"><span class="mk"></span><span class="mk"></span><span class="mk off"></span><span class="mk off"></span><span class="mk-lab">2 / 4</span></div></td><td><span class="tag ok">健康</span></td></tr>
+              <tr data-asset="ui-designer"><td><div class="nm"><span class="sq">代</span><span><span class="nm-t">ui-designer</span><span class="nm-d">界面设计与组件规范</span></span></div></td><td><span class="tag">子代理</span></td><td><span class="tag">编程开发</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk off"></span><span class="mk off"></span><span class="mk off"></span><span class="mk-lab">1 / 4</span></div></td><td><span class="tag warn">描述待补</span></td></tr>
+              <tr data-asset="zhihu-style"><td><div class="nm"><span class="sq">记</span><span><span class="nm-t">zhihu-style</span><span class="nm-d">知乎回答的口吻与结构偏好</span></span></div></td><td><span class="tag">记忆</span></td><td><span class="tag">文档写作</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk off"></span><span class="mk off"></span><span class="mk off"></span><span class="mk-lab">1 / 4</span></div></td><td><span class="tag ok">健康</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 资产诊断 ========== -->
+    <section class="view" id="v-diagnose">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">资产诊断</h1>
+          <p class="sub">前三个可以整批看；技能太多，只能挑一个单独诊断。点「开始诊断」才运行，不会自动跑。</p>
+        </div>
+        <button class="btn pri" id="runDiag">开始诊断</button>
+      </div>
+
+      <div class="dcards">
+        <button class="dc on" data-d="consistency"><div class="dc-t">整体一致性 <span class="dc-n">3</span></div><div class="dc-d">散落在不同工具里的同一个资产，版本是否一致</div></button>
+        <button class="dc" data-d="identity"><div class="dc-t">身份诊断 <span class="dc-n">2</span></div><div class="dc-d">人设是否过时、是否有互相矛盾的表述</div></button>
+        <button class="dc" data-d="catalog"><div class="dc-t">能力目录诊断 <span class="dc-n">5</span></div><div class="dc-d">描述是否重叠导致模型难区分，是否有浪费 token 的废话</div></button>
+        <button class="dc" data-d="skill"><div class="dc-t">技能诊断 <span class="dc-n">单个</span></div><div class="dc-d">选一个技能，看它是否符合业内最佳实践</div></button>
+      </div>
+
+      <div class="issues" id="issueList">
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev bad">必须</span>
+            <div><div class="issue-t">8 个子代理的描述全是「待补充」占位</div><div class="issue-d">描述是模型委派的唯一依据，现在等于永远不会被选中</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>展开</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">~/.trae-cn/agents/ui-designer.md
+description: 待补充
+
+~/.trae-cn/agents/backend-architect.md
+description: 待补充</div>
+            <div class="why">依据：子代理靠 description 被模型检索，占位描述等于不可见。建议用一句话写清「什么时候该交给它」，而不是它「是什么」。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">应用建议</button><button class="btn sm">编辑</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev bad">必须</span>
+            <div><div class="issue-t">api-client 引用的 references/auth.md 不存在</div><div class="issue-d">正文第 42 行写着详见该文件，技能一被命中就会断在这一步</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>展开</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">SKILL.md:42  →  references/auth.md
+磁盘状态: 文件不存在</div>
+            <div class="why">依据：技能引用链断裂属于「能不能用」维度，修法二选一——补回文件，或删掉这句引用。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">应用建议</button><button class="btn sm">编辑</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev warn">建议</span>
+            <div><div class="issue-t">csv-cleaner 与 release-notes 描述相似度 0.91</div><div class="issue-d">同一工具内并存，模型在这两个之间会反复摇摆</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>展开</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">csv-cleaner:   清洗 CSV 与表格数据，去重、补全
+release-notes: 从表格整理发布说明，按影响面分组</div>
+            <div class="why">依据：能力目录诊断看的是「能不能被区分」。两条描述都强调「整理表格」，触发词重叠，建议把其中一条改成更窄的触发条件。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">应用建议</button><button class="btn sm">对比</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev warn">建议</span>
+            <div><div class="issue-t">两条长规则仍放在 always 目录，每轮白付 1,780 tokens</div><div class="issue-d">by-glob 与 by-project 都是空的，所有规则都挤在每轮必读里</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>展开</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">rules/always/       5 条  · 每轮注入
+rules/by-glob/      0 条
+rules/by-project/   0 条</div>
+            <div class="why">依据：规则只在特定文件类型或特定项目下才需要，放进 always 是给所有对话付费。建议改成按路径触发。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">应用建议</button><button class="btn sm">编辑</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev warn">建议</span>
+            <div><div class="issue-t">记忆「环境踩坑」提到的路径已不存在</div><div class="issue-d">这条记忆还在每轮注入，但里面的锚点已经失效</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>展开</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">记忆内容: 扩展目录在 D:\AI-Tools\trae-extensions
+磁盘状态: 该目录不存在
+
+判定方式: 指涉失效（纯静态可查，不依赖时间）</div>
+            <div class="why">依据：不按「多久没更新」判断过期，只看它提到的东西还在不在。锚点没了才叫过期。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">应用建议</button><button class="btn sm">删除</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">技能走单条流程：搜索或选中一个技能 → 诊断 → 修改 → 应用（自动留版本）→ 分发。因为技能数量多，不适合一次性批处理。</div>
+    </section>
+
+    <!-- ========== 分发同步 ========== -->
+    <section class="view" id="v-sync">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">分发同步</h1>
+          <p class="sub">把资产箱里的东西推到各个工具。每次都回显状态，原文件自动备份可回滚。</p>
+        </div>
+        <button class="btn pri">全部同步</button>
+      </div>
+
+      <div class="tools" style="margin-top:20px">
+        <div class="card">
+          <div class="tc-top"><span class="sq">T</span><span class="tc-name">TRAE</span><button class="btn sm">同步</button></div>
+          <div class="tc-meta">56 个资产 · 全部已同步</div>
+          <div class="tc-bar"><i class="full" style="width:100%"></i></div>
+        </div>
+        <div class="card">
+          <div class="tc-top"><span class="sq">C</span><span class="tc-name">Claude Code</span><button class="btn sm">同步</button></div>
+          <div class="tc-meta">31 个资产 · 21 个待同步</div>
+          <div class="tc-bar"><i style="width:55%"></i></div>
+        </div>
+        <div class="card">
+          <div class="tc-top"><span class="sq">X</span><span class="tc-name">Codex</span><button class="btn sm">同步</button></div>
+          <div class="tc-meta">28 个资产 · 5 个版本不一致</div>
+          <div class="tc-bar"><i style="width:82%"></i></div>
+        </div>
+        <div class="card" style="border-style:dashed;background:transparent">
+          <div class="tc-top"><span class="sq">+</span><span class="tc-name" style="color:var(--ink-3)">添加工具</span></div>
+          <div class="tc-meta" style="color:var(--ink-3)">Cursor · 规则可接，Memories 在云端读不到</div>
+        </div>
+      </div>
+
+      <div class="filters" style="margin-top:26px"><span class="num">待同步 3 项</span></div>
+      <div class="issues">
+        <div class="issue"><div class="issue-row" style="grid-template-columns:32px minmax(0,1fr) auto">
+          <span class="sq" style="width:26px;height:26px">技</span>
+          <div><div class="issue-t">sample-report → Claude Code</div><div class="issue-d">资产箱版本 v4，目标工具停留在 v2 · 影响 1 个文件</div></div>
+          <div class="acts"><button class="btn sm">对比</button><button class="btn pri sm">分发</button></div>
+        </div></div>
+        <div class="issue"><div class="issue-row" style="grid-template-columns:32px minmax(0,1fr) auto">
+          <span class="sq" style="width:26px;height:26px">规</span>
+          <div><div class="issue-t">coding-style → Codex</div><div class="issue-d">首次分发 · 影响 1 个文件</div></div>
+          <div class="acts"><button class="btn sm">对比</button><button class="btn pri sm">分发</button></div>
+        </div></div>
+        <div class="issue"><div class="issue-row" style="grid-template-columns:32px minmax(0,1fr) auto">
+          <span class="sq" style="width:26px;height:26px">记</span>
+          <div><div class="issue-t">环境踩坑 → Claude Code</div><div class="issue-d">记忆需抽取后规范化写入，不能直接复制文件</div></div>
+          <div class="acts"><button class="btn sm">预览</button><button class="btn pri sm">分发</button></div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- ========== 系统设置 ========== -->
+    <section class="view" id="v-settings">
+      <div class="page-h"><div><h1 class="h1">系统设置</h1><p class="sub">模型与资产箱目录。</p></div></div>
+
+      <div class="set-group">
+        <div class="set-head">大模型设置</div>
+        <div class="set-row"><div><div class="set-lab">诊断用模型</div><div class="set-desc">仅用于语义体检，资产内容不出本机</div></div><button class="btn sm">配置</button></div>
+        <div class="set-row"><div><div class="set-lab">诊断规则加载</div><div class="set-desc">只加载当前资产类型对应的规则，减少无关上下文</div></div><span class="tag ok">按需加载</span></div>
+      </div>
+      <div class="set-group">
+        <div class="set-head">资产箱目录</div>
+        <div class="set-row"><div><div class="set-lab">目录位置</div><div class="mono" style="margin-top:3px">D:\AssetPlex</div></div><button class="btn sm">迁移</button></div>
+        <div class="set-row"><div><div class="set-lab">版本与回退</div><div class="set-desc">每次应用建议自动留一版，支持回退到任意历史版本</div></div><span class="tag ok">已开启</span></div>
+        <div class="set-row"><div><div class="set-lab">脚本执行</div><div class="set-desc">市场技能附带的 scripts 默认不执行</div></div><span class="tag">已关闭</span></div>
+      </div>
+      <div class="set-group">
+        <div class="set-head">其他</div>
+        <div class="set-row"><div><div class="set-lab">已忽略的问题</div><div class="set-desc">3 条</div></div><button class="btn sm">查看</button></div>
+        <div class="set-row"><div><div class="set-lab">重新运行新手引导</div><div class="set-desc">不会覆盖已有资产</div></div><button class="btn sm">重新运行</button></div>
+      </div>
+
+      <p class="hint">高保真原型 · 数据为示意，实际以扫描结果为准。</p>
+    </section>
+  </main>
+</div>
+
+<!-- 抽屉 -->
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dw-head">
+    <div class="dw-ic" id="dwIc">技</div>
+    <div class="dw-t"><div class="dw-name" id="dwName"></div><div class="dw-meta" id="dwMeta"></div></div>
+    <button class="dw-x" id="dwX" aria-label="关闭">×</button>
+  </div>
+  <div class="dw-body">
+    <div class="sec"><div class="sec-lab">分发状态</div><div id="dwDist"></div></div>
+    <div class="sec"><div class="sec-lab">诊断</div><div id="dwChecks"></div></div>
+    <div class="sec"><div class="sec-lab">版本历史</div><div class="panel-box"><div class="ck"><span class="ck-dot ok"></span><span><span class="ck-t">v4 · 刚刚</span><span class="ck-d">修复引用的 auth.md 死链</span></span></div><div class="ck"><span class="ck-dot"></span><span><span class="ck-t">v3 · 3 天前</span><span class="ck-d">补充输出模板</span></span></div><div class="ck"><span class="ck-dot"></span><span><span class="ck-t">v2 · 1 周前</span><span class="ck-d">首次收进资产箱</span></span></div></div></div>
+    <div class="sec"><div class="sec-lab">位置</div><div class="path">D:\AssetPlex\skills\sample-report\SKILL.md</div></div>
+    <div class="sec" style="display:flex;gap:8px"><button class="btn pri sm">诊断这个</button><button class="btn sm">编辑</button><button class="btn sm">回退到 v3</button></div>
+  </div>
+</aside>
+
+<!-- 搜索 -->
+<div class="sov" id="sov">
+  <div class="spanel">
+    <input class="sinput" id="sinput" placeholder="搜索资产、工具或命令…" autocomplete="off">
+    <div class="slist" id="slist"></div>
+    <div class="sfoot">↑↓ 选择 · Enter 打开 · Esc 关闭</div>
+  </div>
+</div>
+
+<script>
+var ASSETS = {
+  'sample-report': { ic: '技', name: 'sample-report', type: '技能 · 文档写作 · 自建', path: 'D:\\AssetPlex\\skills\\sample-report\\SKILL.md',
+    dist: { 'TRAE': '已同步 v4', 'Claude Code': '落后 v2', 'Codex': '已同步 v4', 'Cursor': '未分发' },
+    checks: [{ s: 'ok', t: '引用完整', d: '正文引用的 3 个资源都在' }, { s: 'ok', t: '描述有判别力', d: '能和其他技能区分开' }] },
+  'api-client': { ic: '技', name: 'api-client', type: '技能 · 编程开发 · 自建', path: 'D:\\AssetPlex\\skills\\api-client\\SKILL.md',
+    dist: { 'TRAE': '已同步 v1', 'Claude Code': '未分发', 'Codex': '未分发', 'Cursor': '未分发' },
+    checks: [{ s: 'bad', t: '引用死链', d: 'references/auth.md 不存在' }, { s: 'warn', t: '仅分发到 1 个工具', d: '其余工具用不到这个能力' }] },
+  'csv-cleaner': { ic: '技', name: 'csv-cleaner', type: '技能 · 编程开发 · 自建', path: 'D:\\AssetPlex\\skills\\csv-cleaner\\SKILL.md',
+    dist: { 'TRAE': '已同步 v2', 'Claude Code': '未分发', 'Codex': '已同步 v2', 'Cursor': '未分发' },
+    checks: [{ s: 'warn', t: '与 release-notes 描述相似 0.91', d: '同一工具内会互相抢触发' }] },
+  'browser-test': { ic: '技', name: 'browser-test', type: '技能 · 浏览器自动化 · 市场安装', path: 'D:\\AssetPlex\\skills\\browser-test\\SKILL.md',
+    dist: { 'TRAE': '已同步', 'Claude Code': '已同步', 'Codex': '未分发', 'Cursor': '未分发' },
+    checks: [{ s: 'ok', t: '结构完整', d: 'SKILL.md 与 references 分层清晰' }, { s: 'warn', t: '附带 scripts 脚本', d: '默认不执行，需手动开启' }] },
+  'ui-designer': { ic: '代', name: 'ui-designer', type: '子代理 · 编程开发 · 自建', path: 'D:\\AssetPlex\\agents\\ui-designer.md',
+    dist: { 'TRAE': '已登记', 'Claude Code': '未同步', 'Codex': '不支持', 'Cursor': '未配置' },
+    checks: [{ s: 'bad', t: '描述是占位「待补充」', d: '模型无法判断何时该交给它' }, { s: 'warn', t: '未声明 tools 白名单', d: '默认继承全部工具，权限过大' }] },
+  'zhihu-style': { ic: '记', name: 'zhihu-style', type: '记忆 · 文档写作 · 自建', path: 'D:\\AssetPlex\\memory\\zhihu-style.md',
+    dist: { 'TRAE': '常驻', 'Claude Code': '按需', 'Codex': '未分发', 'Cursor': '云端，读不到' },
+    checks: [{ s: 'ok', t: '可执行', d: '写的是具体行为，不是空泛偏好' }, { s: 'warn', t: 'Cursor 侧不可接管', d: '该工具记忆存在云端账户' }] },
+  'coding-style': { ic: '规', name: 'coding-style', type: '规则 · 编程开发 · 自建', path: 'D:\\AssetPlex\\rules\\coding-style.md',
+    dist: { 'TRAE': 'always 生效', 'Claude Code': '已同步', 'Codex': '未分发', 'Cursor': '未配置' },
+    checks: [{ s: 'warn', t: '仍在 always 目录', d: '每轮白付约 900 tokens' }] },
+  'filesystem': { ic: 'M', name: 'filesystem', type: 'MCP · 工具目录 · 官方', path: 'D:\\AssetPlex\\mcps\\filesystem.json',
+    dist: { 'TRAE': '4 个项目分组', 'Claude Code': '全局 1 份', 'Codex': '全局 1 份', 'Cursor': '未配置' },
+    checks: [{ s: 'warn', t: '在 4 个项目里重复挂载', d: '可收敛为全局一份' }] },
+  'env-pitfalls': { ic: '记', name: '环境踩坑', type: '记忆 · 常驻 · TRAE', path: 'D:\\AssetPlex\\memory\\env-pitfalls.md',
+    dist: { 'TRAE': '常驻每轮注入', 'Claude Code': '未分发', 'Codex': '未分发', 'Cursor': '未分发' },
+    checks: [{ s: 'warn', t: '提到的路径已不存在', d: 'D:\\Trae\\trae-extensions 已迁移' }] }
+};
+var TOOLS = ['TRAE', 'Claude Code', 'Codex', 'Cursor'];
+
+function openDrawer(key) {
+  var a = ASSETS[key]; if (!a) return;
+  document.getElementById('dwIc').textContent = a.ic;
+  document.getElementById('dwName').textContent = a.name;
+  document.getElementById('dwMeta').textContent = a.type;
+  document.getElementById('dwDist').innerHTML = TOOLS.map(function (t) {
+    var st = a.dist[t] || '未知';
+    var miss = st.indexOf('未') === 0 || st === '不支持';
+    return '<div class="dr"><span class="dr-n">' + t + '</span><span class="ck-d" style="margin:0">' + st + '</span>' +
+      '<button class="btn sm' + (miss ? ' pri' : '') + '">' + (miss ? '分发' : '管理') + '</button></div>';
+  }).join('');
+  document.getElementById('dwChecks').innerHTML = a.checks.map(function (c) {
+    return '<div class="ck"><span class="ck-dot ' + c.s + '"></span><span><span class="ck-t">' + c.t + '</span><span class="ck-d">' + c.d + '</span></span></div>';
+  }).join('');
+  document.querySelector('#drawer .path').textContent = a.path;
+  document.getElementById('mask').classList.add('on');
+  var d = document.getElementById('drawer'); d.classList.add('on'); d.setAttribute('aria-hidden', 'false');
+}
+function closeDrawer() {
+  document.getElementById('mask').classList.remove('on');
+  var d = document.getElementById('drawer'); d.classList.remove('on'); d.setAttribute('aria-hidden', 'true');
+}
+
+document.querySelectorAll('.nav-item').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.nav-item').forEach(function (x) { x.classList.remove('on'); });
+    b.classList.add('on');
+    var v = b.getAttribute('data-v');
+    document.querySelectorAll('.view').forEach(function (s) { s.classList.toggle('on', s.id === 'v-' + v); });
+    window.scrollTo(0, 0);
+  });
+});
+
+var t1 = document.getElementById('vTabAxis'), t2 = document.getElementById('vTabList');
+t1.addEventListener('click', function () { t1.classList.add('on'); t2.classList.remove('on');
+  document.getElementById('vPaneAxis').style.display = ''; document.getElementById('vPaneList').style.display = 'none'; });
+t2.addEventListener('click', function () { t2.classList.add('on'); t1.classList.remove('on');
+  document.getElementById('vPaneAxis').style.display = 'none'; document.getElementById('vPaneList').style.display = ''; });
+
+document.querySelectorAll('.dc').forEach(function (d) {
+  d.addEventListener('click', function () {
+    document.querySelectorAll('.dc').forEach(function (x) { x.classList.remove('on'); });
+    d.classList.add('on');
+  });
+});
+
+document.querySelectorAll('[data-toggle]').forEach(function (b) {
+  b.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var it = b.closest('.issue');
+    it.classList.toggle('open');
+    b.textContent = it.classList.contains('open') ? '收起' : '展开';
+  });
+});
+
+document.querySelectorAll('table.tb tbody tr').forEach(function (tr) {
+  tr.addEventListener('click', function () { openDrawer(tr.getAttribute('data-asset')); });
+});
+document.getElementById('mask').addEventListener('click', closeDrawer);
+document.getElementById('dwX').addEventListener('click', closeDrawer);
+
+var runDiag = document.getElementById('runDiag');
+runDiag.addEventListener('click', function () {
+  var old = runDiag.textContent;
+  runDiag.textContent = '诊断中…'; runDiag.disabled = true;
+  setTimeout(function () { runDiag.textContent = old; runDiag.disabled = false; }, 1200);
+});
+
+var sov = document.getElementById('sov'), sinput = document.getElementById('sinput'), slist = document.getElementById('slist');
+var ALL = Object.keys(ASSETS).map(function (k) {
+  var a = ASSETS[k];
+  return { k: k, ic: a.ic, t: a.name, d: a.type };
+});
+function renderSearch(q) {
+  q = (q || '').toLowerCase();
+  var hit = ALL.filter(function (x) { return !q || x.t.toLowerCase().indexOf(q) > -1 || x.d.toLowerCase().indexOf(q) > -1; }).slice(0, 7);
+  slist.innerHTML = hit.length ? hit.map(function (x, i) {
+    return '<div class="sitem' + (i === 0 ? ' on' : '') + '" data-k="' + x.k + '"><span class="sq">' + x.ic + '</span><div><div class="sitem-t">' + x.t + '</div><div class="sitem-d">' + x.d + '</div></div></div>';
+  }).join('') : '<div class="sitem"><div class="sitem-d">没有匹配的资产</div></div>';
+  slist.querySelectorAll('.sitem[data-k]').forEach(function (el) {
+    el.addEventListener('click', function () { closeSearch(); openDrawer(el.getAttribute('data-k')); });
+  });
+}
+function openSearch() { sov.classList.add('on'); sinput.value = ''; renderSearch(''); setTimeout(function () { sinput.focus(); }, 30); }
+function closeSearch() { sov.classList.remove('on'); }
+document.getElementById('openSearch').addEventListener('click', openSearch);
+sinput.addEventListener('input', function () { renderSearch(sinput.value); });
+sov.addEventListener('click', function (e) { if (e.target === sov) closeSearch(); });
+document.addEventListener('keydown', function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
+  if (e.key === 'Escape') { closeSearch(); closeDrawer(); }
+  if (e.key === 'Enter' && sov.classList.contains('on')) {
+    var first = slist.querySelector('.sitem[data-k]');
+    if (first) { closeSearch(); openDrawer(first.getAttribute('data-k')); }
+  }
+});
+</script>
+</body>
+</html>
