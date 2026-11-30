@@ -64,7 +64,7 @@
 - 测试：`web/src/pages/Assets.test.tsx`、`web/src/components/assembly/AssemblyView.test.tsx` —— 六层顺序、合计、工具切换、不可接管文案
 - 验收：Scenario C1–C6；1440/800 两档无溢出
 
-### [ ] T10 资产清单接口扩展
+### [x] T10 资产清单接口扩展
 
 - 改动：`src/server/routes/assets.ts` —— 返回分布摘要（`synced/total` 与逐工具原因）、诊断角标（复用治理快照只读缓存）、技能职能字段；不新增 LLM 调用
 - 测试：`tests/unit/server/assets-routes.test.ts`（若无则新建）—— 分布口径与分发页一致、未诊断显示未诊断
