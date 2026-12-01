@@ -6,16 +6,18 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AssemblyEmptyState } from '@/components/assembly/AssemblyEmptyState';
 import { AssemblyView } from '@/components/assembly/AssemblyView';
+import { AssetListView } from '@/components/assets/AssetListView';
 import { TOOL_DISPLAY_NAME } from '@/components/connections/tool-display';
 import { api } from '@/lib/api';
+import { pickCategory, useAssetCategories } from '@/lib/use-asset-categories';
 import type { ToolStatus } from '@/types/api';
 import Vault from './Vault';
 
-type AssetView = 'assembly' | 'list';
+type AssetView = 'assembly' | 'list' | 'legacy';
 
 function viewFromSearch(params: URLSearchParams): AssetView {
   const requested = params.get('view');
-  if (requested === 'assembly' || requested === 'list') return requested;
+  if (requested === 'assembly' || requested === 'list' || requested === 'legacy') return requested;
   // 旧类别/搜索/详情深链继续进入原列表，不让 T9 改变既有行为。
   return params.has('category') || params.has('q') || params.has('asset') ? 'list' : 'assembly';
 }
@@ -33,6 +35,11 @@ export default function Assets(): JSX.Element {
   const [selectedTool, setSelectedTool] = useState('vault');
   const view = viewFromSearch(searchParams);
   const assemblyEnabled = view === 'assembly';
+  const { categories } = useAssetCategories();
+  const categoryParam = searchParams.get('category');
+  // 外部类别（技能/智能体/裁决准则）仍走各自专用视图，能力不因清单迁移而丢失（D7）
+  const externalCategory =
+    categoryParam !== null && pickCategory(categories, categoryParam)?.external === true;
 
   const toolsQuery = useQuery({
     queryKey: ['tools'],
@@ -80,21 +87,24 @@ export default function Assets(): JSX.Element {
           subtitle="装配视图看模型每次启动按什么顺序读你；资产清单看每个东西的具体内容。"
         />
       )}
-      <Tabs value={view} onValueChange={(value) => changeView(value as AssetView)} className="shrink-0">
+      <Tabs
+        value={view === 'legacy' ? 'list' : view}
+        onValueChange={(value) => changeView(value as AssetView)}
+        className="shrink-0"
+      >
         <TabsList aria-label="资产查看方式" className="h-auto w-full justify-start rounded-lg p-1 sm:w-auto">
           <TabsTrigger value="assembly">装配视图</TabsTrigger>
           <TabsTrigger value="list">资产清单</TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {view === 'list' ? (
+      {view === 'list' && !externalCategory ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <p className="mb-3 rounded-md border border-info/20 bg-info-soft/40 px-3 py-2 text-xs text-muted-foreground">
-            清单表格将在 T11 替换；当前先复用现有资产库列表，新建、编辑与分发能力保持不变。
-          </p>
-          <div className="min-h-0 min-w-0 flex-1">
-            <Vault />
-          </div>
+          <AssetListView onOpenLegacy={() => changeView('legacy')} />
+        </div>
+      ) : view === 'legacy' || (view === 'list' && externalCategory) ? (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <Vault />
         </div>
       ) : (
         <div className="flex min-w-0 flex-col gap-4">

@@ -70,7 +70,7 @@
 - 测试：`tests/unit/server/assets-routes.test.ts`（若无则新建）—— 分布口径与分发页一致、未诊断显示未诊断
 - 验收：Scenario D2/D1 的数据前提
 
-### [ ] T11 资产清单 UI
+### [x] T11 资产清单 UI
 
 - 改动：`web/src/components/assets/AssetTable.tsx`、`AssetFilters.tsx`（类别动态、职能动态聚合 >6 折叠、来源）、搜索与排序、两种空态
 - 测试：`web/src/components/assets/*.test.tsx` —— 列渲染、筛选叠加、空态区分、职能折叠

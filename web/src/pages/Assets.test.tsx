@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Assets from './Assets';
 import { api } from '@/lib/api';
-import type { AssemblyLayer, AssemblyResponse, ToolStatus } from '@/types/api';
+import type { AssemblyLayer, AssemblyResponse, AssetListItem, ToolStatus } from '@/types/api';
 
 vi.mock('./Vault', () => ({ default: (): JSX.Element => <div>vault-list-content</div> }));
 
@@ -41,6 +41,29 @@ function tool(name: string, overrides: Partial<ToolStatus> = {}): ToolStatus {
   };
 }
 
+/** 清单行夹具（中性示例名，扩展字段与 T10 接口一致） */
+function listItem(
+  id: string,
+  name: string,
+  overrides: Partial<AssetListItem> = {},
+): AssetListItem {
+  return {
+    id,
+    name,
+    category: 'rule',
+    hubPath: id,
+    source: 'manual',
+    lastModifiedAt: '2026-10-01T00:00:00.000Z',
+    size: 100,
+    distributions: [],
+    functionCategory: null,
+    origin: 'vault',
+    distribution: null,
+    diagnosis: { state: 'not_diagnosed', label: '未诊断', issueCount: null },
+    ...overrides,
+  };
+}
+
 function LocationProbe(): JSX.Element {
   const location = useLocation();
   return <div data-testid="location">{location.pathname + location.search}</div>;
@@ -65,6 +88,31 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(api, 'getTools').mockResolvedValue({ tools: [] });
   vi.spyOn(api, 'getAssembly').mockImplementation(async (id) => assembly(id));
+  vi.spyOn(api, 'listAssetsDetailed').mockResolvedValue({ items: [], total: 0 });
+  vi.spyOn(api, 'getAssetCategories').mockResolvedValue({ categories: [], declaredAt: '2026-10-01T00:00:00.000Z' });
+  vi.spyOn(api, 'getDistributions').mockResolvedValue({
+    generatedAt: '2026-10-01T00:00:00.000Z',
+    cached: false,
+    partial: false,
+    failedTools: [],
+    index: {},
+    projectTools: [],
+  });
+  vi.spyOn(api, 'getVaultRoot').mockResolvedValue({
+    root: 'D:\\AssetPlex',
+    source: 'pointer',
+    envLocked: false,
+    suggestedRoot: 'D:\\AssetPlex',
+    onSystemDrive: false,
+    isVault: true,
+    exists: true,
+    assetFileCount: 0,
+    totalBytes: 0,
+  });
+  vi.spyOn(api, 'getAsset').mockImplementation(async (id: string) => ({
+    ...listItem(id, id),
+    content: '# 正文预览',
+  }));
 });
 
 describe('Assets 装配视图与工具切换', () => {
@@ -107,25 +155,34 @@ describe('Assets 装配视图与工具切换', () => {
     expect(screen.getByText('连接工具后可看到各工具的实际装载顺序')).toBeInTheDocument();
   });
 
-  it('资产清单复用 Vault，标注 T11 占位且切回后恢复装配视图', async () => {
+  it('切到资产清单渲染表格，切回后恢复装配视图', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({ items: [listItem('rules/demo.md', '示例规则')], total: 1 });
     const user = userEvent.setup();
     renderAssets();
     await screen.findByTestId('assembly-view');
     await user.click(screen.getByRole('tab', { name: '资产清单' }));
 
-    expect(await screen.findByText('vault-list-content')).toBeInTheDocument();
-    expect(screen.getByText(/清单表格将在 T11 替换/)).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: '资产清单表格' })).toBeInTheDocument();
     expect(screen.queryByTestId('assembly-view')).not.toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/assets?view=list');
 
     await user.click(screen.getByRole('tab', { name: '装配视图' }));
     expect(await screen.findByTestId('assembly-view')).toBeInTheDocument();
-    expect(screen.queryByText('vault-list-content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: '资产清单表格' })).not.toBeInTheDocument();
   });
 
-  it('旧类别深链仍进入资产清单，保持旧页面行为', async () => {
+  it('旧类别深链仍进入资产清单，并按类别过滤', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [
+        listItem('rules/a.md', '规则A', { category: 'rule' }),
+        listItem('identity/me.md', '身份', { category: 'identity' }),
+      ],
+      total: 2,
+    });
     renderAssets('/assets?category=rule');
-    expect(await screen.findByText('vault-list-content')).toBeInTheDocument();
+
+    expect(await screen.findByText('规则A')).toBeInTheDocument();
+    expect(screen.queryByText('身份')).not.toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/assets?category=rule');
     expect(api.getAssembly).not.toHaveBeenCalled();
     expect(api.getTools).not.toHaveBeenCalled();
@@ -151,5 +208,116 @@ describe('Assets 装配视图与工具切换', () => {
     fireEvent.click(within(alert).getByRole('button', { name: '重试' }));
     expect(await screen.findByTestId('assembly-view')).toBeInTheDocument();
     expect(api.getAssembly).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('资产清单表格与筛选（D1/D3/D4/D5/D7）', () => {
+  it('渲染七列与扩展单元格，非技能行职能显示「—」', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [
+        listItem('rules/demo.md', '示例规则', {
+          origin: 'plugin',
+          diagnosis: { state: 'issues', label: '2 项问题', issueCount: 2 },
+          distribution: { synced: 2, total: 3, partial: false, tools: [] },
+        }),
+        listItem('skills/weekly/SKILL.md', '周报助手', {
+          category: 'skill',
+          functionCategory: 'writing',
+          origin: 'builtin',
+          diagnosis: { state: 'ok', label: '正常', issueCount: 0 },
+        }),
+      ],
+      total: 2,
+    });
+
+    renderAssets('/assets?view=list');
+
+    expect(await screen.findByRole('table', { name: '资产清单表格' })).toBeInTheDocument();
+    const ruleRow = screen.getByTestId('asset-row-rules/demo.md');
+    const skillRow = screen.getByTestId('asset-row-skills/weekly/SKILL.md');
+    expect(within(ruleRow).getAllByRole('cell')[2]).toHaveTextContent('—');
+    expect(within(ruleRow).getAllByRole('cell')[3]).toHaveTextContent('插件');
+    expect(within(ruleRow).getAllByRole('cell')[4]).toHaveTextContent('2/3');
+    expect(within(ruleRow).getAllByRole('cell')[6]).toHaveTextContent('2 项问题');
+    expect(within(skillRow).getAllByRole('cell')[2]).toHaveTextContent('文档写作');
+    expect(within(skillRow).getAllByRole('cell')[6]).toHaveTextContent('正常');
+  });
+
+  it('搜索与类别筛选叠加生效，计数同步变化（D4）', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [
+        listItem('rules/report.md', '写周报规则'),
+        listItem('identity/me.md', '我的身份', { category: 'identity' }),
+      ],
+      total: 2,
+    });
+
+    renderAssets('/assets?view=list');
+
+    expect(await screen.findByText('写周报规则')).toBeInTheDocument();
+    expect(screen.getByText('共 2 项')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('搜索资产名称...'), { target: { value: '周报' } });
+    expect(screen.getByText('写周报规则')).toBeInTheDocument();
+    expect(screen.queryByText('我的身份')).not.toBeInTheDocument();
+    expect(screen.getByText('共 1 项')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('按类别筛选'), { target: { value: 'rule' } });
+    expect(screen.getByText('写周报规则')).toBeInTheDocument();
+    expect(screen.getByText('共 1 项')).toBeInTheDocument();
+  });
+
+  it('资产箱为空与筛选无命中使用两种不同空态（D5）', async () => {
+    const empty = renderAssets('/assets?view=list');
+
+    expect(await screen.findByText('我的资产箱还没有资产')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '去盘点' })).toBeInTheDocument();
+    expect(screen.queryByText('当前筛选无结果')).not.toBeInTheDocument();
+    empty.unmount();
+
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [listItem('rules/demo.md', '示例规则')],
+      total: 1,
+    });
+    renderAssets('/assets?view=list');
+    await screen.findByText('示例规则');
+
+    fireEvent.change(screen.getByPlaceholderText('搜索资产名称...'), { target: { value: '不存在' } });
+    expect(screen.getByText('当前筛选无结果')).toBeInTheDocument();
+    expect(screen.queryByText('我的资产箱还没有资产')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '清除筛选' }));
+    expect(await screen.findByText('示例规则')).toBeInTheDocument();
+  });
+
+  it('旧版资产库入口保留新建/编辑/删除/分发能力说明（D7）', async () => {
+    renderAssets('/assets?view=list');
+    await screen.findByText('我的资产箱还没有资产');
+
+    expect(screen.getByText(/新建、编辑、删除、分发/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '旧版资产库' }));
+
+    expect(await screen.findByText('vault-list-content')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('view=legacy');
+  });
+
+  it('外部类别专用视图照常工作：/assets?category=skill 走旧版视图（D7）', async () => {
+    renderAssets('/assets?category=skill');
+
+    expect(await screen.findByText('vault-list-content')).toBeInTheDocument();
+    expect(api.listAssetsDetailed).not.toHaveBeenCalled();
+  });
+
+  it('点击行写入 ?asset= 深链（D6 前半）', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [listItem('rules/demo.md', '示例规则')],
+      total: 1,
+    });
+    renderAssets('/assets?view=list');
+
+    fireEvent.click(await screen.findByTestId('asset-row-rules/demo.md'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('asset=rules%2Fdemo.md'),
+    );
   });
 });

@@ -392,6 +392,58 @@ export interface AssetListResult {
   total: number;
 }
 
+// ========== 资产清单扩展字段（redesign-asset-lifecycle T10/T11） ==========
+
+/** 清单来源六值：与后端 src/server/routes/assets.ts 的 AssetOrigin 对齐 */
+export type AssetOrigin =
+  | 'vault'
+  | 'builtin'
+  | 'plugin'
+  | 'project'
+  | 'marketplace'
+  | 'unknown';
+
+/** 未同步原因闭集：未选择 / 该工具不支持此类别 / 同步失败 */
+export type AssetDistributionReason = 'not_selected' | 'unsupported' | 'failed';
+
+export interface AssetDistributionTool {
+  toolId: string;
+  toolName: string;
+  synced: boolean;
+  /** synced=true 时为 null */
+  reason: AssetDistributionReason | null;
+}
+
+/** 分布摘要（与分发页同源，前端不二次拼装） */
+export interface AssetDistributionSummary {
+  synced: number;
+  total: number;
+  tools: AssetDistributionTool[];
+  /** true = 有工具判定失败，数字可能不完整 */
+  partial: boolean;
+}
+
+/** 诊断角标三态 + 不可用降级 */
+export interface AssetDiagnosisBadge {
+  state: 'not_diagnosed' | 'ok' | 'issues' | 'unavailable';
+  label: string;
+  issueCount: number | null;
+}
+
+/** 清单行：在 Asset 上增量扩展四个只读字段 */
+export interface AssetListItem extends Asset {
+  /** 职能仅技能行有值；非技能行为 null（界面显示「—」） */
+  functionCategory: SkillFunction | null;
+  origin: AssetOrigin;
+  distribution: AssetDistributionSummary | null;
+  diagnosis: AssetDiagnosisBadge;
+}
+
+export interface ListAssetsResponse {
+  items: AssetListItem[];
+  total: number;
+}
+
 // ========== 智能体只读盘点类型 ==========
 
 export type AgentTool = 'trae' | 'codebuddy' | 'claude' | 'codex' | 'hub';

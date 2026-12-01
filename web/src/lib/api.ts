@@ -19,6 +19,7 @@ import type {
   Asset,
   AssetDetail,
   AssetListResult,
+  ListAssetsResponse,
   AssetCategoriesResponse,
   AssemblyResponse,
   DistributionIndexResponse,
@@ -270,6 +271,17 @@ export const api = {
     if (params?.search) qs.set('search', params.search);
     const q = qs.toString();
     return request<AssetListResult>(`/assets${q ? `?${q}` : ''}`);
+  },
+  /**
+   * 资产清单视图（redesign-asset-lifecycle T11）：同 GET /api/assets，
+   * 但按 T10 扩展契约读取每行的职能 / 来源 / 分布 / 诊断字段。
+   */
+  listAssetsDetailed: (params?: { category?: AssetCategoryCode; search?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.category) qs.set('category', params.category);
+    if (params?.search) qs.set('search', params.search);
+    const q = qs.toString();
+    return request<ListAssetsResponse>(`/assets${q ? `?${q}` : ''}`);
   },
   getAsset: (id: string) =>
     request<AssetDetail>(`/assets/${encodeURIComponent(id)}`),
