@@ -77,7 +77,7 @@ export function VaultRootSettingsCard(): JSX.Element {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">资产库位置</CardTitle>
+        <CardTitle className="text-base">资产箱目录</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="rounded-md border bg-muted/40 p-3 space-y-2">

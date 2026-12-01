@@ -1,5 +1,12 @@
+/**
+ * 系统设置（redesign-asset-lifecycle T14，spec I1）
+ *
+ * 四个分区按「模型配置 → 资产箱目录 → 版本与回退 → 脚本执行开关」排在最前，
+ * 其余是既有配置项，功能不降级（Scenario J1）。操作记录从 /settings/activity 进入。
+ */
+
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { HubConfig } from '@/types/api';
@@ -15,6 +22,8 @@ import { Save } from 'lucide-react';
 import { WorkspaceSettingsCard } from '@/components/settings/WorkspaceSettingsCard';
 import { VaultRootSettingsCard } from '@/components/settings/VaultRootSettingsCard';
 import { AiModelSettingsCard } from '@/components/settings/AiModelSettingsCard';
+import { VersionRollbackCard } from '@/components/settings/VersionRollbackCard';
+import { ScriptExecutionCard } from '@/components/settings/ScriptExecutionCard';
 import { toast } from '@/lib/toast-store';
 import { errorMessage } from '@/lib/error-message';
 import { APP_VERSION } from '@/lib/app-version';
@@ -31,7 +40,7 @@ function readAutoRecheck(): boolean {
   }
 }
 
-export default function Settings() {
+export default function Settings(): JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: ['hub-config'], queryFn: api.getHubConfig });
@@ -45,6 +54,11 @@ export default function Settings() {
       setDraft(JSON.parse(JSON.stringify(data)));
     }
   }, [data, draft]);
+
+  const patchHub = (patch: Partial<HubConfig['hub']>): void => {
+    setDraft((prev) => (prev ? { ...prev, hub: { ...prev.hub, ...patch } } : prev));
+    setDirty(true);
+  };
 
   const saveMutation = useMutation({
     mutationFn: () => api.saveHubConfig(draft!),
@@ -63,30 +77,40 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="设置"
-        subtitle="管理工作区与全局配置"
-        actions={dirty ? <Badge variant="warning">未保存</Badge> : undefined}
+        title="系统设置"
+        subtitle="模型、资产箱、版本与脚本执行偏好都在这里，改动只作用于你自己的机器"
+        actions={
+          <>
+            <Link
+              to="/settings/activity"
+              className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm hover:bg-accent"
+            >
+              操作记录
+            </Link>
+            {dirty && <Badge variant="warning">未保存</Badge>}
+          </>
+        }
       />
+
+      <AiModelSettingsCard />
+
+      <VaultRootSettingsCard />
+
+      <VersionRollbackCard version={APP_VERSION} hub={draft.hub} onPatch={patchHub} />
+
+      <ScriptExecutionCard />
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">核心配置</CardTitle>
+          <CardTitle className="text-base">同步与监听</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
-          <div>
-            <Label htmlFor="app-version">版本</Label>
-            <Input id="app-version" value={APP_VERSION} readOnly className="bg-muted/50" />
-          </div>
           <div>
             <Label htmlFor="sync-strategy">默认同步策略</Label>
             <select
               id="sync-strategy"
               value={draft.hub.defaultSyncStrategy}
-              onChange={(e) => {
-                draft.hub.defaultSyncStrategy = e.target.value;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
+              onChange={(e) => patchHub({ defaultSyncStrategy: e.target.value })}
               className="h-10 w-full rounded-md border bg-background px-3 text-sm"
             >
               {STRATEGY_OPTIONS.map((opt) => (
@@ -96,45 +120,16 @@ export default function Settings() {
               ))}
             </select>
           </div>
-          <div>
-            <Label>备份目录</Label>
-            <Input
-              value={draft.hub.backupDir}
-              onChange={(e) => {
-                draft.hub.backupDir = e.target.value;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-            />
-          </div>
-          <div>
-            <Label>备份保留数</Label>
-            <Input
-              type="number"
-              value={draft.hub.backupKeepCount}
-              onChange={(e) => {
-                draft.hub.backupKeepCount = parseInt(e.target.value, 10) || 0;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-            />
-          </div>
           <div className="flex items-center justify-between">
             <Label htmlFor="autowatch">自动监听</Label>
             <Switch
               id="autowatch"
               checked={draft.hub.autoWatch}
-              onCheckedChange={(v) => {
-                draft.hub.autoWatch = v;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
+              onCheckedChange={(v) => patchHub({ autoWatch: v })}
             />
           </div>
         </CardContent>
       </Card>
-
-      <VaultRootSettingsCard />
 
       <Card>
         <CardHeader>
@@ -241,8 +236,6 @@ export default function Settings() {
           </div>
         </CardContent>
       </Card>
-
-      <AiModelSettingsCard />
 
       <Card>
         <CardHeader>

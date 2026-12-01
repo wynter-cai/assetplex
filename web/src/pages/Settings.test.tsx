@@ -1,16 +1,18 @@
 /**
- * 设置页版本号与枚举中文测试（fix-trust-and-consistency I6）
+ * 设置页分区与口径测试（fix-trust-and-consistency I6 + redesign-asset-lifecycle T14）
  *
- * spec: 断言界面版本 === package.json 版本；设置页无 hybrid / 工具 id 直出
+ * spec: 断言界面版本 === package.json 版本；设置页无 hybrid / 工具 id 直出；
+ * Scenario I1：四个分区（模型配置 / 资产箱目录 / 版本与回退 / 脚本执行开关）+ 操作记录入口。
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, type RenderResult } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import Settings from './Settings';
 import { api } from '@/lib/api';
 import { APP_VERSION } from '@/lib/app-version';
+import { SCRIPT_EXECUTION_KEY } from '@/components/settings/ScriptExecutionCard';
 import type { HubConfig } from '@/types/api';
 
 vi.mock('@/lib/api', () => ({
@@ -61,6 +63,7 @@ function renderPage(): RenderResult {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
   vi.mocked(api.getHubConfig).mockResolvedValue(CONFIG);
   vi.mocked(api.getAiClassifyConfig).mockResolvedValue({ baseUrl: '', model: '', hasApiKey: false, diagnosisDepth: 'quality' });
   vi.mocked(api.getVaultRoot).mockResolvedValue({
@@ -177,5 +180,44 @@ describe('设置页资产库位置（add-vault-root-setting）', () => {
     const input = await screen.findByLabelText('新位置');
     expect(input).toBeDisabled();
     expect(screen.getByRole('button', { name: /保存位置/ })).toBeDisabled();
+  });
+});
+
+describe('设置页四个分区（redesign-asset-lifecycle T14，spec I1）', () => {
+  it('模型配置 / 资产箱目录 / 版本与回退 / 脚本执行开关 四区齐备', async () => {
+    renderPage();
+    for (const title of ['模型配置', '资产箱目录', '版本与回退', '脚本执行开关']) {
+      expect(await screen.findByText(title)).toBeInTheDocument();
+    }
+  });
+
+  it('模型配置再次明示不向外部上传资产内容', async () => {
+    renderPage();
+    const card = await screen.findByTestId('settings-ai-model');
+    expect(within(card).getByText(/不向外部上传资产内容/)).toBeInTheDocument();
+  });
+
+  it('版本与回退说明 P1 只留备份、回退在 P2，不摆出假的回退按钮', async () => {
+    renderPage();
+    const card = await screen.findByTestId('settings-version-rollback');
+    expect(within(card).getByText(/回退能力在 P2 提供/)).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /回退/ })).toBeNull();
+    expect(within(card).getByLabelText('版本')).toHaveValue(APP_VERSION);
+    expect(within(card).getByLabelText('备份保留数')).toBeInTheDocument();
+  });
+
+  it('脚本执行开关默认关闭，切换后写本机偏好并说明 P1 仅记录', async () => {
+    renderPage();
+    const toggle = await screen.findByRole('switch', { name: '脚本执行' });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(window.localStorage.getItem(SCRIPT_EXECUTION_KEY)).toBe('1');
+    expect(within(screen.getByTestId('settings-script-execution')).getByText(/P1 仅记录本机偏好/)).toBeInTheDocument();
+  });
+
+  it('操作记录入口指向 /settings/activity，不再是独立一级页', async () => {
+    renderPage();
+    const link = await screen.findByRole('link', { name: /操作记录/ });
+    expect(link).toHaveAttribute('href', '/settings/activity');
   });
 });

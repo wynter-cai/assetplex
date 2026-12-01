@@ -31,7 +31,7 @@ export function AiModelSettingsCard(): JSX.Element {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Sparkles className="h-4 w-4" />
-          AI 诊断模型
+          模型配置
           <Badge variant={configured ? 'secondary' : 'outline'} data-testid="settings-ai-status">
             {statusLabel}
           </Badge>
@@ -40,17 +40,16 @@ export function AiModelSettingsCard(): JSX.Element {
       <CardContent className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">
-            语义规则诊断、技能分类与修复建议需要接入 OpenAI 兼容模型；不配置时仅运行静态规则。
+            AI 诊断模型：语义规则诊断、技能分类与修复建议需要接入 OpenAI 兼容模型；不配置时仅运行静态规则。
           </p>
-          {configured ? (
+          <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>只请求你填写的端点，不向外部上传资产内容；Key 只存本机 ~/.assetplex/ai-config.json。</span>
+          </p>
+          {configured && (
             <p className="mt-2 text-xs text-muted-foreground" data-testid="settings-ai-detail">
               {config?.model} · {config?.baseUrl} ·{' '}
               {config?.diagnosisDepth === 'speed' ? '优先速度' : '优先深度'}
-            </p>
-          ) : (
-            <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
-              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Key 只存本机 ~/.assetplex/ai-config.json，请求直发你填写的端点</span>
             </p>
           )}
         </div>
