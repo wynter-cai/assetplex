@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -6,11 +6,12 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AssemblyEmptyState } from '@/components/assembly/AssemblyEmptyState';
 import { AssemblyView } from '@/components/assembly/AssemblyView';
+import { AssetDetailDrawer } from '@/components/assets/AssetDetailDrawer';
 import { AssetListView } from '@/components/assets/AssetListView';
 import { TOOL_DISPLAY_NAME } from '@/components/connections/tool-display';
 import { api } from '@/lib/api';
 import { pickCategory, useAssetCategories } from '@/lib/use-asset-categories';
-import type { ToolStatus } from '@/types/api';
+import type { AssemblyItem, AssetListItem, ToolStatus } from '@/types/api';
 import Vault from './Vault';
 
 type AssetView = 'assembly' | 'list' | 'legacy';
@@ -40,6 +41,45 @@ export default function Assets(): JSX.Element {
   // 外部类别（技能/智能体/裁决准则）仍走各自专用视图，能力不因清单迁移而丢失（D7）
   const externalCategory =
     categoryParam !== null && pickCategory(categories, categoryParam)?.external === true;
+
+  // 装配层条目 → 详情抽屉（C6）：条目字段不足，按 id 回查完整清单行
+  const assetParam = searchParams.get('asset');
+  const assetsQuery = useQuery({
+    queryKey: ['assets', 'list'],
+    queryFn: () => api.listAssetsDetailed(),
+    enabled: assemblyEnabled && assetParam !== null,
+  });
+  const linkedAsset = useMemo<AssetListItem | null>(() => {
+    if (assetParam === null) return null;
+    const items = assetsQuery.data?.items ?? [];
+    return items.find((item) => item.id === assetParam || item.hubPath === assetParam) ?? null;
+  }, [assetParam, assetsQuery.data]);
+  const assetLookupSettled =
+    assetParam !== null &&
+    (assetsQuery.isError || (assetsQuery.data !== undefined && !assetsQuery.isLoading));
+  const assemblyMissingId = assetLookupSettled && linkedAsset === null ? assetParam : null;
+  const assemblyTriggerRef = useRef<HTMLElement | null>(null);
+  const assemblyScrollRef = useRef<HTMLDivElement | null>(null);
+  const assemblyScrollTop = useRef(0);
+
+  const openAssemblyItem = (item: AssemblyItem): void => {
+    assemblyTriggerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    assemblyScrollTop.current = assemblyScrollRef.current?.scrollTop ?? 0;
+    const params = new URLSearchParams(searchParams);
+    params.set('view', 'assembly');
+    params.set('asset', item.id);
+    setSearchParams(params, { replace: true });
+  };
+
+  const closeAssemblyDetail = (): void => {
+    const params = new URLSearchParams(searchParams);
+    params.delete('asset');
+    setSearchParams(params, { replace: true });
+    if (assemblyScrollRef.current !== null) {
+      assemblyScrollRef.current.scrollTop = assemblyScrollTop.current;
+    }
+  };
 
   const toolsQuery = useQuery({
     queryKey: ['tools'],
@@ -107,7 +147,11 @@ export default function Assets(): JSX.Element {
           <Vault />
         </div>
       ) : (
-        <div className="flex min-w-0 flex-col gap-4">
+        <div
+          ref={assemblyScrollRef}
+          data-testid="assembly-scroll"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto"
+        >
           <section aria-label="工具切换" className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-1 text-xs font-medium text-muted-foreground">查看工具</span>
@@ -153,7 +197,36 @@ export default function Assets(): JSX.Element {
             <AssemblyView
               data={assemblyQuery.data}
               connectedToolCount={toolsQuery.isLoading ? null : connectedTools.length}
+              onSelect={openAssemblyItem}
             />
+          )}
+
+          <AssetDetailDrawer
+            asset={linkedAsset}
+            open={linkedAsset !== null}
+            onClose={closeAssemblyDetail}
+            returnFocusRef={assemblyTriggerRef}
+          />
+
+          {assemblyMissingId !== null && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center" data-testid="assembly-missing-overlay">
+              <div
+                className="absolute inset-0 bg-foreground/30"
+                aria-hidden="true"
+                onClick={closeAssemblyDetail}
+              />
+              <div
+                role="alertdialog"
+                aria-label="资产不存在或已被移动"
+                className="relative z-10 w-full max-w-sm rounded-lg border bg-background p-5 text-center shadow-xl"
+              >
+                <p className="text-sm font-semibold">资产不存在或已被移动</p>
+                <p className="mt-1 break-all text-xs text-muted-foreground">{assemblyMissingId}</p>
+                <Button size="sm" className="mt-4" onClick={closeAssemblyDetail}>
+                  关闭
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       )}

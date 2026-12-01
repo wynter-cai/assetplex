@@ -374,3 +374,71 @@ describe('资产详情抽屉与深链（D6/E1/E3）', () => {
     expect(screen.getByTestId('location')).not.toHaveTextContent('asset=');
   });
 });
+
+describe('装配层条目接入详情抽屉（C6）', () => {
+  it('点击装配层条目打开抽屉，保持装配视图并写入 view=assembly&asset=', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [listItem('identity/demo', '身份资产', { category: 'identity' })],
+      total: 1,
+    });
+    renderAssets('/assets');
+
+    const layer = await screen.findByTestId('assembly-layer-identity');
+    const trigger = within(layer).getByRole('button', { name: /identity 条目/ });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+    expect(within(dialog).getByRole('heading', { name: '身份资产' })).toBeInTheDocument();
+    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+    expect(screen.getByTestId('assembly-view')).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: '资产清单表格' })).not.toBeInTheDocument();
+    const location = screen.getByTestId('location');
+    expect(location).toHaveTextContent('view=assembly');
+    expect(location).toHaveTextContent('asset=identity%2Fdemo');
+  });
+
+  it('Esc 关闭后焦点归还装配条目，并回到原滚动位置', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [listItem('identity/demo', '身份资产', { category: 'identity' })],
+      total: 1,
+    });
+    renderAssets('/assets');
+
+    const layer = await screen.findByTestId('assembly-layer-identity');
+    const trigger = within(layer).getByRole('button', { name: /identity 条目/ });
+    const scroll = screen.getByTestId('assembly-scroll');
+    Object.defineProperty(scroll, 'scrollTop', { value: 240, writable: true });
+
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '资产详情' })).not.toBeInTheDocument(),
+    );
+    expect(scroll.scrollTop).toBe(240);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.getByTestId('location')).not.toHaveTextContent('asset=');
+    expect(screen.getByTestId('assembly-view')).toBeInTheDocument();
+  });
+
+  it('装配条目在清单中找不到时提示「资产不存在或已被移动」，不白屏', async () => {
+    renderAssets('/assets');
+
+    const layer = await screen.findByTestId('assembly-layer-identity');
+    fireEvent.click(within(layer).getByRole('button', { name: /identity 条目/ }));
+
+    expect(await screen.findByText('资产不存在或已被移动')).toBeInTheDocument();
+    expect(screen.getByTestId('assembly-view')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: '资产详情' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }));
+    expect(screen.queryByText('资产不存在或已被移动')).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).not.toHaveTextContent('asset=');
+  });
+});
