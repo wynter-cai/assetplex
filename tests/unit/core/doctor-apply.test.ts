@@ -133,6 +133,37 @@ describe('applyAssetFix', () => {
     await expect(applyAssetFix(input({ distribute: true, targets: ['toolA'] }), p)).rejects.toThrow('磁盘写入失败');
     expect(calls.some((c) => c.name.startsWith('dispatch:'))).toBe(false);
   });
+
+  // redesign-asset-lifecycle T17（spec G3）：写入前留版本——版本存储 T18 落地，这里先立接口占位
+  it('注入 versionSnapshot：在备份与写库之前收到当前整文件内容（写入前留版本）', async () => {
+    const { p } = ports();
+    const snapshots: Array<{ path: string; content: string }> = [];
+    p.versionSnapshot = (path, content) => snapshots.push({ path, content });
+    const order: string[] = [];
+    const backup = p.backup;
+    p.backup = (path) => {
+      order.push('backup');
+      return backup(path);
+    };
+    const write = p.write;
+    p.write = (path, content) => {
+      order.push('write');
+      write(path, content);
+    };
+
+    await applyAssetFix(input(), p);
+    expect(snapshots).toEqual([{ path: 'skills/demo-skill/SKILL.md', content: '旧内容\n' }]);
+    expect(order).toEqual(['backup', 'write']);
+  });
+
+  it('versionSnapshot 抛错：中止应用（不备份不写库），版本先于写入是硬前提', async () => {
+    const { p, calls } = ports();
+    p.versionSnapshot = () => {
+      throw new Error('版本快照失败');
+    };
+    await expect(applyAssetFix(input(), p)).rejects.toThrow('版本快照失败');
+    expect(calls.map((c) => c.name)).toEqual(['read']);
+  });
 });
 
 describe('undoApplyFix', () => {

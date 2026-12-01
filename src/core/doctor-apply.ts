@@ -57,6 +57,12 @@ export interface DoctorApplyPorts {
   defaultTargets(hubRelativePath: string): Promise<string[]>;
   /** 单工具分发：资产写入引擎单资产预览-执行通道，失败可 throw（聚合为 failed 项） */
   dispatchTool(tool: string, hubRelativePath: string): Promise<DoctorDispatchItem>;
+  /**
+   * 写入前留版本（redesign-asset-lifecycle T17 → T18 接入前的占位接口）：
+   * 在备份与写库之前对当前整文件内容快照；抛错即中止应用（版本先于写入是硬前提）。
+   * Node 实现待 T18 的 core/asset-version.ts 落地后接入，缺省不快照（行为不变）。
+   */
+  versionSnapshot?(hubRelativePath: string, content: string): void;
 }
 
 export interface DoctorApplyResult {
@@ -72,9 +78,12 @@ export interface DoctorApplyResult {
  * 分发逐工具独立执行、独立成败（Scenario 4：某工具失败不影响其他工具）。
  */
 export async function applyAssetFix(input: ApplyFixInput, ports: DoctorApplyPorts): Promise<DoctorApplyResult> {
-  if (ports.read(input.hubRelativePath) === null) {
+  const current = ports.read(input.hubRelativePath);
+  if (current === null) {
     throw new ApplyAssetError(input.hubRelativePath);
   }
+  // 写入前留版本（G3）：快照先于备份与写库，快照失败即中止（不冒发写入）
+  ports.versionSnapshot?.(input.hubRelativePath, current);
   const backupRef = ports.backup(input.hubRelativePath);
   ports.write(input.hubRelativePath, input.finalContent);
 

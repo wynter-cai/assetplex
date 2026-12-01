@@ -227,6 +227,7 @@ export function FixFlow(props: FixFlowProps): JSX.Element {
       {view.kind === 'confirm' && (
         <ConfirmView
           originalPath={props.hubRelativePath}
+          draftText={draftText}
           toolCandidates={toolCandidates}
           toolNames={toolNames}
           onToggleTool={(name) =>

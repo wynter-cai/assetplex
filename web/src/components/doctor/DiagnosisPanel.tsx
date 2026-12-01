@@ -65,6 +65,7 @@ export function DiagnosisPanel(props: DiagnosisPanelProps): JSX.Element | null {
   const [state, setState] = useState<PanelState>({ kind: 'idle' });
   const [aiDialogOpen, setAiDialogOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [applyHint, setApplyHint] = useState(false);
   const autoStarted = useRef(false);
   const queryClient = useQueryClient();
 
@@ -95,8 +96,8 @@ export function DiagnosisPanel(props: DiagnosisPanelProps): JSX.Element | null {
     void queryClient.invalidateQueries({ queryKey: ['doctor-summary', props.kind] });
   };
 
-  /** 忽略只影响展示与计分：本地先落状态，失败再提示，不悄悄吞错 */
-  const applyIgnored = (ruleId: string, ignored: boolean): void => {
+  /** 忽略只影响展示与计分：本地先落状态（该条退出队列），失败再提示，不悄悄吞错 */
+  const applyIgnored = (ruleId: string): void => {
     setState((prev) =>
       prev.kind === 'done'
         ? {
@@ -104,7 +105,7 @@ export function DiagnosisPanel(props: DiagnosisPanelProps): JSX.Element | null {
             report: {
               ...prev.report,
               findings: (prev.report.findings ?? []).map((item) =>
-                item.ruleId === ruleId ? { ...item, ignored } : item,
+                item.ruleId === ruleId ? { ...item, ignored: true } : item,
               ),
             },
           }
@@ -118,7 +119,7 @@ export function DiagnosisPanel(props: DiagnosisPanelProps): JSX.Element | null {
     void api
       .ignoreDiagnosisFinding({ kind: props.kind, hubRelativePath, ruleId: finding.ruleId })
       .then(() => {
-        applyIgnored(finding.ruleId, true);
+        applyIgnored(finding.ruleId);
         invalidateSummary();
       })
       .catch((err: unknown) => {
@@ -126,18 +127,9 @@ export function DiagnosisPanel(props: DiagnosisPanelProps): JSX.Element | null {
       });
   };
 
-  const restoreFinding = (finding: RuleFinding): void => {
-    if (hubRelativePath === null) return;
-    setActionError(null);
-    void api
-      .restoreDiagnosisFinding({ hubRelativePath, ruleId: finding.ruleId })
-      .then(() => {
-        applyIgnored(finding.ruleId, false);
-        invalidateSummary();
-      })
-      .catch((err: unknown) => {
-        setActionError(err instanceof Error ? err.message : String(err));
-      });
+  /** 单条问题的应用入口：应用动作统一走下方修复流（草案 + diff 确认后才写入） */
+  const applyFinding = (): void => {
+    setApplyHint(true);
   };
 
   const runDiagnose = (): Promise<DiagnosisReport> => {
@@ -186,8 +178,13 @@ export function DiagnosisPanel(props: DiagnosisPanelProps): JSX.Element | null {
           <p role="status" aria-live="polite" className="sr-only">
             {`诊断完成：${(state.report.findings ?? state.report.issues).filter((item) => !('ignored' in item && item.ignored)).length} 个问题`}
           </p>
-          <ReportView report={state.report} onIgnore={ignoreFinding} onRestore={restoreFinding} />
+          <ReportView report={state.report} onIgnore={ignoreFinding} onApply={applyFinding} />
           {actionError !== null && <p className="text-xs text-destructive">{actionError}</p>}
+          {applyHint && !state.report.mechanicalOnly && state.report.issues.some((issue) => issue.fixable) && (
+            <p data-testid="apply-entry" className="text-xs text-muted-foreground">
+              请在下方修复流勾选问题并生成草案，diff 确认后才写入。
+            </p>
+          )}
           {!state.report.mechanicalOnly && state.report.issues.some((issue) => issue.fixable) && (
             <FixFlow
               kind={props.kind}
@@ -227,11 +224,11 @@ export function DiagnosisPanel(props: DiagnosisPanelProps): JSX.Element | null {
 export function ReportView({
   report,
   onIgnore,
-  onRestore,
+  onApply,
 }: {
   report: DiagnosisReport;
   onIgnore?: (finding: RuleFinding) => void;
-  onRestore?: (finding: RuleFinding) => void;
+  onApply?: (finding: RuleFinding) => void;
 }): JSX.Element {
   const modelLabel = !report.mechanicalOnly && report.model !== '' ? report.model : null;
   // 语义未评估的原因（无 AI 配置由 mechanicalOnly 单独引导，这里只展示超时 / 超预算）
@@ -250,7 +247,7 @@ export function ReportView({
       <IssueList
         report={report}
         {...(onIgnore === undefined ? {} : { onIgnore })}
-        {...(onRestore === undefined ? {} : { onRestore })}
+        {...(onApply === undefined ? {} : { onApply })}
       />
 
       {degradedReason !== null && (

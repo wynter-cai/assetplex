@@ -21,6 +21,7 @@ vi.mock('@/lib/api', async () => {
       getHubHealth: vi.fn(),
       getDoctorSummary: vi.fn(),
       doctorDiagnose: vi.fn(),
+      ignoreDiagnosisFinding: vi.fn(),
     },
   };
 });
@@ -204,6 +205,86 @@ describe('DiagnosisPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '开始诊断' }));
     await screen.findByText(/配置 AI 端点后可诊断语义质量问题/);
     expect(screen.queryByRole('region', { name: '修复流' })).not.toBeInTheDocument();
+  });
+
+  // redesign-asset-lifecycle T17：问题四段结构与忽略清单（spec G3）
+  describe('问题结构与忽略（T17）', () => {
+    function findingReport(overrides: Partial<DiagnosisReport> = {}): DiagnosisReport {
+      return {
+        ...baseReport(),
+        findings: [
+          {
+            id: 'f1',
+            ruleId: 'skill.description-empty',
+            severity: 'high',
+            confidence: 'high',
+            source: 'rule',
+            title: 'description 为空',
+            finding: 'frontmatter 缺少 description',
+            impact: '技能无法被触发',
+            suggestion: '补一句触发描述',
+            evidence: [{ hubRelativePath: 'skills/demo-skill/SKILL.md', line: 2, snippet: 'name: demo-skill' }],
+            insufficientEvidence: false,
+            fixable: true,
+            ignored: false,
+          },
+        ],
+        ...overrides,
+      };
+    }
+
+    it('问题卡固定四段：证据（文件 + 行）/ 判定依据 / 建议 / 应用·忽略', async () => {
+      vi.mocked(api.doctorDiagnose).mockResolvedValue(findingReport());
+      renderPanel();
+      fireEvent.click(screen.getByRole('button', { name: '开始诊断' }));
+      await screen.findByText('证据（文件 + 行）');
+      expect(screen.getByText('skills/demo-skill/SKILL.md:2')).toBeInTheDocument();
+      expect(screen.getByText('判定依据')).toBeInTheDocument();
+      expect(screen.getAllByText('补一句触发描述').length).toBeGreaterThan(0);
+      expect(screen.getByText('应用 / 忽略')).toBeInTheDocument();
+    });
+
+    it('点忽略：持久化调用携带路径与规则，成功后该条退出队列并汇总条数', async () => {
+      vi.mocked(api.ignoreDiagnosisFinding).mockResolvedValue({
+        ignored: { ruleId: 'skill.description-empty', hubRelativePath: 'skills/demo-skill/SKILL.md', contentHash: 'h', ignoredAt: '2026-12-01T00:00:00.000Z' },
+        remainingForRule: 0,
+      });
+      vi.mocked(api.doctorDiagnose).mockResolvedValue(findingReport());
+      renderPanel();
+      fireEvent.click(screen.getByRole('button', { name: '开始诊断' }));
+      await screen.findByText('证据（文件 + 行）');
+      fireEvent.click(screen.getByRole('button', { name: '忽略' }));
+      await waitFor(() =>
+        expect(api.ignoreDiagnosisFinding).toHaveBeenCalledWith({
+          kind: 'skill',
+          hubRelativePath: 'skills/demo-skill/SKILL.md',
+          ruleId: 'skill.description-empty',
+        }),
+      );
+      await waitFor(() => expect(screen.queryByText('证据（文件 + 行）')).not.toBeInTheDocument());
+      expect(screen.getByText('已忽略 1 条')).toBeInTheDocument();
+    });
+
+    it('点应用修复：就地提示进入修复流（应用仍只经修复流确认写入）', async () => {
+      vi.mocked(api.doctorDiagnose).mockResolvedValue(findingReport());
+      renderPanel();
+      fireEvent.click(screen.getByRole('button', { name: '开始诊断' }));
+      await screen.findByText('证据（文件 + 行）');
+      expect(screen.queryByTestId('apply-entry')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '应用修复' }));
+      expect(screen.getByTestId('apply-entry')).toHaveTextContent(/修复流/);
+    });
+
+    it('已忽略的问题不出现在队列（服务端按内容哈希标记 ignored）', async () => {
+      vi.mocked(api.doctorDiagnose).mockResolvedValue(
+        findingReport({ findings: [findingReport().findings![0]!, { ...findingReport().findings![0]!, id: 'f2', ruleId: 'skill.other', title: '其他问题', ignored: true }] }),
+      );
+      renderPanel();
+      fireEvent.click(screen.getByRole('button', { name: '开始诊断' }));
+      await screen.findByText('证据（文件 + 行）');
+      expect(screen.queryByText('其他问题')).not.toBeInTheDocument();
+      expect(screen.getByText('已忽略 1 条')).toBeInTheDocument();
+    });
   });
 });
 

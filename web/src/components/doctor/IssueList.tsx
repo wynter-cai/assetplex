@@ -1,19 +1,14 @@
 /**
- * 单资产问题清单（refactor-asset-pipeline T8）
+ * 单资产问题清单（refactor-asset-pipeline T8 → redesign-asset-lifecycle T17）
  *
- * 优先读 `findings`（含规则编号、置信度、来源、证据）；旧响应缺 findings 时
- * 回退 `issues`，保证不空屏。单条问题可展开看证据：路径 + 行号 + 原文片段。
- * 证据不足固定文案「证据不足，无法确定」，且不冒充可修复。
+ * 优先读 `findings`（含规则编号、置信度、来源、证据），旧响应缺 findings 时回退 `issues`。
+ * 每条问题走 FindingCard 固定四段：证据（文件 + 行）/ 判定依据 / 建议 / 应用·忽略。
+ * 被忽略的问题不再出现在队列，只在「已忽略 N 条」汇总披露（恢复入口在 /diagnosis/rules）。
  */
 
-import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import type {
-  DiagnosisIssue,
-  DiagnosisReport,
-  DiagnosisSeverity,
-  RuleFinding,
-} from '@/types/api';
+import { FindingCard } from './FindingCard';
+import type { DiagnosisIssue, DiagnosisReport, DiagnosisSeverity, RuleFinding } from '@/types/api';
 
 const SEVERITY_LABEL: Record<DiagnosisSeverity, string> = {
   high: '高',
@@ -25,85 +20,6 @@ function severityVariant(severity: DiagnosisSeverity): 'destructive' | 'warning'
   if (severity === 'high') return 'destructive';
   if (severity === 'medium') return 'warning';
   return 'secondary';
-}
-
-interface FindingRowProps {
-  finding: RuleFinding;
-  onIgnore?: (finding: RuleFinding) => void;
-  onRestore?: (finding: RuleFinding) => void;
-}
-
-function FindingRow({ finding, onIgnore, onRestore }: FindingRowProps): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const evidence = finding.evidence;
-
-  return (
-    <li className="text-xs space-y-1">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant={severityVariant(finding.severity)}>{SEVERITY_LABEL[finding.severity]}</Badge>
-        <span className="font-mono text-[11px] text-muted-foreground">{finding.ruleId}</span>
-        <Badge variant="outline">{finding.source === 'llm' ? 'AI' : '规则'}</Badge>
-        <Badge variant="outline">置信度 {finding.confidence}</Badge>
-        {finding.fixable && !finding.insufficientEvidence && <Badge variant="secondary">可修复</Badge>}
-        {finding.ignored && <Badge variant="outline">已忽略</Badge>}
-        {finding.ignored
-          ? onRestore !== undefined && (
-              <button
-                type="button"
-                className="text-[11px] text-primary underline underline-offset-2"
-                onClick={() => onRestore(finding)}
-              >
-                恢复
-              </button>
-            )
-          : onIgnore !== undefined && (
-              <button
-                type="button"
-                className="text-[11px] text-primary underline underline-offset-2"
-                onClick={() => onIgnore(finding)}
-              >
-                忽略
-              </button>
-            )}
-        <button
-          type="button"
-          className="ml-auto text-[11px] text-primary underline underline-offset-2"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-        >
-          {open ? '收起证据' : '查看证据'}
-        </button>
-      </div>
-      <p className="font-medium">{finding.title || finding.finding}</p>
-      {finding.finding !== '' && finding.finding !== finding.title && (
-        <p className="text-muted-foreground">{finding.finding}</p>
-      )}
-      {finding.insufficientEvidence && (
-        <p className="text-muted-foreground">证据不足，无法确定</p>
-      )}
-      {open && (
-        <div className="rounded border bg-muted/30 p-2 space-y-1">
-          {evidence.length === 0 ? (
-            <p className="text-muted-foreground">证据不足，无法确定</p>
-          ) : (
-            evidence.map((item, index) => (
-              <div key={`${item.hubRelativePath}-${index}`}>
-                <p className="font-mono text-[11px] text-muted-foreground">
-                  {item.hubRelativePath}
-                  {item.line !== null && `:${item.line}`}
-                </p>
-                <pre className="whitespace-pre-wrap break-words font-mono text-[11px]">{item.snippet}</pre>
-              </div>
-            ))
-          )}
-          {finding.suggestion !== '' && (
-            <p className="text-muted-foreground">建议：{finding.suggestion}</p>
-          )}
-          {finding.impact !== '' && <p className="text-muted-foreground">影响：{finding.impact}</p>}
-        </div>
-      )}
-    </li>
-  );
 }
 
 /** 旧响应（无 findings）的兼容渲染：保持既有文案与准则链接 */
@@ -132,24 +48,33 @@ function LegacyRow({ issue }: { issue: DiagnosisIssue }): JSX.Element {
 
 export interface IssueListProps {
   report: DiagnosisReport;
-  /** 传入即可在单条 finding 上提供忽略 / 恢复（批量报告不传，保持只读） */
+  /** 传入即可在单条 finding 上提供忽略 / 应用（批量报告不传，保持只读） */
   onIgnore?: (finding: RuleFinding) => void;
-  onRestore?: (finding: RuleFinding) => void;
+  onApply?: (finding: RuleFinding) => void;
 }
 
-export function IssueList({ report, onIgnore, onRestore }: IssueListProps): JSX.Element {
+export function IssueList({ report, onIgnore, onApply }: IssueListProps): JSX.Element {
   const findings = report.findings;
   if (findings !== undefined && findings.length > 0) {
-    const ignoredCount = findings.filter((item) => item.ignored).length;
+    const queue = findings.filter((item) => !item.ignored);
+    const ignoredCount = findings.length - queue.length;
+    if (queue.length === 0) {
+      return (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">未发现需要处理的问题</p>
+          {ignoredCount > 0 && <p className="text-xs text-muted-foreground">已忽略 {ignoredCount} 条</p>}
+        </div>
+      );
+    }
     return (
       <div className="space-y-2">
         <ul className="space-y-2">
-          {findings.map((finding) => (
-            <FindingRow
+          {queue.map((finding) => (
+            <FindingCard
               key={finding.id}
               finding={finding}
               {...(onIgnore === undefined ? {} : { onIgnore })}
-              {...(onRestore === undefined ? {} : { onRestore })}
+              {...(onApply === undefined ? {} : { onApply })}
             />
           ))}
         </ul>

@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
+import { DiffPreview } from './DiffPreview';
 import type { DiagnosisReport, DoctorApplyResponse, FixDraftResponse, AssetWriteToolCandidate } from '@/types/api';
 
 export type FixFlowIssueEntry = { issue: DiagnosisReport['issues'][number]; index: number };
@@ -104,6 +105,8 @@ export function DraftView(props: {
 
 export function ConfirmView(props: {
   originalPath: string;
+  /** 待写入草案（应用前 diff 的对照面） */
+  draftText: string;
   toolCandidates: AssetWriteToolCandidate[];
   toolNames: string[];
   onToggleTool: (name: string) => void;
@@ -121,26 +124,30 @@ export function ConfirmView(props: {
           <OriginalPeek path={props.originalPath} />
         </div>
         <div>
-          <p className="text-xs font-medium mb-1">同步目标工具（默认全部已安装）</p>
-          {props.toolCandidates.length === 0 ? (
-            <p className="text-xs text-muted-foreground">未检测到已安装且支持该类别的工具——将只改库不同步。</p>
-          ) : (
-            <ul className="space-y-1">
-              {props.toolCandidates.map((tool) => (
-                <li key={tool.name}>
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={props.toolNames.includes(tool.name)}
-                      onChange={() => props.onToggleTool(tool.name)}
-                    />
-                    {tool.displayName}
-                  </label>
-                </li>
-              ))}
-            </ul>
-          )}
+          <p className="text-xs font-medium mb-1">应用前 diff（库内当前版本 → 草案）</p>
+          <DiffPreview hubRelativePath={props.originalPath} nextContent={props.draftText} />
         </div>
+      </div>
+      <div>
+        <p className="text-xs font-medium mb-1">同步目标工具（默认全部已安装）</p>
+        {props.toolCandidates.length === 0 ? (
+          <p className="text-xs text-muted-foreground">未检测到已安装且支持该类别的工具——将只改库不同步。</p>
+        ) : (
+          <ul className="space-y-1">
+            {props.toolCandidates.map((tool) => (
+              <li key={tool.name}>
+                <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={props.toolNames.includes(tool.name)}
+                    onChange={() => props.onToggleTool(tool.name)}
+                  />
+                  {tool.displayName}
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <Button size="sm" className="h-8 text-xs" onClick={props.onSubmit}>
         {distribute ? '确认应用并同步' : '确认应用（只改库）'}

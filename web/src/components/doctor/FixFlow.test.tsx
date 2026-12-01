@@ -144,12 +144,24 @@ describe('FixFlow 一屏确认（Scenario 2/6 + identity 警示）', () => {
   it('确认屏同屏展示：原文与草案对照、安装工具默认全勾、备份说明；未安装工具不出现', async () => {
     renderFlow();
     await toConfirm();
-    expect(screen.getByText(/原始正文/)).toBeInTheDocument();
-    expect(screen.getByText(/精简正文/)).toBeInTheDocument();
+    // 原文对照与 diff 面板都含原文行：两处可见即可
+    expect(screen.getAllByText(/原始正文/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/精简正文/).length).toBeGreaterThan(0);
     expect(screen.getByRole('checkbox', { name: /TRAE/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /Qoder/ })).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: /Ghost/ })).not.toBeInTheDocument();
     expect(screen.getByText(/旧版本将存入备份区/)).toBeInTheDocument();
+  });
+
+  it('应用前展示 diff（redesign-asset-lifecycle T17）：删除行与新增行带 -/+ 标记，应用前不触发写入', async () => {
+    renderFlow();
+    await toConfirm();
+    expect(screen.getByTestId('apply-diff')).toBeInTheDocument();
+    expect(screen.getByText('- 原始正文')).toBeInTheDocument();
+    expect(screen.getByText('+ description: 演示技能')).toBeInTheDocument();
+    expect(screen.getByText('+ 精简正文')).toBeInTheDocument();
+    // 展示 diff 阶段零写入：apply 只在显式点击确认后才被调用
+    expect(api.doctorApply).not.toHaveBeenCalled();
   });
 
   it('取消全部工具 → distribute=false 只改库（Scenario 6）', async () => {
