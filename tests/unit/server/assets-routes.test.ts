@@ -12,6 +12,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { Hono } from 'hono';
 import {
   createAssetsRoutes,
+  assetOriginOfSkill,
+  type AssetSkillMeta,
   type AssetToolState,
   type AssetsRouteDeps,
 } from '../../../src/server/routes/assets.js';
@@ -20,7 +22,6 @@ import type { DistributionIndexResponse } from '../../../src/core/distribution-i
 import type { GovernanceAssetInput, GovernanceHealth } from '../../../src/core/governance-health.js';
 import type { GovernanceSnapshot } from '../../../src/server/lib/governance-snapshot.js';
 import type { DiagnosisIssue } from '../../../src/core/types.js';
-import type { SkillFunction } from '../../../src/core/skills-inventory.js';
 
 const RULE = 'rules/demo-rule.md';
 const SKILL = 'skills/demo-skill/SKILL.md';
@@ -97,6 +98,7 @@ interface ListBody {
   items: Array<{
     id: string;
     category: string;
+    origin: string;
     functionCategory: string | null;
     distribution: {
       synced: number;
@@ -116,7 +118,8 @@ function harness(deps: AssetsRouteDeps = {}): Hono {
       listAssets: async () => ({ items: ASSETS, total: ASSETS.length }),
       getDistributions: async () => distribution({}),
       loadGovernanceSnapshot: async () => snapshot([]),
-      getSkillFunctions: async () => new Map<string, SkillFunction>([[SKILL, 'writing']]),
+      getSkills: async () =>
+        new Map<string, AssetSkillMeta>([[SKILL, { functionCategory: 'writing', origin: 'vault' }]]),
       getToolStates: async () => TOOLS,
       ...deps,
     }),
@@ -252,5 +255,44 @@ describe('GET /api/assets 职能字段', () => {
     expect(byId.get(SKILL)?.functionCategory).toBe('writing');
     expect(byId.get(RULE)?.functionCategory).toBeNull();
     expect(byId.get(MCP)?.functionCategory).toBeNull();
+  });
+});
+
+describe('GET /api/assets 来源字段', () => {
+  it('技能按沉淀溯源映射，非技能为我的资产箱', async () => {
+    const app = harness({
+      getSkills: async () =>
+        new Map<string, AssetSkillMeta>([
+          [SKILL, { functionCategory: 'writing', origin: 'marketplace' }],
+        ]),
+    });
+    const body = await getList(app);
+    const byId = new Map(body.items.map((item) => [item.id, item]));
+    expect(byId.get(SKILL)?.origin).toBe('marketplace');
+    expect(byId.get(RULE)?.origin).toBe('vault');
+    expect(byId.get(MCP)?.origin).toBe('vault');
+  });
+
+  it('技能清单读取失败时技能行标未知，不冒充我的资产箱', async () => {
+    const app = harness({
+      getSkills: async () => {
+        throw new Error('skills unavailable');
+      },
+    });
+    const body = await getList(app);
+    const byId = new Map(body.items.map((item) => [item.id, item]));
+    expect(byId.get(SKILL)?.origin).toBe('unknown');
+    expect(byId.get(RULE)?.origin).toBe('vault');
+  });
+
+  it('assetOriginOfSkill 只认沉淀前缀，推导不出用 unknown', () => {
+    expect(assetOriginOfSkill({ origin: 'vault', source: 'builtin:/x' })).toBe('builtin');
+    expect(assetOriginOfSkill({ origin: 'vault', source: 'plugin:/x' })).toBe('plugin');
+    expect(assetOriginOfSkill({ origin: 'vault', source: 'project:/x' })).toBe('project');
+    expect(assetOriginOfSkill({ origin: 'vault', source: 'marketplace:/x' })).toBe('marketplace');
+    expect(assetOriginOfSkill({ origin: 'vault', source: 'github:/x' })).toBe('marketplace');
+    expect(assetOriginOfSkill({ origin: 'vault', source: 'personal:/x' })).toBe('vault');
+    expect(assetOriginOfSkill({ origin: 'vault' })).toBe('vault');
+    expect(assetOriginOfSkill({ origin: 'vault', source: 'mystery:/x' })).toBe('unknown');
   });
 });

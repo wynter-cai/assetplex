@@ -23,7 +23,7 @@ import { getDistributions } from '../lib/distribution-context.js';
 import type { DistributionIndexResponse } from '../../core/distribution-index.js';
 import { createGovernanceSnapshot, type GovernanceSnapshot } from '../lib/governance-snapshot.js';
 import type { GovernanceAssetInput } from '../../core/governance-health.js';
-import { listSkills, type SkillFunction } from '../../core/skills-inventory.js';
+import { listSkills, type SkillFunction, type SkillInfo } from '../../core/skills-inventory.js';
 import { deriveInLibrary } from '../../core/skill-provenance.js';
 import { createAiLookup } from '../../core/skill-ai-classification.js';
 import { defaultSkillSources } from './skills.js';
@@ -67,10 +67,46 @@ export interface AssetDiagnosisBadge {
   issueCount: number | null;
 }
 
-/** 清单行：在 Asset 上增量扩展三个只读字段，旧消费者无需改动 */
+/**
+ * 清单来源（沉淀口径）：我的资产箱 / 内置 / 插件 / 项目 / 市场 / 未知。
+ * 只从技能清单的 `origin` + `source` 前缀推导；推导不出时用 unknown，不按路径猜。
+ */
+export type AssetOrigin = 'vault' | 'builtin' | 'plugin' | 'project' | 'marketplace' | 'unknown';
+
+/** 技能清单里与资产清单相关的只读字段 */
+export interface AssetSkillMeta {
+  functionCategory: SkillFunction;
+  origin: AssetOrigin;
+}
+
+/** 把技能沉淀来源映射为清单来源；非 vault 原样保留，vault 看 source 前缀 */
+export function assetOriginOfSkill(skill: Pick<SkillInfo, 'origin' | 'source'>): AssetOrigin {
+  if (skill.origin !== 'vault') {
+    if (
+      skill.origin === 'builtin' ||
+      skill.origin === 'plugin' ||
+      skill.origin === 'project' ||
+      skill.origin === 'marketplace'
+    ) {
+      return skill.origin;
+    }
+    return 'vault'; // personal 已在箱内，不另立来源
+  }
+  const source = skill.source ?? '';
+  if (source.startsWith('builtin:')) return 'builtin';
+  if (source.startsWith('plugin:')) return 'plugin';
+  if (source.startsWith('project:')) return 'project';
+  if (source.startsWith('marketplace:') || source.startsWith('github:')) return 'marketplace';
+  if (source.startsWith('personal:')) return 'vault';
+  return source.length === 0 ? 'vault' : 'unknown';
+}
+
+/** 清单行：在 Asset 上增量扩展四个只读字段，旧消费者无需改动 */
 export interface AssetListItem extends Asset {
   /** 职能仅技能行有值；非技能行一律 null（界面显示「—」） */
   functionCategory: SkillFunction | null;
+  /** 来源：技能按沉淀溯源，非技能为 vault；读不到技能清单时技能行为 unknown */
+  origin: AssetOrigin;
   distribution: AssetDistributionSummary | null;
   diagnosis: AssetDiagnosisBadge;
 }
@@ -85,7 +121,7 @@ export interface AssetsRouteDeps {
   listAssets?: (params: ListAssetsParams) => Promise<ListAssetsResult>;
   getDistributions?: () => Promise<DistributionIndexResponse>;
   loadGovernanceSnapshot?: () => Promise<GovernanceSnapshot>;
-  getSkillFunctions?: () => Promise<Map<string, SkillFunction>>;
+  getSkills?: () => Promise<Map<string, AssetSkillMeta>>;
   getToolStates?: () => Promise<AssetToolState[]>;
 }
 
@@ -160,8 +196,8 @@ export function buildDiagnosisBadge(
 /** 治理快照只读实例：load() 不带 force，命中 30 秒缓存；语义结论只查医生缓存 */
 const governanceSnapshot = createGovernanceSnapshot();
 
-/** 技能职能：只读盘点（手动覆盖 > AI 缓存 > 关键词兜底），不创建 LLM 客户端 */
-async function nodeSkillFunctions(): Promise<Map<string, SkillFunction>> {
+/** 技能只读元数据（职能 + 来源）：手动覆盖 > AI 缓存 > 关键词兜底，不创建 LLM 客户端 */
+async function nodeSkillMeta(): Promise<Map<string, AssetSkillMeta>> {
   const sources = defaultSkillSources();
   const listing = listSkills({
     fs: nodeAgentFs,
@@ -169,13 +205,18 @@ async function nodeSkillFunctions(): Promise<Map<string, SkillFunction>> {
     store: nodeSkillOverrideStore,
     aiLookup: createAiLookup(nodeAiCacheStore),
   });
-  const functions = new Map<string, SkillFunction>();
+  const metas = new Map<string, AssetSkillMeta>();
   for (const skill of listing.items) {
     if (!deriveInLibrary(skill.origin)) continue;
     const hubPath = hubRelativePathOf(skill.sourcePath, sources.vaultSkillsDir);
-    if (hubPath !== null) functions.set(hubPath, skill.functionCategory);
+    if (hubPath !== null) {
+      metas.set(hubPath, {
+        functionCategory: skill.functionCategory,
+        origin: assetOriginOfSkill(skill),
+      });
+    }
   }
-  return functions;
+  return metas;
 }
 
 /** 工具连接状态：适配器 detect（只读）+ hub.toml 的 enabled 开关 */
@@ -204,7 +245,7 @@ const DEFAULT_DEPS: Required<AssetsRouteDeps> = {
   listAssets,
   getDistributions,
   loadGovernanceSnapshot: () => governanceSnapshot.load(),
-  getSkillFunctions: nodeSkillFunctions,
+  getSkills: nodeSkillMeta,
   getToolStates: nodeToolStates,
 };
 
@@ -223,11 +264,11 @@ export function createAssetsRoutes(overrides: AssetsRouteDeps = {}): Hono {
       return c.json({ error: `无效类别：${category}，支持：${validCategories.join(', ')}` }, 400);
     }
 
-    const [listed, dist, snapshot, functions, tools] = await Promise.all([
+    const [listed, dist, snapshot, skills, tools] = await Promise.all([
       tryLoad(() => deps.listAssets({ category, search })),
       tryLoad(() => deps.getDistributions()),
       tryLoad(() => deps.loadGovernanceSnapshot()),
-      tryLoad(() => deps.getSkillFunctions()),
+      tryLoad(() => deps.getSkills()),
       tryLoad(() => deps.getToolStates()),
     ]);
     if (!listed.ok) return c.json({ error: '资产清单读取失败' }, 500);
@@ -236,17 +277,21 @@ export function createAssetsRoutes(overrides: AssetsRouteDeps = {}): Hono {
       snapshot.ok
         ? new Map(snapshot.value.assets.map((item) => [item.hubRelativePath, item]))
         : null;
-    const functionMap = functions.ok ? functions.value : new Map<string, SkillFunction>();
+    const skillMap = skills.ok ? skills.value : null;
 
-    const items: AssetListItem[] = listed.value.items.map((item: Asset) => ({
-      ...item,
-      functionCategory: item.category === 'skill' ? functionMap.get(item.hubPath) ?? null : null,
-      distribution:
-        dist.ok && tools.ok
-          ? buildDistributionSummary(item.id, dist.value.index, tools.value, dist.value.failedTools)
-          : null,
-      diagnosis: buildDiagnosisBadge(item.hubPath, snapshotMap),
-    }));
+    const items: AssetListItem[] = listed.value.items.map((item: Asset) => {
+      const meta = item.category === 'skill' && skillMap ? skillMap.get(item.hubPath) : undefined;
+      return {
+        ...item,
+        functionCategory: item.category === 'skill' ? meta?.functionCategory ?? null : null,
+        origin: item.category === 'skill' ? (skillMap ? meta?.origin ?? 'vault' : 'unknown') : 'vault',
+        distribution:
+          dist.ok && tools.ok
+            ? buildDistributionSummary(item.id, dist.value.index, tools.value, dist.value.failedTools)
+            : null,
+        diagnosis: buildDiagnosisBadge(item.hubPath, snapshotMap),
+      };
+    });
     const response: ListAssetsResponse = { items, total: listed.value.total };
     return c.json(response);
   });
