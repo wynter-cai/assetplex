@@ -14,9 +14,10 @@ export interface DiagnosisEntry {
   hint: string;
 }
 
-/** 顺序即诊断页内渲染顺序；体检报告为本页，其余三项为子页入口 */
+/** 顺序即诊断页内渲染顺序；四类对象为本页，其余为子页入口 */
 export const DIAGNOSIS_ENTRIES: DiagnosisEntry[] = [
-  { to: '/diagnosis', label: '体检报告', hint: '全库问题按类型聚类' },
+  { to: '/diagnosis', label: '四类对象', hint: '整体一致性 / 身份 / 能力目录 / 技能分区诊断' },
+  { to: '/diagnosis/report', label: '体检报告', hint: '全库问题按类型聚类' },
   { to: '/diagnosis/batch', label: '跨类别批量诊断', hint: '圈定一批资产复检' },
   { to: '/diagnosis/rules', label: '规则与忽略', hint: '规则集、用户规则与忽略清单' },
   { to: '/diagnosis/criteria', label: '裁决准则', hint: '冲突仲裁与诊断依据' },

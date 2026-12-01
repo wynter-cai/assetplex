@@ -36,6 +36,9 @@ vi.mock('./pages/Discover', () => ({ default: (): JSX.Element => <div>page-disco
 vi.mock('./pages/Settings', () => ({ default: (): JSX.Element => <div>page-settings</div> }));
 vi.mock('./pages/Projects', () => ({ default: (): JSX.Element => <div>page-projects</div> }));
 vi.mock('./pages/Duplicates', () => ({ default: (): JSX.Element => <div>page-duplicates</div> }));
+vi.mock('./pages/Diagnosis', () => ({
+  default: (): JSX.Element => <div>page-diagnosis</div>,
+}));
 vi.mock('./pages/QualityCenter', () => ({
   default: (): JSX.Element => <div>page-quality-center</div>,
 }));
@@ -157,7 +160,8 @@ describe('App 新一级路由（spec A2/A3）', () => {
   it.each([
     ['/assets', 'page-assets'],
     ['/intake', 'page-intake'],
-    ['/diagnosis', 'page-quality-center'],
+    ['/diagnosis', 'page-diagnosis'],
+    ['/diagnosis/report', 'page-quality-center'],
     ['/diagnosis/batch', 'page-quality-batch'],
     ['/diagnosis/rules', 'page-quality-rules'],
     ['/diagnosis/criteria', 'page-quality-criteria'],
@@ -191,7 +195,7 @@ describe('App 旧治理地址后退不会弹回（spec A2）', () => {
     await waitFor(() =>
       expect(screen.getByTestId('probe-location').textContent).toBe('/diagnosis'),
     );
-    expect(await screen.findByText('page-quality-center')).toBeInTheDocument();
+    expect(await screen.findByText('page-diagnosis')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '后退' }));
     await waitFor(() => expect(screen.getByTestId('probe-location').textContent).toBe('/assets'));

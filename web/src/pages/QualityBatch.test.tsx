@@ -158,8 +158,8 @@ describe('QualityBatch 跨类别批量诊断', () => {
     // MCP 不可诊断：标注并禁用勾选
     const mcp = screen.getByText('MCP（暂不支持诊断）');
     expect(mcp).toBeInTheDocument();
-    // 返回入口走新地址（redesign-asset-lifecycle T13）
-    expect(screen.getByRole('link', { name: /返回体检报告/ })).toHaveAttribute('href', '/diagnosis');
+    // 返回入口指向体检报告子页（redesign-asset-lifecycle T16：/diagnosis 改为四类对象首页）
+    expect(screen.getByRole('link', { name: /返回体检报告/ })).toHaveAttribute('href', '/diagnosis/report');
   });
 
   it('预估失败时禁用发起并说明原因（Scenario 3.2 缺字段口径）', async () => {

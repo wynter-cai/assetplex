@@ -9,6 +9,7 @@ import Settings from './pages/Settings';
 import Projects from './pages/Projects';
 import Duplicates from './pages/Duplicates';
 import QualityCenter from './pages/QualityCenter';
+import Diagnosis from './pages/Diagnosis';
 import QualityRules from './pages/QualityRules';
 import QualityBatch from './pages/QualityBatch';
 import Activities from './pages/Activities';
@@ -78,7 +79,9 @@ export default function App(): JSX.Element {
         {/* 四项一级页：本轮先桥接旧页面，后续任务再替换本体 */}
         <Route path="/assets" element={<Assets />} />
         <Route path="/intake" element={<Intake />} />
-        <Route path="/diagnosis" element={<QualityCenter />} />
+        {/* 诊断首页：四类对象分区（redesign-asset-lifecycle T16，spec G2）；体检报告降为子页 */}
+        <Route path="/diagnosis" element={<Diagnosis />} />
+        <Route path="/diagnosis/report" element={<QualityCenter />} />
         <Route path="/diagnosis/batch" element={<QualityBatch />} />
         <Route path="/diagnosis/rules" element={<QualityRules />} />
         <Route path="/diagnosis/criteria" element={<CriteriaView />} />

@@ -127,7 +127,7 @@ export default function QualityBatch(): JSX.Element {
   return (
     <div className="space-y-4 p-6">
       <header className="space-y-1">
-        <Link to="/diagnosis" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
+        <Link to="/diagnosis/report" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" />
           返回体检报告
         </Link>
