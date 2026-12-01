@@ -5,7 +5,7 @@
  */
 
 import { Copy, Link2, SkipForward, Layers, type LucideIcon } from 'lucide-react';
-import type { SyncPlan } from '@/types/api';
+import type { SyncPlan, SyncPlanItem } from '@/types/api';
 
 export const TOOL_DISPLAY_NAME: Record<string, string> = {
   'trae-cn': 'TRAE 中国版',
@@ -37,7 +37,12 @@ export const FALLBACK_ACTION_META: { label: string; variant: BadgeVariant; icon:
   icon: Layers,
 };
 
+/** 待同步条目：跳过项属于「不用动」，不计入待同步（唯一口径） */
+export function pendingItems(plan: SyncPlan): SyncPlanItem[] {
+  return plan.items.filter((entry) => entry.action !== 'skip');
+}
+
 /** 某个工具计划里需要写入的条目数与冲突数（唯一口径来自 summarizeImpact） */
 export function actionableCount(plan: SyncPlan): number {
-  return plan.items.filter((entry) => entry.action !== 'skip').length;
+  return pendingItems(plan).length;
 }

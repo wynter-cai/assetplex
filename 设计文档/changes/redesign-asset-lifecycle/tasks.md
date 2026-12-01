@@ -82,7 +82,7 @@
 - 测试：抽屉内容、`?asset=` 刷新恢复、资产不存在提示、Esc 关闭焦点归还
 - 验收：Scenario D6/E1/E3；P2 的 E2 增强留空位不实现
 
-### [ ] T13 诊断与分发页迁移（功能不降级）
+### [x] T13 诊断与分发页迁移（功能不降级）
 
 - 改动：`/diagnosis/*` 挂现有 `QualityCenter/QualityBatch/QualityRules/CriteriaView/Duplicates`；`/distribution` 新建合并页（工具卡 + 待同步，复用 `Connections` 与 `Sync` 组件）；`/distribution/tools` 保留连接管理
 - 测试：路由测试 + 现有页面测试路径断言更新

@@ -2,7 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import Assets from './pages/Assets';
 import Connections from './pages/Connections';
-import Sync from './pages/Sync';
+import Distribution from './pages/Distribution';
 import Intake from './pages/Intake';
 import Discover from './pages/Discover';
 import Settings from './pages/Settings';
@@ -84,7 +84,7 @@ export default function App(): JSX.Element {
         <Route path="/diagnosis/criteria" element={<CriteriaView />} />
         {/* 重复项入口并入诊断页，不新增一级导航（spec G1） */}
         <Route path="/diagnosis/duplicates" element={<Duplicates />} />
-        <Route path="/distribution" element={<Sync />} />
+        <Route path="/distribution" element={<Distribution />} />
         <Route path="/distribution/tools" element={<Connections />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/settings/activity" element={<Activities />} />

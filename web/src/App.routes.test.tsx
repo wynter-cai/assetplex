@@ -29,7 +29,7 @@ vi.mock('./components/ui/toast', () => ({ Toaster: (): null => null }));
 
 vi.mock('./pages/Assets', () => ({ default: (): JSX.Element => <div>page-assets</div> }));
 vi.mock('./pages/Connections', () => ({ default: (): JSX.Element => <div>page-connections</div> }));
-vi.mock('./pages/Sync', () => ({ default: (): JSX.Element => <div>page-sync</div> }));
+vi.mock('./pages/Distribution', () => ({ default: (): JSX.Element => <div>page-distribution</div> }));
 vi.mock('./pages/Import', () => ({ default: (): JSX.Element => <div>page-import</div> }));
 vi.mock('./pages/Intake', () => ({ default: (): JSX.Element => <div>page-intake</div> }));
 vi.mock('./pages/Discover', () => ({ default: (): JSX.Element => <div>page-discover</div> }));
@@ -162,7 +162,7 @@ describe('App 新一级路由（spec A2/A3）', () => {
     ['/diagnosis/rules', 'page-quality-rules'],
     ['/diagnosis/criteria', 'page-quality-criteria'],
     ['/diagnosis/duplicates', 'page-duplicates'],
-    ['/distribution', 'page-sync'],
+    ['/distribution', 'page-distribution'],
     ['/distribution/tools', 'page-connections'],
     ['/settings', 'page-settings'],
     ['/settings/activity', 'page-activities'],
