@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { ToolSyncCard } from '@/components/distribution/ToolSyncCard';
 import { PendingPlan } from '@/components/distribution/PendingPlan';
 import { SyncActionBar } from '@/components/sync/SyncActionBar';
+import { SyncPreviewDialog } from '@/components/sync/SyncPreviewDialog';
 import { SyncResultCard } from '@/components/sync/SyncResultCard';
 import { actionableCount, pendingItems } from '@/components/sync/sync-display';
 import { useAssetCategories } from '@/lib/use-asset-categories';
@@ -30,6 +31,8 @@ export default function Distribution(): JSX.Element {
   /** 默认全部勾选，因此只记「被取消」的工具，避免计划到达后覆盖用户操作 */
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [dryRun, setDryRun] = useState(false);
+  /** 影响预览确认框（T19，spec H2）：执行模式先预览确认，确认前零写入 */
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const toolsQuery = useQuery({ queryKey: ['tools'], queryFn: api.getTools });
   const planQuery = useQuery({ queryKey: ['sync-plan'], queryFn: () => api.getSyncPlan() });
@@ -229,7 +232,22 @@ export default function Distribution(): JSX.Element {
         impact={impact}
         dryRun={dryRun}
         pending={runMutation.isPending}
-        onRun={() => runMutation.mutate()}
+        onRun={() => {
+          // 预览模式只计算不写入，直接走原链路；执行模式先弹影响预览，确认才写
+          if (dryRun) runMutation.mutate();
+          else setPreviewOpen(true);
+        }}
+      />
+
+      <SyncPreviewDialog
+        open={previewOpen}
+        plans={targetPlans}
+        pending={runMutation.isPending}
+        onConfirm={() => {
+          setPreviewOpen(false);
+          runMutation.mutate();
+        }}
+        onCancel={() => setPreviewOpen(false)}
       />
     </div>
   );

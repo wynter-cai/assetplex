@@ -73,6 +73,16 @@ export interface LintWarning {
   tool?: string;
 }
 
+/** 单条同步条目的执行状态（redesign-asset-lifecycle T19，spec H2 逐项回显） */
+export interface SyncResultItem {
+  /** 写入的目标路径 */
+  targetPath: string;
+  /** 执行结果：written 已写入 / skipped 已跳过 / failed 失败 */
+  status: 'written' | 'skipped' | 'failed';
+  /** skip 原因或失败原因 */
+  reason?: string;
+}
+
 /** 同步结果 */
 export interface SyncResult {
   tool: string;
@@ -87,6 +97,8 @@ export interface SyncResult {
   warnings: string[];
   /** 耗时（毫秒） */
   durationMs: number;
+  /** 逐项执行状态（T19）；聚合计数与 errors 口径不变 */
+  items?: SyncResultItem[];
 }
 
 /** 同步动作类型 */

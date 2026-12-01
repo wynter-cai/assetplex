@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -364,6 +364,70 @@ describe('SyncEngine', () => {
       const results = await engine.reverseImport({ tool: 'codex' });
 
       expect(results).toHaveLength(0);
+    });
+  });
+
+  describe('run 逐项执行状态（redesign-asset-lifecycle T19，spec H2）', () => {
+    it('执行后逐项回显 written/skipped 状态，聚合计数保持不变', async () => {
+      const traeCnDir = join(testDir, 'trae-cn');
+      mkdirSync(traeCnDir, { recursive: true });
+      mkdirSync(join(traeCnDir, 'memory'), { recursive: true });
+      writeFileSync(join(traeCnDir, 'argv.json'), '{}');
+
+      makeHubContent();
+
+      const config = makeTestConfig(traeCnDir);
+      const adapter = new TraeCnAdapter();
+      (adapter as unknown as { defaultConfigDir: string }).defaultConfigDir = traeCnDir;
+      const engine = new SyncEngine(config, [adapter]);
+
+      const results = await engine.run({});
+
+      expect(results).toHaveLength(1);
+      const result = results[0];
+      expect(result.items).toBeDefined();
+      // 逐项数 = 全部计划条目数（含 skip）
+      expect(result.items?.length).toBe(4);
+      // 每项带目标路径与闭集状态
+      for (const entry of result.items ?? []) {
+        expect(entry.targetPath.length).toBeGreaterThan(0);
+        expect(['written', 'skipped', 'failed']).toContain(entry.status);
+      }
+      // written 数与聚合计数一致；skip 项带原因
+      const written = (result.items ?? []).filter((e) => e.status === 'written');
+      const skipped = (result.items ?? []).filter((e) => e.status === 'skipped');
+      expect(written.length).toBe(result.itemCount);
+      expect(skipped.length).toBe(result.skippedCount);
+      for (const entry of skipped) {
+        expect(entry.reason).toBeTruthy();
+      }
+    });
+
+    it('apply 抛错时该项标为 failed 并带失败原因，其余项不受影响', async () => {
+      const traeCnDir = join(testDir, 'trae-cn');
+      mkdirSync(traeCnDir, { recursive: true });
+      mkdirSync(join(traeCnDir, 'memory'), { recursive: true });
+      writeFileSync(join(traeCnDir, 'argv.json'), '{}');
+
+      makeHubContent();
+
+      const config = makeTestConfig(traeCnDir);
+      // apply 一律抛错，模拟写失败
+      const adapter = new TraeCnAdapter();
+      (adapter as unknown as { defaultConfigDir: string }).defaultConfigDir = traeCnDir;
+      vi.spyOn(adapter, 'apply').mockRejectedValue(new Error('demo write failure'));
+
+      const engine = new SyncEngine(config, [adapter]);
+      const results = await engine.run({});
+
+      const result = results[0];
+      expect(result.success).toBe(false);
+      expect(result.errors.length).toBeGreaterThan(0);
+      const failed = (result.items ?? []).filter((e) => e.status === 'failed');
+      expect(failed.length).toBe(result.errors.length);
+      for (const entry of failed) {
+        expect(entry.reason).toContain('demo write failure');
+      }
     });
   });
 

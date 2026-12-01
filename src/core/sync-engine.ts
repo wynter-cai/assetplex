@@ -21,6 +21,7 @@ import type {
   SyncPlan,
   SyncPlanItem,
   SyncResult,
+  SyncResultItem,
   SyncOptions,
   SyncAction,
   ToolInventory,
@@ -224,6 +225,7 @@ export class SyncEngine {
     const startTime = Date.now();
     const errors: string[] = [];
     const warnings: string[] = [];
+    const itemStatuses: SyncResultItem[] = [];
     let itemCount = 0;
     let skippedCount = 0;
 
@@ -243,6 +245,11 @@ export class SyncEngine {
     for (const planItem of plan.items) {
       if (planItem.action === 'skip') {
         skippedCount++;
+        itemStatuses.push({
+          targetPath: planItem.target.targetPath,
+          status: 'skipped',
+          reason: planItem.reason ?? '已跳过',
+        });
         if (planItem.reason) {
           log.debug(`[${plan.tool}] 跳过: ${planItem.reason}`);
         }
@@ -252,10 +259,16 @@ export class SyncEngine {
       try {
         await adapter.apply(planItem.item, planItem.target);
         itemCount++;
+        itemStatuses.push({ targetPath: planItem.target.targetPath, status: 'written' });
         log.debug(`[${plan.tool}] ✓ ${planItem.target.targetPath}`);
       } catch (err) {
         const msg = `${planItem.target.targetPath}: ${(err as Error).message}`;
         errors.push(msg);
+        itemStatuses.push({
+          targetPath: planItem.target.targetPath,
+          status: 'failed',
+          reason: (err as Error).message,
+        });
         log.warn(`[${plan.tool}] ✗ ${msg}`);
       }
     }
@@ -270,6 +283,7 @@ export class SyncEngine {
       errors,
       warnings,
       durationMs: Date.now() - startTime,
+      items: itemStatuses,
     };
   }
 

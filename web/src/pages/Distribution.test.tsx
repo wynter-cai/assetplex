@@ -172,20 +172,37 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
     expect(within(section).queryByText('identity/profile.md')).toBeNull();
   });
 
-  it('一键同步以有待同步项的已连接工具调用同步接口', async () => {
+  it('一键同步先弹影响预览，确认后才调用同步接口', async () => {
     renderPage();
     const button = await screen.findByRole('button', { name: /执行同步/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
+    // 确认前零写入
+    expect(api.runSync).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('sync-preview-dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('sync-confirm'));
     await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], false));
   });
 
-  it('预览开关打开后一键同步走 dryRun', async () => {
+  it('取消影响预览后不执行同步', async () => {
+    renderPage();
+    const button = await screen.findByRole('button', { name: /执行同步/ });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('button', { name: '取消' }));
+    expect(api.runSync).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.queryByTestId('sync-preview-dialog')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('预览开关打开后一键同步走 dryRun，不弹确认框', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('switch', { name: '预览模式' }));
     const button = await screen.findByRole('button', { name: /生成预览/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
+    expect(screen.queryByTestId('sync-preview-dialog')).toBeNull();
     await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], true));
   });
 
@@ -206,12 +223,76 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
     const button = screen.getByRole('button', { name: /执行同步/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
+    fireEvent.click(await screen.findByTestId('sync-confirm'));
     await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], false));
   });
 
   it('影响范围逐字显示，与同步页同一口径', async () => {
     renderPage();
     expect(await screen.findByText('将影响 1 个工具 · 2 项变更 · 1 项冲突')).toBeInTheDocument();
+  });
+});
+
+describe('分发影响预览（redesign-asset-lifecycle T19，spec H2）', () => {
+  it('预览框按 新增/覆盖/跳过 分类并展示原因，跳过项也进预览', async () => {
+    renderPage();
+    const run = await screen.findByRole('button', { name: /执行同步/ });
+    await waitFor(() => expect(run).toBeEnabled());
+    fireEvent.click(run);
+    const dialog = await screen.findByTestId('sync-preview-dialog');
+    // 分类标签与条目（精确匹配徽章文案，不与摘要行混算）
+    expect(within(dialog).getByText('新增')).toBeInTheDocument();
+    expect(within(dialog).getByText('覆盖')).toBeInTheDocument();
+    expect(within(dialog).getByText('跳过')).toBeInTheDocument();
+    // 新增条目
+    expect(within(dialog).getByText('skills/demo-skill/SKILL.md')).toBeInTheDocument();
+    // 覆盖条目带预警原文
+    expect(within(dialog).getByText('目标已存在，将被覆盖')).toBeInTheDocument();
+    // 跳过条目带原因（待同步清单里不出现，预览里如实列出）
+    expect(within(dialog).getByText('identity/profile.md')).toBeInTheDocument();
+    // 摘要计数
+    expect(within(dialog).getByTestId('sync-preview-summary')).toHaveTextContent(
+      '新增 1 · 覆盖 1 · 跳过 1',
+    );
+  });
+
+  it('确认前不触发任何写接口（零写入）', async () => {
+    renderPage();
+    const run = await screen.findByRole('button', { name: /执行同步/ });
+    await waitFor(() => expect(run).toBeEnabled());
+    fireEvent.click(run);
+    await screen.findByTestId('sync-preview-dialog');
+    expect(api.runSync).not.toHaveBeenCalled();
+  });
+
+  it('同步后逐项回显 written/skipped/failed 状态', async () => {
+    vi.mocked(api.runSync).mockResolvedValue({
+      results: [
+        {
+          tool: 'trae-cn',
+          success: false,
+          itemCount: 1,
+          skippedCount: 1,
+          errors: ['tool/rules/demo.md: demo write failure'],
+          warnings: [],
+          durationMs: 12,
+          items: [
+            { targetPath: 'tool/skills/demo-skill/SKILL.md', status: 'written' },
+            { targetPath: 'tool/rules/demo.md', status: 'failed', reason: 'demo write failure' },
+          ],
+        },
+      ],
+    } as never);
+    renderPage();
+    const run = await screen.findByRole('button', { name: /执行同步/ });
+    await waitFor(() => expect(run).toBeEnabled());
+    fireEvent.click(run);
+    fireEvent.click(await screen.findByTestId('sync-confirm'));
+    const card = await screen.findByTestId('sync-result-card-trae-cn');
+    expect(await within(card).findByTestId('sync-item-written')).toHaveTextContent(
+      'tool/skills/demo-skill/SKILL.md',
+    );
+    expect(within(card).getByTestId('sync-item-failed')).toHaveTextContent('demo write failure');
   });
 });
 
