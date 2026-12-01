@@ -321,3 +321,56 @@ describe('资产清单表格与筛选（D1/D3/D4/D5/D7）', () => {
     );
   });
 });
+
+describe('资产详情抽屉与深链（D6/E1/E3）', () => {
+  it('带 asset 深链直接打开抽屉，刷新后仍恢复同一资产', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [listItem('rules/demo.md', '示例规则')],
+      total: 1,
+    });
+    renderAssets('/assets?view=list&asset=rules%2Fdemo.md');
+
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+    expect(within(dialog).getByRole('heading', { name: '示例规则' })).toBeInTheDocument();
+    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('asset=rules%2Fdemo.md');
+  });
+
+  it('资产不存在时提示「资产不存在或已被移动」，不白屏', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [listItem('rules/demo.md', '示例规则')],
+      total: 1,
+    });
+    renderAssets('/assets?view=list&asset=rules%2Fmissing.md');
+
+    expect(await screen.findByText('资产不存在或已被移动')).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: '资产清单表格' })).toBeInTheDocument();
+  });
+
+  it('Esc 关闭后焦点归还触发行，并回到原滚动位置', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [listItem('rules/demo.md', '示例规则')],
+      total: 1,
+    });
+    renderAssets('/assets?view=list');
+
+    const row = await screen.findByTestId('asset-row-rules/demo.md');
+    const scroll = screen.getByTestId('asset-list-scroll');
+    Object.defineProperty(scroll, 'scrollTop', { value: 320, writable: true });
+
+    row.focus();
+    fireEvent.click(row);
+
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '资产详情' })).not.toBeInTheDocument(),
+    );
+    expect(scroll.scrollTop).toBe(320);
+    expect(document.activeElement).toBe(row);
+    expect(screen.getByTestId('location')).not.toHaveTextContent('asset=');
+  });
+});

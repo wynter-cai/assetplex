@@ -30,10 +30,16 @@ interface AssetEditorProps {
   onSwitchToEdit?: () => void;
   /** 详情内分发：复用资产库既有的同步管理对话框（refactor-asset-pipeline T10） */
   onDistribute?: (asset: Asset) => void;
+  /** 抽屉复用只读正文时隐藏自身标题栏（默认显示，保持旧行为） */
+  showHeader?: boolean;
+  /** 抽屉复用只读正文时隐藏底部操作（默认显示，保持旧行为） */
+  showFooter?: boolean;
+  /** 只读正文时是否显示医生面板（抽屉自带「去诊断」入口，默认显示） */
+  showDoctor?: boolean;
 }
 
 /** 把 Hub 相对路径拼成绝对路径展示（Windows 用反斜杠，其余用正斜杠） */
-function joinDisplayPath(root: string, relative: string): string {
+export function joinDisplayPath(root: string, relative: string): string {
   const sep = /^[A-Za-z]:/.test(root) ? '\\' : '/';
   const trimmedRoot = root.replace(/[\\/]+$/, '');
   const trimmedRel = relative.replace(/^[\\/]+/, '');
@@ -49,6 +55,9 @@ export function AssetEditor({
   onSave,
   onSwitchToEdit,
   onDistribute,
+  showHeader = true,
+  showFooter = true,
+  showDoctor = true,
 }: AssetEditorProps): JSX.Element {
   const isReadOnly = mode === 'view';
   const [name, setName] = useState(asset?.name ?? '');
@@ -94,6 +103,7 @@ export function AssetEditor({
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg">
+      {showHeader && (
       <Card className="flex-shrink-0 rounded-none border-0 border-b">
         <CardHeader className="py-3 px-4">
           <div className="flex items-center justify-between">
@@ -133,11 +143,12 @@ export function AssetEditor({
           )}
         </CardContent>
       </Card>
+      )}
 
       <div className="flex-1 overflow-hidden">
         {isReadOnly ? (
           <div className="h-full overflow-auto p-4 prose prose-sm max-w-none">
-            {doctorKind !== null && asset !== undefined && asset !== null && (
+            {showDoctor && doctorKind !== null && asset !== undefined && asset !== null && (
               <div className="mb-3 max-w-none">
                 <DiagnosisPanel
                   kind={doctorKind}
@@ -160,6 +171,7 @@ export function AssetEditor({
         )}
       </div>
 
+      {showFooter && (
       <div className="border-t p-3 flex items-center justify-end gap-2 flex-shrink-0">
         {isReadOnly ? (
           <Button size="sm" onClick={onSwitchToEdit}>
@@ -181,6 +193,7 @@ export function AssetEditor({
           </>
         )}
       </div>
+      )}
     </div>
   );
 }

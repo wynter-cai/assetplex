@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PackageOpen } from 'lucide-react';
@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { toast } from '@/lib/toast-store';
 import { useAssetCategories } from '@/lib/use-asset-categories';
 import { useAssetDeepLink } from '@/lib/use-asset-deep-link';
+import { AssetDetailDrawer } from './AssetDetailDrawer';
 import { AssetFilters } from './AssetFilters';
 import { AssetTable } from './AssetTable';
 import {
@@ -17,6 +18,7 @@ import {
   isAssetListFilterActive,
 } from './asset-list-model';
 import type { AssetListFilters } from './asset-list-model';
+import type { Asset } from '@/types/api';
 
 interface AssetListViewProps {
   /** 切到旧版资产库：新建 / 编辑 / 删除 / 分发入口都在那里 */
@@ -65,7 +67,13 @@ export function AssetListView({ onOpenLegacy }: AssetListViewProps): JSX.Element
     [items, effectiveFilters, categories],
   );
 
+  const [missingPath, setMissingPath] = useState<string | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const savedScroll = useRef(0);
+
   const handleAssetMissing = useCallback((path: string): void => {
+    setMissingPath(path);
     toast.info('资产不存在或已被移动', { description: `路径：${path}` });
   }, []);
 
@@ -78,6 +86,23 @@ export function AssetListView({ onOpenLegacy }: AssetListViewProps): JSX.Element
     onAssetMissing: handleAssetMissing,
     autoExpandEnabled: false,
   });
+
+  const selectedItem =
+    deepLink.selectedAsset === null
+      ? null
+      : items.find((item) => item.id === deepLink.selectedAsset?.id) ?? null;
+
+  const openAsset = (asset: Asset): void => {
+    triggerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    savedScroll.current = scrollRef.current?.scrollTop ?? 0;
+    deepLink.openView(asset);
+  };
+
+  const closeDetail = (): void => {
+    deepLink.closeDetail();
+    if (scrollRef.current !== null) scrollRef.current.scrollTop = savedScroll.current;
+  };
 
   const clearFilters = (): void => {
     setFilters({ ...DEFAULT_ASSET_LIST_FILTERS, category: lockedCategory ?? 'all' });
@@ -131,12 +156,16 @@ export function AssetListView({ onOpenLegacy }: AssetListViewProps): JSX.Element
               </Button>
             </div>
           ) : (
-            <div className="min-h-0 flex-1 overflow-auto rounded-lg border" data-testid="asset-list-scroll">
+            <div
+              ref={scrollRef}
+              className="min-h-0 flex-1 overflow-auto rounded-lg border"
+              data-testid="asset-list-scroll"
+            >
               <AssetTable
                 items={visibleItems}
                 categories={categories}
-                selectedId={deepLink.selectedAsset?.id ?? null}
-                onSelect={deepLink.openView}
+                selectedId={selectedItem?.id ?? null}
+                onSelect={openAsset}
               />
             </div>
           )}
@@ -147,6 +176,34 @@ export function AssetListView({ onOpenLegacy }: AssetListViewProps): JSX.Element
         <p className="text-xs text-muted-foreground">
           已应用筛选；<button type="button" className="underline" onClick={clearFilters}>清除筛选</button>
         </p>
+      )}
+
+      <AssetDetailDrawer
+        asset={selectedItem}
+        open={selectedItem !== null}
+        onClose={closeDetail}
+        returnFocusRef={triggerRef}
+      />
+
+      {missingPath !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" data-testid="asset-missing-overlay">
+          <div
+            className="absolute inset-0 bg-foreground/30"
+            aria-hidden="true"
+            onClick={() => setMissingPath(null)}
+          />
+          <div
+            role="alertdialog"
+            aria-label="资产不存在或已被移动"
+            className="relative z-10 w-full max-w-sm rounded-lg border bg-background p-5 text-center shadow-xl"
+          >
+            <p className="text-sm font-semibold">资产不存在或已被移动</p>
+            <p className="mt-1 break-all text-xs text-muted-foreground">{missingPath}</p>
+            <Button size="sm" className="mt-4" onClick={() => setMissingPath(null)}>
+              关闭
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

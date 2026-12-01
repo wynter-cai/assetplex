@@ -76,7 +76,7 @@
 - 测试：`web/src/components/assets/*.test.tsx` —— 列渲染、筛选叠加、空态区分、职能折叠
 - 验收：Scenario D1/D3/D4/D5/D7
 
-### [ ] T12 资产详情抽屉与深链
+### [x] T12 资产详情抽屉与深链
 
 - 改动：`web/src/components/assets/AssetDetailDrawer.tsx`（复用 `AssetEditor` 只读态与 `DistributionBadge`）、`useAssetDeepLink` 支持 `/assets?asset=<id>`
 - 测试：抽屉内容、`?asset=` 刷新恢复、资产不存在提示、Esc 关闭焦点归还
