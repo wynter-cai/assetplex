@@ -13,6 +13,7 @@ import { AlertTriangle, Boxes } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ClusterList } from '@/components/quality/ClusterList';
+import { DiagnosisNav } from '@/components/diagnosis/DiagnosisNav';
 import { HomeHero } from '@/components/home/HomeHero';
 import { api } from '@/lib/api';
 
@@ -37,6 +38,7 @@ export default function QualityCenter(): JSX.Element {
             待处理 {overview.pendingTotal} 项（与首页同源）
           </p>
         )}
+        <DiagnosisNav />
       </header>
 
       {overviewQuery.isLoading && (

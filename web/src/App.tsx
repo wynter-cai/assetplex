@@ -82,6 +82,8 @@ export default function App(): JSX.Element {
         <Route path="/diagnosis/batch" element={<QualityBatch />} />
         <Route path="/diagnosis/rules" element={<QualityRules />} />
         <Route path="/diagnosis/criteria" element={<CriteriaView />} />
+        {/* 重复项入口并入诊断页，不新增一级导航（spec G1） */}
+        <Route path="/diagnosis/duplicates" element={<Duplicates />} />
         <Route path="/distribution" element={<Sync />} />
         <Route path="/distribution/tools" element={<Connections />} />
         <Route path="/settings" element={<Settings />} />
@@ -91,7 +93,6 @@ export default function App(): JSX.Element {
         <Route path="/identity" element={<IdentityWorkbench />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/discover" element={<Discover />} />
-        <Route path="/duplicates" element={<Duplicates />} />
 
         {/* 旧地址：全部替换式跳转，不新增历史记录（spec A2） */}
         <Route path="/vault" element={<LegacyVaultRedirect />} />
@@ -108,6 +109,7 @@ export default function App(): JSX.Element {
         <Route path="/sync" element={<Navigate to="/distribution" replace />} />
         <Route path="/swap" element={<Navigate to="/distribution" replace />} />
         <Route path="/activities" element={<Navigate to="/settings/activity" replace />} />
+        <Route path="/duplicates" element={<Navigate to="/diagnosis/duplicates" replace />} />
         <Route path="/import" element={<Navigate to="/intake" replace />} />
         <Route path="/legacy/dashboard" element={<Navigate to="/assets" replace />} />
 

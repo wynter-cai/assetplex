@@ -386,6 +386,49 @@ describe('QualityCenter 全局体检报告', () => {
     expect(await screen.findByTestId('pending-total')).toHaveTextContent('待处理 15 项');
   });
 
+  it('诊断页四项入口挂 /diagnosis 下，重复项并入本页不新增一级导航（spec G1）', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: '体检报告' });
+
+    const nav = screen.getByRole('navigation', { name: '诊断导航' });
+    expect(within(nav).getByRole('link', { name: '跨类别批量诊断' })).toHaveAttribute(
+      'href',
+      '/diagnosis/batch',
+    );
+    expect(within(nav).getByRole('link', { name: '规则与忽略' })).toHaveAttribute(
+      'href',
+      '/diagnosis/rules',
+    );
+    expect(within(nav).getByRole('link', { name: '裁决准则' })).toHaveAttribute(
+      'href',
+      '/diagnosis/criteria',
+    );
+    expect(within(nav).getByRole('link', { name: '重复治理' })).toHaveAttribute(
+      'href',
+      '/diagnosis/duplicates',
+    );
+    // 旧一级名不再作为入口文案出现
+    expect(nav.textContent).not.toContain('质量中心');
+    expect(nav.textContent).not.toContain('治理中心');
+  });
+
+  it('零资产空态下四项入口仍然可达（spec G1）', async () => {
+    vi.spyOn(api, 'getQualityOverview').mockResolvedValue(
+      overview({
+        health: { ...health, score: 0, grade: 'empty', totalAssets: 0 },
+        clusters: [],
+        pendingTotal: 0,
+      }),
+    );
+    renderPage();
+    await screen.findByTestId('quality-empty-assets');
+    const nav = screen.getByRole('navigation', { name: '诊断导航' });
+    expect(within(nav).getByRole('link', { name: '重复治理' })).toHaveAttribute(
+      'href',
+      '/diagnosis/duplicates',
+    );
+  });
+
   it('页面无诊断 / 修复入口，展开聚类不触发诊断请求', async () => {
     const user = userEvent.setup();
     renderPage();

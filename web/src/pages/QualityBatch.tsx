@@ -127,7 +127,7 @@ export default function QualityBatch(): JSX.Element {
   return (
     <div className="space-y-4 p-6">
       <header className="space-y-1">
-        <Link to="/quality" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
+        <Link to="/diagnosis" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" />
           返回体检报告
         </Link>
@@ -189,7 +189,7 @@ export default function QualityBatch(): JSX.Element {
             <p className="text-sm text-destructive">
               预估失败：{estimateQuery.error instanceof Error ? estimateQuery.error.message : '请稍后重试'}
               <span className="ml-1 text-muted-foreground">（无法估算成本，暂不能发起）</span>
-              <Link to="/quality/rules" className="ml-2 text-primary underline underline-offset-2">
+              <Link to="/diagnosis/rules" className="ml-2 text-primary underline underline-offset-2">
                 去规则页检查
               </Link>
             </p>

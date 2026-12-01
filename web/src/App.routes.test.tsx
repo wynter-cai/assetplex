@@ -111,6 +111,7 @@ const REDIRECTS: ReadonlyArray<readonly [string, string]> = [
   ['/swap', '/distribution'],
   ['/activities', '/settings/activity'],
   ['/import', '/intake'],
+  ['/duplicates', '/diagnosis/duplicates'],
   ['/legacy/dashboard', '/assets'],
 ];
 
@@ -160,6 +161,7 @@ describe('App 新一级路由（spec A2/A3）', () => {
     ['/diagnosis/batch', 'page-quality-batch'],
     ['/diagnosis/rules', 'page-quality-rules'],
     ['/diagnosis/criteria', 'page-quality-criteria'],
+    ['/diagnosis/duplicates', 'page-duplicates'],
     ['/distribution', 'page-sync'],
     ['/distribution/tools', 'page-connections'],
     ['/settings', 'page-settings'],
@@ -167,7 +169,6 @@ describe('App 新一级路由（spec A2/A3）', () => {
     ['/identity', 'page-identity-workbench'],
     ['/projects', 'page-projects'],
     ['/discover', 'page-discover'],
-    ['/duplicates', 'page-duplicates'],
   ])('%s 直接渲染对应页面（不跳转）', async (path, text) => {
     renderAt(path);
     const probe = await screen.findByTestId('location');

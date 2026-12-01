@@ -108,7 +108,7 @@ function renderPage(): ReturnType<typeof render> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/quality/batch']}>
+      <MemoryRouter initialEntries={['/diagnosis/batch']}>
         <QualityBatch />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -158,6 +158,8 @@ describe('QualityBatch 跨类别批量诊断', () => {
     // MCP 不可诊断：标注并禁用勾选
     const mcp = screen.getByText('MCP（暂不支持诊断）');
     expect(mcp).toBeInTheDocument();
+    // 返回入口走新地址（redesign-asset-lifecycle T13）
+    expect(screen.getByRole('link', { name: /返回体检报告/ })).toHaveAttribute('href', '/diagnosis');
   });
 
   it('预估失败时禁用发起并说明原因（Scenario 3.2 缺字段口径）', async () => {
@@ -165,6 +167,7 @@ describe('QualityBatch 跨类别批量诊断', () => {
     renderPage();
     expect(await screen.findByText(/预估失败/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /发起批量诊断/ })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /去规则页检查/ })).toHaveAttribute('href', '/diagnosis/rules');
   });
 
   it('超硬上限时禁用发起并提示分批，不静默截断（Scenario 3.3）', async () => {
