@@ -16,6 +16,7 @@ import { toolsRoutes } from './routes/tools.js';
 import { syncRoutes } from './routes/sync.js';
 import { filesRoutes } from './routes/files.js';
 import { assetsRoutes } from './routes/assets.js';
+import { createAssetVersionRoutes } from './routes/asset-versions.js';
 import { assemblyRoutes } from './routes/assembly.js';
 import { createCatalogRoutes } from './routes/catalog.js';
 import { agentsRoutes } from './routes/agents.js';
@@ -79,6 +80,7 @@ export async function startServer(options: ServerOptions = {}): Promise<void> {
   app.route('/api/sync', syncRoutes);
   app.route('/api/files', filesRoutes);
   app.route('/api/assets', assetsRoutes);
+  app.route('/api/assets', createAssetVersionRoutes());
   app.route('/api/assembly', assemblyRoutes);
   app.route('/api', createCatalogRoutes());
   app.route('/api/agents', agentsRoutes);

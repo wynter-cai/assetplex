@@ -122,6 +122,8 @@ import type {
   ApplySuggestionsResponse,
   VaultRootInfo,
   SetVaultRootResponse,
+  AssetVersionListResponse,
+  AssetVersionRestoreResponse,
 } from '@/types/api';
 
 const BASE = '/api';
@@ -294,6 +296,16 @@ export const api = {
     request<{ asset: Asset }>(`/assets/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: JSON.stringify({ content }),
+    }),
+
+  /** 资产版本历史（redesign-asset-lifecycle T18）：某资产的整文件快照列表（倒序） */
+  getAssetVersions: (path: string) =>
+    request<AssetVersionListResponse>(`/assets/versions?path=${encodeURIComponent(path)}`),
+  /** 回退到指定版本：当前内容先存为新版本，再写入所选版本（可再次回退） */
+  restoreAssetVersion: (path: string, version: number) =>
+    request<AssetVersionRestoreResponse>('/assets/versions/restore', {
+      method: 'POST',
+      body: JSON.stringify({ path, version }),
     }),
 
   /** 分发索引（资产状态与计数的唯一真值源）；refresh=true 跳过服务端 30s 缓存 */

@@ -6,6 +6,7 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AssetEditor, joinDisplayPath } from '@/components/vault/AssetEditor';
 import { DistributionBadge } from '@/components/vault/DistributionBadge';
+import { AssetVersionHistory } from './AssetVersionHistory';
 import { FUNCTION_LABELS } from '@/components/skills/skill-labels';
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast-store';
@@ -41,10 +42,10 @@ function reasonLabel(reason: AssetDistributionReason | null): string {
 }
 
 /**
- * 资产详情抽屉（redesign-asset-lifecycle T12）
+ * 资产详情抽屉（redesign-asset-lifecycle T12，版本历史 P2 落地 T18）
  *
- * spec D6/E1/E3：基础信息、正文预览、逐工具分发状态、版本历史只读入口、
- * 「去诊断」跳转与可复制的绝对路径。E2 的「抽屉内应用建议」P1 不实现。
+ * spec D6/E1/E3：基础信息、正文预览、逐工具分发状态、版本历史（列出版本并可回退，I2）、
+ * 「去诊断」跳转与可复制的绝对路径。E2 的「抽屉内应用建议」仍不实现。
  */
 export function AssetDetailDrawer({
   asset,
@@ -192,6 +193,7 @@ export function AssetDetailDrawer({
               <Button
                 variant="outline"
                 size="sm"
+                aria-expanded={showVersionNote}
                 onClick={() => setShowVersionNote((visible) => !visible)}
               >
                 版本历史
@@ -200,11 +202,7 @@ export function AssetDetailDrawer({
                 <Link to={`/diagnosis?asset=${encodeURIComponent(asset.id)}`}>去诊断</Link>
               </Button>
             </div>
-            {showVersionNote && (
-              <p className="text-xs text-muted-foreground">
-                P1 只读：当前展示的就是资产当前内容；历史版本回退将在 P2 提供。
-              </p>
-            )}
+            {showVersionNote && <AssetVersionHistory hubPath={asset.hubPath} />}
           </section>
 
           <section className="space-y-2">

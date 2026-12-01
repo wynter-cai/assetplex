@@ -439,6 +439,38 @@ export interface AssetListItem extends Asset {
   diagnosis: AssetDiagnosisBadge;
 }
 
+// ========== 资产版本与回退（redesign-asset-lifecycle T18，spec G3/I2） ==========
+
+/** 版本来源闭集：诊断应用前自动留版 / 回退留当前版 / 手动 */
+export type AssetVersionOrigin = 'diagnosis-apply' | 'restore' | 'manual';
+
+/** 一个资产的整文件快照元信息 */
+export interface AssetVersion {
+  version: number;
+  createdAt: string;
+  origin: AssetVersionOrigin;
+  /** 人话摘要，如「诊断应用前自动留版」「回退自 v2 前自动留版」 */
+  summary: string;
+  /** 回退来源版本号（仅 restore 有） */
+  restoredFrom?: number;
+  chars: number;
+}
+
+export interface AssetVersionListResponse {
+  hubRelativePath: string;
+  versions: AssetVersion[];
+  /** 保留上限，用于在历史列表里说明「只保留最近 N 版」 */
+  retain: number;
+}
+
+export interface AssetVersionRestoreResponse {
+  restored: true;
+  /** 回退前为当前内容自动留的版本 */
+  saved: AssetVersion;
+  restoredFrom: number;
+  content: string;
+}
+
 export interface ListAssetsResponse {
   items: AssetListItem[];
   total: number;

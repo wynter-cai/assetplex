@@ -42,6 +42,8 @@ import {
   type UndoApplyPorts,
 } from '../../core/doctor-apply.js';
 import { backupHubFileForDoctor, readDoctorBackup } from '../../core/doctor-backup.js';
+import { snapshotAssetVersion } from '../../core/asset-version.js';
+import { nodeAssetVersionFs } from '../lib/node-asset-version-store.js';
 import { writeHubFile } from '../../core/hub-files.js';
 import { invalidateDistributionIndex } from '../../core/distribution-index.js';
 import { hubContext } from '../lib/hub-context.js';
@@ -97,6 +99,17 @@ export const nodeApplyPorts: DoctorApplyPorts = {
     }
   },
   backup: (hubRelativePath) => backupHubFileForDoctor(hubRelativePath),
+  // 写入前留版本（G3，redesign-asset-lifecycle T18）：整文件快照进 governance/versions；
+  // 快照抛错即中止应用（版本先于写入是硬前提，由 core applyAssetFix 保证）
+  versionSnapshot: (hubRelativePath, content) => {
+    snapshotAssetVersion(nodeAssetVersionFs, {
+      hubRelativePath,
+      content,
+      origin: 'diagnosis-apply',
+      summary: '诊断应用前自动留版',
+      now: new Date().toISOString(),
+    });
+  },
   write: (hubRelativePath, content) => writeHubFile(hubRelativePath, content),
   defaultTargets: (hubRelativePath) => resolveDefaultTargets(nodeDispatchDeps(), hubRelativePath),
   dispatchTool: (tool, hubRelativePath) => dispatchToolViaEngine(nodeDispatchDeps(), tool, hubRelativePath),

@@ -24,6 +24,9 @@ vi.mock('@/lib/api', () => ({
     getVaultRoot: vi.fn(),
     setVaultRoot: vi.fn(),
     openVaultRoot: vi.fn(),
+    listAssetsDetailed: vi.fn(),
+    getAssetVersions: vi.fn(),
+    restoreAssetVersion: vi.fn(),
   },
 }));
 
@@ -197,11 +200,16 @@ describe('设置页四个分区（redesign-asset-lifecycle T14，spec I1）', ()
     expect(within(card).getByText(/不向外部上传资产内容/)).toBeInTheDocument();
   });
 
-  it('版本与回退说明 P1 只留备份、回退在 P2，不摆出假的回退按钮', async () => {
+  it('版本与回退（P2，T18）：提供资产选择器与真实回退入口，说明先留版、可再次回退', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [],
+      total: 0,
+    });
     renderPage();
     const card = await screen.findByTestId('settings-version-rollback');
-    expect(within(card).getByText(/回退能力在 P2 提供/)).toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: /回退/ })).toBeNull();
+    // T18 落地：不再是「回退能力在 P2 提供」的占位文案，而是真实的资产选择器
+    expect(within(card).getByLabelText('选择资产')).toBeInTheDocument();
+    expect(within(card).getByText(/先存成一个新版本/)).toBeInTheDocument();
     expect(within(card).getByLabelText('版本')).toHaveValue(APP_VERSION);
     expect(within(card).getByLabelText('备份保留数')).toBeInTheDocument();
   });

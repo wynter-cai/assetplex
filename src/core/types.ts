@@ -455,6 +455,31 @@ export interface IdentityVersionDetail extends IdentityVersion {
   diffFromCurrent?: string;
 }
 
+// ========== 资产版本（redesign-asset-lifecycle T18，spec G3/I2） ==========
+
+/** 版本来源闭集：诊断应用前自动留版 / 回退留当前版 / 手动 */
+export type AssetVersionOrigin = 'diagnosis-apply' | 'restore' | 'manual';
+
+/** 一个资产的整文件快照元信息（正文在版本目录的 content 文件里） */
+export interface AssetVersion {
+  version: number;
+  createdAt: string;
+  origin: AssetVersionOrigin;
+  /** 人话摘要，如「诊断应用前自动留版」「回退自 v2」 */
+  summary: string;
+  /** 回退来源版本号（仅 restore 有） */
+  restoredFrom?: number;
+  chars: number;
+}
+
+export interface AssetVersionList {
+  /** 资产的 Hub 相对路径（即资产 id） */
+  hubRelativePath: string;
+  versions: AssetVersion[];
+  /** 保留上限，用于在历史列表里说明「只保留最近 N 版」 */
+  retain: number;
+}
+
 export type DiagnosisRuleMode = RuleMode;
 
 /** 身份档案形态：persona（AI 是谁） / user-profile（主人是谁） */

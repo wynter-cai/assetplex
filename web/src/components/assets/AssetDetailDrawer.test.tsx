@@ -124,6 +124,36 @@ describe('AssetDetailDrawer 基础信息（E1）', () => {
     expect(diagnosis).toHaveAttribute('href', '/diagnosis?asset=rules%2Fdemo.md');
   });
 
+  it('点击版本历史展示真实版本列表（P2，redesign-asset-lifecycle T18）', async () => {
+    vi.spyOn(api, 'getAssetVersions').mockResolvedValue({
+      hubRelativePath: 'rules/demo.md',
+      retain: 10,
+      versions: [
+        { version: 2, createdAt: '2026-11-30T10:00:00.000Z', origin: 'restore', summary: '回退自 v1 前自动留版', chars: 10 },
+        { version: 1, createdAt: '2026-11-29T10:00:00.000Z', origin: 'diagnosis-apply', summary: '诊断应用前自动留版', chars: 8 },
+      ],
+    });
+    renderDrawer(item());
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+
+    await userEvent.click(within(dialog).getByRole('button', { name: /版本历史/ }));
+    const list = await screen.findByTestId('asset-version-list');
+    expect(within(list).getByText('v2')).toBeInTheDocument();
+    expect(within(list).getByText('v1')).toBeInTheDocument();
+  });
+
+  it('版本历史未展开时不请求版本接口', async () => {
+    const getVersions = vi.spyOn(api, 'getAssetVersions').mockResolvedValue({
+      hubRelativePath: 'rules/demo.md',
+      retain: 10,
+      versions: [],
+    });
+    renderDrawer(item());
+    await screen.findByRole('dialog', { name: '资产详情' });
+    await waitFor(() => expect(screen.getByText('# 正文预览')).toBeInTheDocument());
+    expect(getVersions).not.toHaveBeenCalled();
+  });
+
   it('P1 不在抽屉内提供应用建议（E2 留空位）', async () => {
     renderDrawer(item());
     const dialog = await screen.findByRole('dialog', { name: '资产详情' });
