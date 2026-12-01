@@ -33,7 +33,7 @@
 - 测试：`web/src/components/layout/Sidebar.test.tsx`、`web/src/App.routes.test.tsx` —— 五项顺序、旧地址 replace 跳转、窄屏摘要
 - 验收：Scenario A1/A2/A3/A4；不新增错误路由
 
-### [ ] T5 第 1 步：收纳页骨架（复用现有扫描）
+### [x] T5 第 1 步：收纳页骨架（复用现有扫描）
 
 - 改动：新增 `web/src/pages/Intake.tsx`，复用 `Import.tsx` 的扫描/预览/执行链路与 `api` 方法；路由 `/intake`；资产查看空态与首页入口指向它
 - 测试：`web/src/pages/Intake.test.tsx` —— 三步状态机、预览零写入（mock 断言无写调用）

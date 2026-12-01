@@ -31,6 +31,7 @@ vi.mock('./pages/Assets', () => ({ default: (): JSX.Element => <div>page-assets<
 vi.mock('./pages/Connections', () => ({ default: (): JSX.Element => <div>page-connections</div> }));
 vi.mock('./pages/Sync', () => ({ default: (): JSX.Element => <div>page-sync</div> }));
 vi.mock('./pages/Import', () => ({ default: (): JSX.Element => <div>page-import</div> }));
+vi.mock('./pages/Intake', () => ({ default: (): JSX.Element => <div>page-intake</div> }));
 vi.mock('./pages/Discover', () => ({ default: (): JSX.Element => <div>page-discover</div> }));
 vi.mock('./pages/Settings', () => ({ default: (): JSX.Element => <div>page-settings</div> }));
 vi.mock('./pages/Projects', () => ({ default: (): JSX.Element => <div>page-projects</div> }));
@@ -154,7 +155,7 @@ describe('App 新一级路由（spec A2/A3）', () => {
 
   it.each([
     ['/assets', 'page-assets'],
-    ['/intake', 'page-import'],
+    ['/intake', 'page-intake'],
     ['/diagnosis', 'page-quality-center'],
     ['/diagnosis/batch', 'page-quality-batch'],
     ['/diagnosis/rules', 'page-quality-rules'],

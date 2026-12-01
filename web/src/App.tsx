@@ -3,7 +3,7 @@ import { AppLayout } from './components/layout/AppLayout';
 import Assets from './pages/Assets';
 import Connections from './pages/Connections';
 import Sync from './pages/Sync';
-import Import from './pages/Import';
+import Intake from './pages/Intake';
 import Discover from './pages/Discover';
 import Settings from './pages/Settings';
 import Projects from './pages/Projects';
@@ -77,7 +77,7 @@ export default function App(): JSX.Element {
 
         {/* 四项一级页：本轮先桥接旧页面，后续任务再替换本体 */}
         <Route path="/assets" element={<Assets />} />
-        <Route path="/intake" element={<Import />} />
+        <Route path="/intake" element={<Intake />} />
         <Route path="/diagnosis" element={<QualityCenter />} />
         <Route path="/diagnosis/batch" element={<QualityBatch />} />
         <Route path="/diagnosis/rules" element={<QualityRules />} />
