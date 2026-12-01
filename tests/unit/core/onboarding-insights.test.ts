@@ -6,7 +6,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { buildOnboardingInsights } from '../../../src/core/onboarding-insights.js';
+import {
+  buildOnboardingInsights,
+  buildScanInventoryResponse,
+} from '../../../src/core/onboarding-insights.js';
+import type { SyncEngine } from '../../../src/core/sync-engine.js';
 import type { ToolInventory, DiscoveredItem } from '../../../src/core/types.js';
 
 function item(overrides: Partial<DiscoveredItem> & { tool: string; hubTargetPath: string }): DiscoveredItem {
@@ -174,5 +178,47 @@ describe('buildOnboardingInsights（spec 2.5/3.4 边界）', () => {
     const insights = buildOnboardingInsights(inventories, () => 'h');
     expect(insights.coverageGroups[0].name).toBe('profile');
     expect(insights.coverageGroups[0].category).toBe('identity');
+  });
+});
+
+describe('buildScanInventoryResponse 收纳判定（spec B3）', () => {
+  it('insights=1 时下发逐项 intakeDecisions；未开启时不下发', async () => {
+    const inventories = [
+      inventory('trae-cn', [
+        item({ tool: 'trae-cn', hubTargetPath: 'rules/new.md' }),
+        item({ tool: 'trae-cn', hubTargetPath: 'rules/same.md' }),
+        item({ tool: 'trae-cn', hubTargetPath: 'rules/conflict.md' }),
+      ]),
+    ];
+    const engine = {
+      scanAll: async (): Promise<ToolInventory[]> => inventories,
+    } as Pick<SyncEngine, 'scanAll'>;
+    const table: Record<string, string> = {
+      'C:/fake/trae-cn/rules/new.md': 'h-new',
+      'C:/fake/trae-cn/rules/same.md': 'h-same',
+      'C:/fake/trae-cn/rules/conflict.md': 'h-diff',
+      'V:/vault/rules/same.md': 'h-same',
+      'V:/vault/rules/conflict.md': 'h-other',
+    };
+    const vaultPathOf = (path: string): string | undefined => {
+      if (path === 'rules/same.md') return 'V:/vault/rules/same.md';
+      if (path === 'rules/conflict.md') return 'V:/vault/rules/conflict.md';
+      return undefined;
+    };
+
+    const withInsights = await buildScanInventoryResponse(
+      engine,
+      true,
+      hashTable(table),
+      vaultPathOf,
+    );
+    expect(withInsights.insights?.intakeDecisions?.map((d) => d.disposition)).toEqual([
+      'new',
+      'already-in-vault',
+      'name-conflict',
+    ]);
+
+    const plain = await buildScanInventoryResponse(engine, false, hashTable(table), vaultPathOf);
+    expect(plain.insights).toBeUndefined();
   });
 });

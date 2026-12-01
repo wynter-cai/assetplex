@@ -11,8 +11,10 @@
  */
 
 import { createHash } from 'node:crypto';
-import { closeSync, openSync, readSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, openSync, readSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { isBinaryFile } from './binary-detect.js';
+import { buildIntakeDecisions, type IntakeDecision, type IntakeVaultPathResolver } from './import-dedupe.js';
+import { hubPath } from '../utils/paths.js';
 import type { ToolInventory } from './types.js';
 import type { SyncEngine } from './sync-engine.js';
 
@@ -51,6 +53,8 @@ export interface OnboardingInsights {
   versionMismatchGroups: OnboardingInsightGroup[];
   coverageGroups: OnboardingInsightGroup[];
   installedTools: string[];
+  /** 收纳逐项判定（内容哈希比对）；仅 insights=1 时下发（redesign-asset-lifecycle T6） */
+  intakeDecisions?: IntakeDecision[];
 }
 
 /** 文本默认 256KB 上限：超过按大文件走 head 哈希，避免盘点阶段读爆内存 */
@@ -169,13 +173,31 @@ export interface ScanInventoryResponse {
   insights?: OnboardingInsights;
 }
 
-/** 组装扫描响应：路由薄壳直接调用，测试用假 engine 注入 */
+/** 箱内目标文件解析：文件不存在时返回 undefined（判定为可收进） */
+const defaultVaultPathOf: IntakeVaultPathResolver = (hubTargetPath) => {
+  const fullPath = hubPath(hubTargetPath);
+  return existsSync(fullPath) ? fullPath : undefined;
+};
+
+/** 组装扫描响应：路由薄壳直接调用，测试用假 engine / 路径解析注入 */
 export async function buildScanInventoryResponse(
   engine: Pick<SyncEngine, 'scanAll'>,
   wantInsights: boolean,
   readHash: ContentHashReader = nodeContentHash,
+  vaultPathOf: IntakeVaultPathResolver = defaultVaultPathOf,
 ): Promise<ScanInventoryResponse> {
   const inventories = await engine.scanAll();
   if (!wantInsights) return { inventories };
-  return { inventories, insights: buildOnboardingInsights(inventories, readHash) };
+  const insights = buildOnboardingInsights(inventories, readHash);
+  const items = inventories
+    .filter((inventory) => inventory.installed)
+    .flatMap((inventory) => inventory.items)
+    .map((entry) => ({
+      tool: entry.tool,
+      hubTargetPath: entry.hubTargetPath,
+      absolutePath: entry.absolutePath,
+      category: entry.category,
+    }));
+  insights.intakeDecisions = buildIntakeDecisions(items, readHash, vaultPathOf);
+  return { inventories, insights };
 }

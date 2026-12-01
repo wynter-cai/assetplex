@@ -39,7 +39,7 @@
 - 测试：`web/src/pages/Intake.test.tsx` —— 三步状态机、预览零写入（mock 断言无写调用）
 - 验收：Scenario B1/B2/B5 的前半段
 
-### [ ] T6 收纳重复识别与部分失败
+### [x] T6 收纳重复识别与部分失败
 
 - 改动：`src/core/import-*`（或现有 onboarding insights）补充 content hash 比对与「已在箱内 / 重名」标记；前端结果页展示标记与默认勾选规则
 - 测试：后端 `tests/unit/core/*import*` + 前端 `Intake.test.tsx`

@@ -1887,11 +1887,26 @@ export interface OnboardingInsightGroup {
   copies?: OnboardingInsightCopy[];
 }
 
+/** 收纳逐项判定（redesign-asset-lifecycle T6，spec B3） */
+export type IntakeDisposition = 'new' | 'already-in-vault' | 'name-conflict';
+
+export interface IntakeDecision {
+  tool: string;
+  hubTargetPath: string;
+  absolutePath: string;
+  category: string;
+  disposition: IntakeDisposition;
+  /** 结果页展示的可读原因 */
+  reason: string;
+}
+
 export interface OnboardingInsights {
   duplicateGroups: OnboardingInsightGroup[];
   versionMismatchGroups: OnboardingInsightGroup[];
   coverageGroups: OnboardingInsightGroup[];
   installedTools: string[];
+  /** 收纳逐项判定；仅 insights=1 时下发 */
+  intakeDecisions?: IntakeDecision[];
 }
 
 export interface ScanWithInsights {
