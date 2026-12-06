@@ -87,7 +87,7 @@ describe('AssetTable 列与单元格（D1）', () => {
   it('列顺序固定为 名称/类别/职能/来源/分布/更新时间/诊断', () => {
     renderTable([item({ id: 'rules/demo.md', name: '示例规则' })]);
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers).toEqual(['名称', '类别', '职能', '来源', '分布', '更新时间', '诊断']);
+    expect(headers).toEqual(['名称', '类别', '职能', '来源', '分发到', '更新时间', '诊断']);
   });
 
   it('非技能行职能显示「—」，技能行显示九类标签', () => {
@@ -103,7 +103,7 @@ describe('AssetTable 列与单元格（D1）', () => {
     expect(within(skillRow).getAllByRole('cell')[2]).toHaveTextContent('编码开发');
   });
 
-  it('来源列使用六值中文标签，分布列显示已同步/总数', () => {
+  it('来源列使用六值中文标签，分发到列显示已同步/总数', () => {
     renderTable([
       item({ id: 'rules/demo.md', origin: 'plugin', distribution: distribution(2, 3) }),
     ]);
@@ -112,7 +112,7 @@ describe('AssetTable 列与单元格（D1）', () => {
     expect(cells[4]).toHaveTextContent('2/3');
   });
 
-  it('分布不可用时显示「—」，不编造 0/0', () => {
+  it('分发不可用时显示「—」，不编造 0/0', () => {
     renderTable([item({ id: 'rules/demo.md', distribution: null })]);
     const cells = within(screen.getByTestId('asset-row-rules/demo.md')).getAllByRole('cell');
     expect(cells[4]).toHaveTextContent('—');

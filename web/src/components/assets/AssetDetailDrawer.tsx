@@ -37,7 +37,7 @@ function formatModified(iso: string): string {
 function reasonLabel(reason: AssetDistributionReason | null): string {
   if (reason === 'not_selected') return '未选择';
   if (reason === 'unsupported') return '该工具不支持此类别';
-  if (reason === 'failed') return '同步失败';
+  if (reason === 'failed') return '分发失败';
   return '未知';
 }
 
@@ -164,7 +164,7 @@ export function AssetDetailDrawer({
             <h3 className="text-sm font-medium">分发状态</h3>
             <DistributionBadge distributions={distributionsFor(distributionsView, asset.id)} />
             {asset.distribution === null ? (
-              <p className="text-xs text-muted-foreground">分布状态暂不可用</p>
+              <p className="text-xs text-muted-foreground">分发状态暂不可用</p>
             ) : asset.distribution.tools.length === 0 ? (
               <p className="text-xs text-muted-foreground">还没有连接工具</p>
             ) : (
@@ -177,11 +177,16 @@ export function AssetDetailDrawer({
                   >
                     <span className="truncate">{tool.toolName}</span>
                     <span className={tool.synced ? 'text-success' : 'text-muted-foreground'}>
-                      {tool.synced ? '已同步' : reasonLabel(tool.reason)}
+                      {tool.synced ? '已分发' : reasonLabel(tool.reason)}
                     </span>
                   </li>
                 ))}
               </ul>
+            )}
+            {asset.distribution?.tools.some((tool) => tool.reason === 'failed') === true && (
+              <Link to="/distribution" className="inline-block text-xs text-primary hover:underline">
+                去分发页处理
+              </Link>
             )}
             {asset.distribution?.partial === true && (
               <p className="text-xs text-warning">部分工具状态暂不可用，数字可能不完整</p>

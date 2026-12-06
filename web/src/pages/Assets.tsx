@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -14,11 +14,13 @@ import { pickCategory, useAssetCategories } from '@/lib/use-asset-categories';
 import type { AssemblyItem, AssetListItem, ToolStatus } from '@/types/api';
 import Vault from './Vault';
 
-type AssetView = 'assembly' | 'list' | 'legacy';
+type AssetView = 'assembly' | 'list';
 
 function viewFromSearch(params: URLSearchParams): AssetView {
   const requested = params.get('view');
-  if (requested === 'assembly' || requested === 'list' || requested === 'legacy') return requested;
+  // 旧版资产库已下线：旧链接一律落到清单，不再提供入口
+  if (requested === 'legacy') return 'list';
+  if (requested === 'assembly' || requested === 'list') return requested;
   // 旧类别/搜索/详情深链继续进入原列表，不让 T9 改变既有行为。
   return params.has('category') || params.has('q') || params.has('asset') ? 'list' : 'assembly';
 }
@@ -41,6 +43,13 @@ export default function Assets(): JSX.Element {
   // 外部类别（技能/智能体/裁决准则）仍走各自专用视图，能力不因清单迁移而丢失（D7）
   const externalCategory =
     categoryParam !== null && pickCategory(categories, categoryParam)?.external === true;
+
+  useEffect(() => {
+    if (searchParams.get('view') !== 'legacy') return;
+    const params = new URLSearchParams(searchParams);
+    params.set('view', 'list');
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // 装配层条目 → 详情抽屉（C6）：条目字段不足，按 id 回查完整清单行
   const assetParam = searchParams.get('asset');
@@ -136,7 +145,7 @@ export default function Assets(): JSX.Element {
         />
       )}
       <Tabs
-        value={view === 'legacy' ? 'list' : view}
+        value={view}
         onValueChange={(value) => changeView(value as AssetView)}
         className="shrink-0"
       >
@@ -148,9 +157,9 @@ export default function Assets(): JSX.Element {
 
       {view === 'list' && !externalCategory ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <AssetListView onOpenLegacy={() => changeView('legacy')} />
+          <AssetListView />
         </div>
-      ) : view === 'legacy' || (view === 'list' && externalCategory) ? (
+      ) : view === 'list' && externalCategory ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <Vault />
         </div>

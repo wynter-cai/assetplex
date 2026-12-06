@@ -11,7 +11,7 @@ interface AssetTableProps {
   onSelect: (item: AssetListItem) => void;
 }
 
-const COLUMNS = ['名称', '类别', '职能', '来源', '分布', '更新时间', '诊断'] as const;
+const COLUMNS = ['名称', '类别', '职能', '来源', '分发到', '更新时间', '诊断'] as const;
 
 const DIAGNOSIS_VARIANT: Record<AssetDiagnosisBadge['state'], 'success' | 'destructive' | 'outline'> = {
   ok: 'success',
@@ -31,14 +31,14 @@ function formatModified(iso: string): string {
 /** 逐工具状态说明（钉在分布数字的 title 上，点开完整清单留给详情抽屉） */
 function distributionTitle(distribution: AssetDistributionSummary): string {
   return distribution.tools
-    .map((tool) => `${tool.toolName}：${tool.synced ? '已同步' : reasonLabel(tool.reason)}`)
+    .map((tool) => `${tool.toolName}：${tool.synced ? '已分发' : reasonLabel(tool.reason)}`)
     .join('\n');
 }
 
 function reasonLabel(reason: AssetDistributionSummary['tools'][number]['reason']): string {
   if (reason === 'not_selected') return '未选择';
   if (reason === 'unsupported') return '该工具不支持此类别';
-  if (reason === 'failed') return '同步失败';
+  if (reason === 'failed') return '分发失败';
   return '未知';
 }
 

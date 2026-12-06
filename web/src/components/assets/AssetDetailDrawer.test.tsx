@@ -109,7 +109,7 @@ describe('AssetDetailDrawer 基础信息（E1）', () => {
     renderDrawer(item());
     const section = await screen.findByTestId('asset-detail-distribution');
     expect(within(section).getByText('TRAE')).toBeInTheDocument();
-    expect(within(section).getByText('已同步')).toBeInTheDocument();
+    expect(within(section).getByText('已分发')).toBeInTheDocument();
     expect(within(section).getByText('Claude Code')).toBeInTheDocument();
     expect(within(section).getByText('未选择')).toBeInTheDocument();
     // 圆点真值来自分发索引（DistributionBadge 复用）

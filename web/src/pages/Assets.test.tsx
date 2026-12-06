@@ -290,15 +290,14 @@ describe('资产清单表格与筛选（D1/D3/D4/D5/D7）', () => {
     expect(await screen.findByText('示例规则')).toBeInTheDocument();
   });
 
-  it('旧版资产库入口保留新建/编辑/删除/分发能力说明（D7）', async () => {
-    renderAssets('/assets?view=list');
-    await screen.findByText('我的资产箱还没有资产');
-
-    expect(screen.getByText(/新建、编辑、删除、分发/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '旧版资产库' }));
-
-    expect(await screen.findByText('vault-list-content')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('view=legacy');
+  it('旧版资产库已下线：旧链接重定向到清单，不再提供入口按钮（spec 06-B）', async () => {
+    renderAssets('/assets?view=legacy');
+    expect(await screen.findByText('我的资产箱还没有资产')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('view=list');
+    });
+    expect(screen.queryByRole('button', { name: '旧版资产库' })).toBeNull();
+    expect(screen.queryByText(/新建、编辑、删除、分发/)).toBeNull();
   });
 
   it('外部类别专用视图照常工作：/assets?category=skill 走旧版视图（D7）', async () => {
@@ -306,6 +305,21 @@ describe('资产清单表格与筛选（D1/D3/D4/D5/D7）', () => {
 
     expect(await screen.findByText('vault-list-content')).toBeInTheDocument();
     expect(api.listAssetsDetailed).not.toHaveBeenCalled();
+  });
+
+  it('清单顶部提示 N 项没分发到全部工具，点击跳分发页（spec 06-A）', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [
+        listItem('rules/demo.md', '示例规则', {
+          distribution: { synced: 1, total: 3, tools: [], partial: false },
+        }),
+      ],
+      total: 1,
+    });
+    renderAssets('/assets?view=list');
+
+    const link = await screen.findByRole('link', { name: '1 项没分发到全部工具' });
+    expect(link).toHaveAttribute('href', '/distribution');
   });
 
   it('点击行写入 ?asset= 深链（D6 前半）', async () => {

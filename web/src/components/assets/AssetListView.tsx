@@ -20,11 +20,6 @@ import {
 import type { AssetListFilters } from './asset-list-model';
 import type { Asset } from '@/types/api';
 
-interface AssetListViewProps {
-  /** 切到旧版资产库：新建 / 编辑 / 删除 / 分发入口都在那里 */
-  onOpenLegacy: () => void;
-}
-
 function EmptyVault(): JSX.Element {
   return (
     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-16 text-center">
@@ -45,7 +40,7 @@ function EmptyVault(): JSX.Element {
  *
  * 表格列 + 动态筛选 + 两种空态；行点击写 `?asset=<id>`，由 T12 的抽屉消费。
  */
-export function AssetListView({ onOpenLegacy }: AssetListViewProps): JSX.Element {
+export function AssetListView(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
   const { categories } = useAssetCategories();
   const lockedCategory = searchParams.get('category');
@@ -65,6 +60,13 @@ export function AssetListView({ onOpenLegacy }: AssetListViewProps): JSX.Element
   const visibleItems = useMemo(
     () => filterAndSortAssets(items, effectiveFilters, categories),
     [items, effectiveFilters, categories],
+  );
+  const undistributed = useMemo(
+    () =>
+      items.filter(
+        (item) => item.distribution !== null && item.distribution.synced < item.distribution.total,
+      ).length,
+    [items],
   );
 
   const [missingPath, setMissingPath] = useState<string | null>(null);
@@ -114,12 +116,11 @@ export function AssetListView({ onOpenLegacy }: AssetListViewProps): JSX.Element
         <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
           共 {visibleItems.length} 项
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-xs text-muted-foreground">新建、编辑、删除、分发仍可在旧版资产库完成</p>
-          <Button variant="outline" size="sm" onClick={onOpenLegacy}>
-            旧版资产库
-          </Button>
-        </div>
+        {undistributed > 0 && (
+          <Link to="/distribution" className="text-xs text-primary hover:underline">
+            {undistributed} 项没分发到全部工具
+          </Link>
+        )}
       </div>
 
       {query.isLoading && (
