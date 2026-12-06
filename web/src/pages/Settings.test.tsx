@@ -102,7 +102,7 @@ describe('设置页版本号（I6）', () => {
 describe('设置页同步策略中文枚举（I6）', () => {
   it('默认同步策略显示中文「混合」而非内部值「hybrid」', async () => {
     renderPage();
-    const select = await screen.findByLabelText('默认同步策略');
+    const select = await screen.findByLabelText('默认分发策略');
     expect(select).toHaveValue('hybrid');
     // 可见文本（selected option 的 text）是「混合」
     const selectedOption = (select as HTMLSelectElement).selectedOptions[0];
@@ -111,7 +111,7 @@ describe('设置页同步策略中文枚举（I6）', () => {
 
   it('页面全文不包含英文内部枚举词 hybrid/native-import/per-project', async () => {
     const { container } = renderPage();
-    await screen.findByLabelText('默认同步策略');
+    await screen.findByLabelText('默认分发策略');
     expect(container.textContent).not.toMatch(/\bhybrid\b/);
     expect(container.textContent).not.toMatch(/native-import/);
     expect(container.textContent).not.toMatch(/per-project/);
@@ -119,7 +119,7 @@ describe('设置页同步策略中文枚举（I6）', () => {
 
   it('所有策略选项都是中文', async () => {
     renderPage();
-    const select = await screen.findByLabelText('默认同步策略');
+    const select = await screen.findByLabelText('默认分发策略');
     const options = (select as HTMLSelectElement).options;
     const labels = Array.from(options).map((o) => o.textContent);
     expect(labels).toEqual(
@@ -186,11 +186,90 @@ describe('设置页资产库位置（add-vault-root-setting）', () => {
   });
 });
 
+describe('设置页锚点导航（refine-ux-p0-p2 T7，spec 05）', () => {
+  it('六组导航齐备，点击后当前组高亮并滚动到对应区块', async () => {
+    renderPage();
+    await screen.findByRole('navigation', { name: '设置分组' });
+    for (const label of ['模型', '资产箱目录', '分发行为', '版本与回退', '脚本与安全', '关于']) {
+      expect(screen.getAllByRole('button', { name: label }).length).toBeGreaterThan(0);
+    }
+    for (const id of ['model', 'vault', 'distribution', 'version', 'security', 'about']) {
+      expect(screen.getByTestId(`settings-section-${id}`)).toBeInTheDocument();
+    }
+
+    const target = screen.getAllByRole('button', { name: '分发行为' })[0];
+    fireEvent.click(target);
+    expect(target).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('不再出现内部排期话术，脚本开关只描述现状', async () => {
+    renderPage();
+    await screen.findByTestId('settings-section-security');
+    expect(screen.queryByText(/P2 生效/)).toBeNull();
+    expect(screen.queryByText(/随 P2/)).toBeNull();
+    expect(screen.queryByText(/暂无诊断通道/)).toBeNull();
+  });
+
+  it('版本回退资产可搜索：输入关键字只留匹配项，回车选中第一项', async () => {
+    vi.mocked(api.listAssetsDetailed).mockResolvedValue({
+      items: [
+        {
+          id: 'report-skill',
+          name: 'report-skill',
+          category: 'skill',
+          hubPath: 'skills/report-skill/SKILL.md',
+          source: 'manual',
+          lastModifiedAt: '2026-12-01T00:00:00.000Z',
+          size: 10,
+          distributions: [],
+          functionCategory: null,
+          origin: 'vault',
+          distribution: null,
+          diagnosis: { state: 'ok', label: '正常', issueCount: 0 },
+        },
+        {
+          id: 'meeting-notes',
+          name: 'meeting-notes',
+          category: 'skill',
+          hubPath: 'skills/meeting-notes/SKILL.md',
+          source: 'manual',
+          lastModifiedAt: '2026-12-01T00:00:00.000Z',
+          size: 10,
+          distributions: [],
+          functionCategory: null,
+          origin: 'vault',
+          distribution: null,
+          diagnosis: { state: 'ok', label: '正常', issueCount: 0 },
+        },
+      ],
+      total: 2,
+    });
+    vi.mocked(api.getAssetVersions).mockResolvedValue({
+      hubRelativePath: 'skills/report-skill/SKILL.md',
+      versions: [],
+      retain: 5,
+    });
+    renderPage();
+
+    const input = await screen.findByLabelText('选择资产');
+    fireEvent.change(input, { target: { value: 'report' } });
+    const listbox = await screen.findByRole('listbox', { name: '匹配的资产' });
+    expect(within(listbox).getAllByRole('option')).toHaveLength(1);
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(input).toHaveValue('report-skill');
+    await waitFor(() =>
+      expect(api.getAssetVersions).toHaveBeenCalledWith('skills/report-skill/SKILL.md'),
+    );
+  });
+});
+
 describe('设置页四个分区（redesign-asset-lifecycle T14，spec I1）', () => {
   it('模型配置 / 资产箱目录 / 版本与回退 / 脚本执行开关 四区齐备', async () => {
     renderPage();
+    await screen.findByText('模型配置');
     for (const title of ['模型配置', '资产箱目录', '版本与回退', '脚本执行开关']) {
-      expect(await screen.findByText(title)).toBeInTheDocument();
+      expect(screen.getAllByText(title).length).toBeGreaterThan(0);
     }
   });
 
@@ -214,13 +293,15 @@ describe('设置页四个分区（redesign-asset-lifecycle T14，spec I1）', ()
     expect(within(card).getByLabelText('备份保留数')).toBeInTheDocument();
   });
 
-  it('脚本执行开关默认关闭，切换后写本机偏好并说明 P1 仅记录', async () => {
+  it('脚本执行开关默认关闭，切换后写本机偏好并只描述现状', async () => {
     renderPage();
     const toggle = await screen.findByRole('switch', { name: '脚本执行' });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     expect(window.localStorage.getItem(SCRIPT_EXECUTION_KEY)).toBe('1');
-    expect(within(screen.getByTestId('settings-script-execution')).getByText(/P1 仅记录本机偏好/)).toBeInTheDocument();
+    const card = screen.getByTestId('settings-script-execution');
+    expect(within(card).getByText(/开关只保存在本机/)).toBeInTheDocument();
+    expect(card.textContent).not.toMatch(/P1|P2/);
   });
 
   it('操作记录入口指向 /settings/activity，不再是独立一级页', async () => {

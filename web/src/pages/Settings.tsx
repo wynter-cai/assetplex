@@ -1,21 +1,19 @@
 /**
- * 系统设置（redesign-asset-lifecycle T14，spec I1）
+ * 系统设置（refine-ux-p0-p2 T7，spec 05）
  *
- * 四个分区按「模型配置 → 资产箱目录 → 版本与回退 → 脚本执行开关」排在最前，
- * 其余是既有配置项，功能不降级（Scenario J1）。操作记录从 /settings/activity 进入。
+ * 六组锚点导航：模型 / 资产箱目录 / 分发行为 / 版本与回退 / 脚本与安全 / 关于。
+ * 身份学习与技能市场收进模型组折叠区；模块内部排期不外泄；版本回退资产可搜索。
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { HubConfig } from '@/types/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Save } from 'lucide-react';
@@ -24,11 +22,12 @@ import { VaultRootSettingsCard } from '@/components/settings/VaultRootSettingsCa
 import { AiModelSettingsCard } from '@/components/settings/AiModelSettingsCard';
 import { VersionRollbackCard } from '@/components/settings/VersionRollbackCard';
 import { ScriptExecutionCard } from '@/components/settings/ScriptExecutionCard';
+import { ModelAdvancedCards } from '@/components/settings/ModelAdvancedCards';
+import { SettingsSectionNav, SETTINGS_SECTIONS } from '@/components/settings/SettingsSectionNav';
 import { toast } from '@/lib/toast-store';
 import { errorMessage } from '@/lib/error-message';
 import { APP_VERSION } from '@/lib/app-version';
 import { STRATEGY_OPTIONS } from '@/lib/sync-strategy-labels';
-import { toolDisplayList, toolIdFromDisplay } from '@/components/connections/tool-display';
 import { AUTO_RECHECK_KEY } from '@/components/doctor/DiagnosisPanel';
 
 /** 修复后自动复检：默认开，'0' 为关（与详情摘要栏共用一个键） */
@@ -40,6 +39,18 @@ function readAutoRecheck(): boolean {
   }
 }
 
+function Section({ id, children }: { id: string; children: React.ReactNode }): JSX.Element {
+  return (
+    <section
+      id={`settings-${id}`}
+      data-testid={`settings-section-${id}`}
+      className="scroll-mt-4 space-y-4"
+    >
+      {children}
+    </section>
+  );
+}
+
 export default function Settings(): JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -47,6 +58,7 @@ export default function Settings(): JSX.Element {
   const [draft, setDraft] = useState<HubConfig | null>(null);
   const [dirty, setDirty] = useState(false);
   const [autoRecheck, setAutoRecheck] = useState<boolean>(readAutoRecheck);
+  const [activeSection, setActiveSection] = useState<string>(SETTINGS_SECTIONS[0].id);
 
   useEffect(() => {
     if (data && !draft) {
@@ -55,8 +67,37 @@ export default function Settings(): JSX.Element {
     }
   }, [data, draft]);
 
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        const first = visible[0]?.target.id;
+        if (first !== undefined) setActiveSection(first.replace('settings-', ''));
+      },
+      { rootMargin: '-20% 0px -60% 0px' },
+    );
+    for (const section of SETTINGS_SECTIONS) {
+      const element = document.getElementById(`settings-${section.id}`);
+      if (element !== null) observer.observe(element);
+    }
+    return () => observer.disconnect();
+  }, [draft]);
+
   const patchHub = (patch: Partial<HubConfig['hub']>): void => {
     setDraft((prev) => (prev ? { ...prev, hub: { ...prev.hub, ...patch } } : prev));
+    setDirty(true);
+  };
+
+  const patchIdentity = (patch: Partial<HubConfig['identity']>): void => {
+    setDraft((prev) => (prev ? { ...prev, identity: { ...prev.identity, ...patch } } : prev));
+    setDirty(true);
+  };
+
+  const patchMarketplace = (patch: Partial<HubConfig['marketplace']>): void => {
+    setDraft((prev) => (prev ? { ...prev, marketplace: { ...prev.marketplace, ...patch } } : prev));
     setDirty(true);
   };
 
@@ -72,13 +113,20 @@ export default function Settings(): JSX.Element {
     },
   });
 
+  const jumpTo = (id: string): void => {
+    setActiveSection(id);
+    document
+      .getElementById(`settings-${id}`)
+      ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
+
   if (!draft) return <div>加载中...</div>;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="系统设置"
-        subtitle="模型、资产箱、版本与脚本执行偏好都在这里，改动只作用于你自己的机器"
+        subtitle="模型、资产箱、分发、版本与脚本偏好都在这里，改动只作用于你自己的机器"
         actions={
           <>
             <Link
@@ -92,202 +140,122 @@ export default function Settings(): JSX.Element {
         }
       />
 
-      <AiModelSettingsCard />
+      <div className="space-y-4 lg:flex lg:gap-6 lg:space-y-0">
+        <SettingsSectionNav active={activeSection} onSelect={jumpTo} />
 
-      <VaultRootSettingsCard />
-
-      <VersionRollbackCard version={APP_VERSION} hub={draft.hub} onPatch={patchHub} />
-
-      <ScriptExecutionCard />
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">同步与监听</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div>
-            <Label htmlFor="sync-strategy">默认同步策略</Label>
-            <select
-              id="sync-strategy"
-              value={draft.hub.defaultSyncStrategy}
-              onChange={(e) => patchHub({ defaultSyncStrategy: e.target.value })}
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-            >
-              {STRATEGY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center justify-between">
-            <Label htmlFor="autowatch">自动监听</Label>
-            <Switch
-              id="autowatch"
-              checked={draft.hub.autoWatch}
-              onCheckedChange={(v) => patchHub({ autoWatch: v })}
+        <div className="min-w-0 flex-1 space-y-6">
+          <Section id="model">
+            <AiModelSettingsCard />
+            <ModelAdvancedCards
+              draft={draft}
+              onPatchIdentity={patchIdentity}
+              onPatchMarketplace={patchMarketplace}
             />
-          </div>
-        </CardContent>
-      </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">资产体检</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <Label htmlFor="auto-recheck">修复后自动复检</Label>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    保存修复后立刻再诊断一次，确认问题是否真的消失；语义结论已缓存时不会调用模型。
+                  </p>
+                </div>
+                <Switch
+                  id="auto-recheck"
+                  checked={autoRecheck}
+                  onCheckedChange={(value) => {
+                    setAutoRecheck(value);
+                    try {
+                      window.localStorage.setItem(AUTO_RECHECK_KEY, value ? '1' : '0');
+                    } catch {
+                      // 隐私模式等写不进去：本次会话内仍然按新值生效
+                    }
+                  }}
+                />
+              </CardContent>
+            </Card>
+          </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">身份学习</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="autolearn">自动学习</Label>
-            <Switch
-              id="autolearn"
-              checked={draft.identity.profileAutoLearn}
-              onCheckedChange={(v) => {
-                draft.identity.profileAutoLearn = v;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-            />
-          </div>
-          <div>
-            <Label>学习间隔（小时）</Label>
-            <Input
-              type="number"
-              value={draft.identity.learnIntervalHours}
-              onChange={(e) => {
-                draft.identity.learnIntervalHours = parseInt(e.target.value, 10) || 0;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-            />
-          </div>
-          <div>
-            <Label>最大事实数</Label>
-            <Input
-              type="number"
-              value={draft.identity.learnMaxFacts}
-              onChange={(e) => {
-                draft.identity.learnMaxFacts = parseInt(e.target.value, 10) || 0;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-            />
-          </div>
-          <div>
-            <Label htmlFor="learn-sources">学习来源</Label>
-            <Input
-              id="learn-sources"
-              value={toolDisplayList(draft.identity.learnSources)}
-              onChange={(e) => {
-                draft.identity.learnSources = e.target.value
-                  .split(/[,，、]/)
-                  .map(toolIdFromDisplay)
-                  .filter(Boolean);
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-            />
-            <p className="mt-1 text-xs text-muted-foreground">
-              可填工具显示名（如 TRAE 中国版、Claude Code），多个用逗号或顿号分隔
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+          <Section id="vault">
+            <VaultRootSettingsCard />
+            <WorkspaceSettingsCard />
+          </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">技能市场</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="mkt">启用</Label>
-            <Switch
-              id="mkt"
-              checked={draft.marketplace.enabled}
-              onCheckedChange={(v) => {
-                draft.marketplace.enabled = v;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-            />
-          </div>
-          <div>
-            <Label>缓存 TTL（小时）</Label>
-            <Input
-              type="number"
-              value={draft.marketplace.cacheTtlHours}
-              onChange={(e) => {
-                draft.marketplace.cacheTtlHours = parseInt(e.target.value, 10) || 0;
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-            />
-          </div>
-          <div className="md:col-span-2">
-            <Label>市场源</Label>
-            <Textarea
-              value={draft.marketplace.sources.join('\n')}
-              onChange={(e) => {
-                draft.marketplace.sources = e.target.value.split('\n').map((s) => s.trim()).filter(Boolean);
-                setDraft({ ...draft });
-                setDirty(true);
-              }}
-              className="font-mono text-xs"
-            />
-          </div>
-        </CardContent>
-      </Card>
+          <Section id="distribution">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">分发行为</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <Label htmlFor="sync-strategy">默认分发策略</Label>
+                  <select
+                    id="sync-strategy"
+                    value={draft.hub.defaultSyncStrategy}
+                    onChange={(e) => patchHub({ defaultSyncStrategy: e.target.value })}
+                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                  >
+                    {STRATEGY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="autowatch">自动监听</Label>
+                  <Switch
+                    id="autowatch"
+                    checked={draft.hub.autoWatch}
+                    onCheckedChange={(v) => patchHub({ autoWatch: v })}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">资产体检</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <Label htmlFor="auto-recheck">修复后自动复检</Label>
-            <p className="mt-1 text-xs text-muted-foreground">
-              保存修复后立刻再诊断一次，确认问题是否真的消失；语义结论已缓存时不会调用模型。
-            </p>
+          <Section id="version">
+            <VersionRollbackCard version={APP_VERSION} hub={draft.hub} onPatch={patchHub} />
+          </Section>
+
+          <Section id="security">
+            <ScriptExecutionCard />
+          </Section>
+
+          <Section id="about">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">关于</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  AssetPlex 版本 {APP_VERSION}。所有资产只保存在你自己的机器上，不会上传。
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2">
+                  <p className="text-sm text-muted-foreground">
+                    重新走一遍「盘点 → 收纳 → 诊断 → 分发」，任何一步都可跳过。
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate('/onboarding')}
+                    data-testid="settings-rerun-onboarding"
+                  >
+                    重新运行首次引导
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </Section>
+
+          <div className="flex justify-end">
+            <Button onClick={() => saveMutation.mutate()} disabled={!dirty || saveMutation.isPending}>
+              <Save className="mr-1 h-4 w-4" />
+              保存配置
+            </Button>
           </div>
-          <Switch
-            id="auto-recheck"
-            checked={autoRecheck}
-            onCheckedChange={(value) => {
-              setAutoRecheck(value);
-              try {
-                window.localStorage.setItem(AUTO_RECHECK_KEY, value ? '1' : '0');
-              } catch {
-                // 隐私模式等写不进去：本次会话内仍然按新值生效
-              }
-            }}
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">首次使用引导</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">
-            重新走一遍「盘点 → 收纳 → 体检 → 分发」，任何一步都可跳过。
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => navigate('/onboarding')}
-            data-testid="settings-rerun-onboarding"
-          >
-            重新运行首次引导
-          </Button>
-        </CardContent>
-      </Card>
-
-      <WorkspaceSettingsCard />
-
-      <div className="flex justify-end">
-        <Button onClick={() => saveMutation.mutate()} disabled={!dirty || saveMutation.isPending}>
-          <Save className="h-4 w-4 mr-1" />
-          保存配置
-        </Button>
+        </div>
       </div>
     </div>
   );
