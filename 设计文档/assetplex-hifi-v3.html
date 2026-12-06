@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetPlex · 高保真 v3（体验重构）</title>
+<style>
+  :root {
+    --bg: #F7F8FA;
+    --card: #FFFFFF;
+    --line: #E6E8EE;
+    --line-2: #D3D7E0;
+    --ink: #101828;
+    --ink-2: #475467;
+    --ink-3: #98A2B3;
+    --blue: #2563EB;
+    --blue-dark: #1D4ED8;
+    --blue-soft: #EFF4FF;
+    --green: #067647;
+    --green-soft: #ECFDF3;
+    --amber: #B54708;
+    --amber-soft: #FFFAEB;
+    --red: #B42318;
+    --red-soft: #FEF3F2;
+    --violet: #6941C6;
+    --violet-soft: #F4F0FF;
+    --r: 8px;
+    --r-card: 12px;
+    --font: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
+
+  .app { display: grid; grid-template-columns: 216px minmax(0,1fr); grid-template-rows: 56px 1fr; min-height: 100vh; }
+
+  /* 顶栏 */
+  .top { grid-column: 1/-1; display: flex; align-items: center; gap: 18px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 9px; width: 180px; flex: none; }
+  .bmark { width: 26px; height: 26px; border-radius: 7px; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .bname { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .gsearch { flex: 1; max-width: 480px; height: 34px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 0 11px; color: var(--ink-3); font-size: 13px; }
+  .gsearch:hover { border-color: var(--blue); background: var(--card); }
+  .gsearch .kbd { margin-left: auto; font: 11px var(--mono); border: 1px solid var(--line-2); background: var(--card); border-radius: 4px; padding: 1px 6px; }
+  .avatar { width: 28px; height: 28px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 12px; font-weight: 600; margin-left: auto; }
+
+  /* 侧栏 */
+  .side { background: var(--card); border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; }
+  .nav-lab { font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .04em; padding: 14px 10px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r); color: var(--ink-2); font-size: 13px; }
+  .nav-item .ic { width: 15px; height: 15px; flex: none; opacity: .55; }
+  .nav-item:hover { background: var(--bg); }
+  .nav-item.on { background: var(--blue-soft); color: var(--blue); font-weight: 500; }
+  .nav-item.on .ic { opacity: 1; }
+  .nav-badge { margin-left: auto; font-size: 11px; background: var(--red-soft); color: var(--red); border-radius: 999px; padding: 1px 7px; font-weight: 500; }
+  .side-foot { margin-top: auto; }
+
+  /* 主区 */
+  .main { padding: 22px 28px 40px; min-width: 0; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .page-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .h1 { font-size: 22px; font-weight: 650; letter-spacing: -.015em; }
+  .sub { font-size: 13px; color: var(--ink-2); margin-top: 5px; }
+
+  .btn { border: 1px solid var(--line-2); border-radius: var(--r); padding: 6px 13px; font-size: 13px; background: var(--card); white-space: nowrap; transition: .12s; }
+  .btn:hover { border-color: var(--blue); color: var(--blue); }
+  .btn.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.pri:hover { background: var(--blue-dark); border-color: var(--blue-dark); color: #fff; }
+  .btn.lg { padding: 10px 20px; font-size: 14px; font-weight: 500; border-radius: 10px; }
+  .btn.sm { font-size: 12px; padding: 4px 10px; }
+  .btn.ghost { border-style: dashed; color: var(--ink-3); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .tag { display: inline-flex; align-items: center; font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--ink-2); background: var(--card); white-space: nowrap; }
+  .tag.ok { background: var(--green-soft); border-color: transparent; color: var(--green); }
+  .tag.warn { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+  .tag.bad { background: var(--red-soft); border-color: transparent; color: var(--red); }
+  .tag.blue { background: var(--blue-soft); border-color: transparent; color: var(--blue); }
+  .tag.violet { background: var(--violet-soft); border-color: transparent; color: var(--violet); }
+  .chip { font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); }
+  .chip:hover { border-color: var(--blue); color: var(--blue); }
+  .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .filters { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin: 16px 0 14px; }
+  .filters .num { font-size: 12px; color: var(--ink-3); }
+  .mono { font: 11px var(--mono); color: var(--ink-3); }
+  .sq { width: 28px; height: 28px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink-2); flex: none; }
+  .tbox { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); overflow: hidden; }
+  table.tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tb th { text-align: left; font-size: 11px; font-weight: 500; color: var(--ink-3); padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; background: #FCFCFD; }
+  table.tb td { padding: 11px 14px; border-top: 1px solid #F2F4F7; vertical-align: middle; }
+  table.tb tbody tr:hover td { background: #FAFBFC; }
+  table.tb tbody tr:first-child td { border-top: 0; }
+  .nm { display: flex; align-items: center; gap: 10px; }
+  .nm-t { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
+  .nm-d { display: block; font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+  .mkts { display: flex; gap: 6px; align-items: center; }
+  .mk { width: 9px; height: 9px; border-radius: 999px; background: var(--blue); }
+  .mk.off { background: transparent; border: 1.5px solid var(--line-2); }
+  .mk-lab { font-size: 11px; color: var(--ink-3); margin-left: 5px; }
+  .note { font-size: 12px; color: var(--ink-2); background: var(--blue-soft); border-radius: var(--r); padding: 11px 14px; line-height: 1.65; }
+
+  /* ====== 原型工具条 / 改动标注 ====== */
+  .proto-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; padding: 10px 14px; border: 1px dashed var(--violet); background: var(--violet-soft); border-radius: var(--r-card); font-size: 12px; color: var(--violet); }
+  .proto-bar b { font-weight: 600; }
+  .proto-bar .sp { flex: 1; }
+  .sw { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; }
+  .sw i { width: 30px; height: 17px; border-radius: 999px; background: var(--line-2); position: relative; transition: .15s; }
+  .sw i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 999px; background: #fff; transition: .15s; }
+  .sw.on i { background: var(--violet); }
+  .sw.on i::after { left: 15px; }
+  .anno { display: none; }
+  body.anno-on .anno { display: block; }
+  .a-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: var(--violet); background: var(--violet-soft); border: 1px dashed var(--violet); border-radius: 6px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
+  .a-block { font-size: 12px; color: var(--violet); background: var(--violet-soft); border-left: 2px solid var(--violet); border-radius: 0 6px 6px 0; padding: 10px 13px; line-height: 1.7; margin: 12px 0; }
+  .a-block b { font-weight: 600; }
+  .a-block.strike { color: var(--ink-2); background: #F4F5F7; border-left-color: var(--line-2); text-decoration: none; }
+
+  /* ====== 收纳向导 ====== */
+  .wz-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 20px; }
+  .wz-step { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); }
+  .wz-step b { width: 20px; height: 20px; border-radius: 999px; background: var(--line); color: var(--ink-2); display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+  .wz-step.done b { background: var(--green); color: #fff; }
+  .wz-step.on { color: var(--blue); font-weight: 500; }
+  .wz-step.on b { background: var(--blue); color: #fff; }
+  .wz-step-line { flex: 1; max-width: 70px; height: 1px; background: var(--line-2); }
+
+  .stage { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 26px 30px 24px; }
+  .stage-t { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  .stage-d { font-size: 13px; color: var(--ink-2); margin-top: 6px; line-height: 1.65; }
+  .stage-body { margin-top: 20px; }
+  .stage-foot { display: flex; align-items: center; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #F2F4F7; }
+  .stage-foot .sp { flex: 1; }
+  .stage-foot .tip { font-size: 12px; color: var(--ink-3); }
+
+  /* 读取进度行 */
+  .scan-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid #F2F4F7; }
+  .scan-row:first-child { border-top: 0; }
+  .scan-ic { width: 30px; height: 30px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--ink-2); flex: none; }
+  .scan-n { font-size: 13px; font-weight: 500; }
+  .scan-p { font: 11px var(--mono); color: var(--ink-3); margin-top: 2px; }
+  .scan-c { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+  .scan-c b { color: var(--ink); font-weight: 600; }
+  .bar { width: 96px; height: 5px; border-radius: 999px; background: var(--bg); overflow: hidden; flex: none; }
+  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 999px; }
+
+  /* 工具分组 */
+  .tgroup { border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; background: var(--card); }
+  .tgroup + .tgroup { margin-top: 10px; }
+  .tg-head { display: flex; align-items: center; gap: 11px; padding: 13px 16px; }
+  .tg-n { flex: 1; font-size: 13px; font-weight: 500; }
+  .tg-meta { font-size: 12px; color: var(--ink-3); }
+  .tg-total { font-size: 12px; color: var(--ink-2); background: var(--bg); border-radius: 999px; padding: 2px 10px; font-weight: 500; }
+  .tg-body { border-top: 1px solid #F2F4F7; padding: 4px 16px 10px; }
+  .arow { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-bottom: 1px solid #F2F4F7; }
+  .arow:last-child { border-bottom: 0; }
+  .arow .ck { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--line-2); display: grid; place-items: center; font-size: 10px; color: #fff; flex: none; }
+  .arow .ck.on { background: var(--blue); border-color: var(--blue); }
+  .arow .ck.dis { background: var(--bg); border-color: var(--line); }
+  .arow-n { font-size: 12.5px; }
+  .arow-d { font-size: 11px; color: var(--ink-3); margin-top: 1px; }
+  .arow-r { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  /* 重复组决策卡 */
+  .dup { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 15px 17px; }
+  .dup + .dup { margin-top: 10px; }
+  .dup-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dup-t { font-size: 13.5px; font-weight: 600; }
+  .dup-d { font-size: 12px; color: var(--ink-2); margin-top: 5px; }
+  .dup-vers { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 8px; margin-top: 12px; }
+  .ver { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; background: #FCFCFD; position: relative; }
+  .ver.best { border-color: var(--green); background: var(--green-soft); }
+  .ver-t { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .ver-d { font-size: 11px; color: var(--ink-3); margin-top: 4px; line-height: 1.55; }
+  .ver-badge { position: absolute; top: -7px; right: 8px; font-size: 10px; background: var(--green); color: #fff; border-radius: 999px; padding: 1px 7px; }
+  .dup-act { display: flex; gap: 7px; margin-top: 12px; align-items: center; }
+  .dup-act .sp { flex: 1; }
+
+  /* 收纳完成 */
+  .done-hero { text-align: center; padding: 18px 0 8px; }
+  .done-ic { width: 54px; height: 54px; border-radius: 999px; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-size: 24px; margin: 0 auto 14px; }
+  .done-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 10px; margin: 22px 0 6px; }
+  .done-stat { border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; }
+  .done-stat b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
+  .done-stat span { font-size: 12px; color: var(--ink-3); }
+
+  /* ====== 内联摘要条（替代统计卡） ====== */
+  .sum { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding: 11px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); margin: 16px 0 18px; font-size: 12.5px; color: var(--ink-2); }
+  .sum-item { display: flex; align-items: center; gap: 6px; }
+  .sum-item b { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .sum-item.hl b { color: var(--blue); }
+  .sum-link { color: var(--blue); font-size: 12px; text-decoration: none; cursor: pointer; }
+  .sum-link:hover { text-decoration: underline; }
+  .sum .div { width: 1px; height: 14px; background: var(--line); }
+  .sum .sp { flex: 1; }
+
+  /* ====== 装配层折叠 ====== */
+  .axis { position: relative; padding-left: 46px; max-width: 900px; }
+  .axis::before { content: ''; position: absolute; left: 17px; top: 18px; bottom: 26px; width: 2px; background: linear-gradient(var(--blue), var(--line)); border-radius: 2px; opacity: .35; }
+  .step { position: relative; margin-bottom: 10px; }
+  .step::before { content: attr(data-n); position: absolute; left: -46px; top: 14px; width: 26px; height: 26px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); display: grid; place-items: center; font-size: 11px; color: var(--ink-2); font-weight: 600; z-index: 1; }
+  .step-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); transition: .15s; }
+  .step-card:hover { border-color: var(--line-2); }
+  .step-head { display: flex; align-items: center; gap: 10px; padding: 13px 16px; flex-wrap: wrap; cursor: pointer; }
+  .step-name { font-size: 14px; font-weight: 600; }
+  .step-when { font-size: 11px; border-radius: 4px; padding: 1px 7px; background: var(--bg); color: var(--ink-2); border: 1px solid var(--line); }
+  .step-when.paid { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+  .step-when.free { background: var(--green-soft); border-color: transparent; color: var(--green); }
+  .step-cost { margin-left: auto; font: 11px var(--mono); color: var(--ink-3); }
+  .step-share { font-size: 11px; color: var(--ink-3); }
+  .chev { width: 18px; height: 18px; color: var(--ink-3); transition: .15s; flex: none; }
+  .step.open .chev { transform: rotate(90deg); }
+  .step-desc { font-size: 12px; color: var(--ink-2); padding: 0 16px 12px; line-height: 1.6; display: none; }
+  .step.open .step-desc { display: block; }
+  .items { display: none; border-top: 1px solid #F2F4F7; padding: 6px 16px; }
+  .step.open .items { display: block; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #F2F4F7; }
+  .item:last-child { border-bottom: 0; }
+  .item-dot { width: 5px; height: 5px; border-radius: 999px; background: var(--line-2); flex: none; }
+  .item-n { font-size: 12.5px; }
+  .item-d { font-size: 11px; color: var(--ink-3); margin-left: auto; text-align: right; }
+  .item-more { font-size: 11px; color: var(--ink-3); padding: 8px 0 4px; }
+  .item-more button { color: var(--blue); font-size: 11px; }
+
+  /* token 构成条 */
+  .tbar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--bg); margin: 14px 0 8px; }
+  .tbar i { display: block; height: 100%; }
+  .tbar-leg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--ink-2); }
+  .tbar-leg span { display: flex; align-items: center; gap: 6px; }
+  .tbar-leg em { width: 8px; height: 8px; border-radius: 2px; font-style: normal; }
+
+  /* ====== 诊断 / 分发通用列表 ====== */
+  .issues { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); overflow: hidden; }
+  .issue { border-top: 1px solid #F2F4F7; }
+  .issue:first-child { border-top: 0; }
+  .issue-row { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 13px 16px; }
+  .issue-row:hover { background: #FAFBFC; }
+  .sev { font-size: 11px; font-weight: 500; border-radius: 4px; padding: 3px 0; text-align: center; }
+  .sev.bad { background: var(--red-soft); color: var(--red); }
+  .sev.warn { background: var(--amber-soft); color: var(--amber); }
+  .issue-t { font-size: 13px; font-weight: 500; }
+  .issue-d { font-size: 12px; color: var(--ink-3); margin-top: 3px; line-height: 1.5; }
+  .acts { display: flex; gap: 6px; }
+  .issue-detail { display: none; padding: 0 16px 16px 82px; }
+  .issue.open .issue-detail { display: block; }
+  .evidence { background: #FCFCFD; border: 1px solid var(--line); border-left: 2px solid var(--line-2); border-radius: 0 6px 6px 0; padding: 11px 13px; font: 11.5px var(--mono); color: var(--ink-2); line-height: 1.7; white-space: pre-wrap; word-break: break-all; }
+  .why { font-size: 12px; color: var(--ink-2); margin-top: 9px; line-height: 1.65; }
+
+  /* ====== 分发 ====== */
+  .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px,1fr)); gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 15px 17px; }
+  .tc-top { display: flex; align-items: center; gap: 10px; }
+  .tc-name { font-size: 14px; font-weight: 600; flex: 1; }
+  .tc-meta { font-size: 12px; color: var(--ink-2); margin-top: 9px; }
+  .tc-sub { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+  .tc-bar { height: 6px; border-radius: 999px; background: var(--bg); margin-top: 10px; overflow: hidden; }
+  .tc-bar i { display: block; height: 100%; background: var(--blue); border-radius: 999px; }
+  .tc-bar i.full { background: var(--green); }
+
+  /* ====== 设置（带锚点导航） ====== */
+  .set-wrap { display: grid; grid-template-columns: 168px minmax(0,1fr); gap: 22px; margin-top: 18px; align-items: start; }
+  .set-nav { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; }
+  .set-nav a { font-size: 12.5px; color: var(--ink-2); padding: 7px 10px; border-radius: 7px; text-decoration: none; cursor: pointer; }
+  .set-nav a:hover { background: var(--bg); }
+  .set-nav a.on { background: var(--blue-soft); color: var(--blue); font-weight: 500; }
+  .set-group { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); overflow: hidden; }
+  .set-group + .set-group { margin-top: 12px; }
+  .set-head { padding: 12px 17px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--line); background: #FCFCFD; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 17px; border-top: 1px solid #F2F4F7; }
+  .set-row:first-of-type { border-top: 0; }
+  .set-lab { font-size: 13px; }
+  .set-desc { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+
+  /* ====== 弹层（对比 diff / 诊断完成） ====== */
+  .toast { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 16px; font-size: 13px; box-shadow: 0 10px 30px rgba(16,24,40,.25); display: none; z-index: 60; }
+  .toast.on { display: block; }
+
+  @media (max-width: 1000px) {
+    .app { grid-template-columns: 1fr; }
+    .side { flex-direction: row; align-items: center; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; }
+    .nav-lab, .nav-badge { display: none; }
+    .nav-item { width: auto; white-space: nowrap; }
+    .main { padding: 18px 14px 32px; }
+  }
+</style>
+</head>
+<body class="anno-on">
+<div class="app">
+  <header class="top">
+    <div class="brand"><div class="bmark">A</div><div class="bname">AssetPlex</div></div>
+    <button class="gsearch">搜索资产、工具和命令<span class="kbd">Ctrl K</span></button>
+    <div class="avatar">用户</div>
+  </header>
+
+  <aside class="side">
+    <div class="nav-lab">工作区</div>
+    <button class="nav-item on" data-v="collect"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5.5 8 2l6 3.5v5L8 14l-6-3.5z"/><path d="M2 5.5 8 9l6-3.5M8 9v5"/></svg>资产收纳</button>
+    <button class="nav-item" data-v="view"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6.5h12"/></svg>资产查看</button>
+    <button class="nav-item" data-v="diagnose"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3M8 11.5v.5"/></svg>资产诊断<span class="nav-badge">10</span></button>
+    <button class="nav-item" data-v="sync"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 6a5 5 0 0 0-8.5-2M3 10a5 5 0 0 0 8.5 2"/><path d="M13 2.5V6H9.5M3 13.5V10h3.5"/></svg>分发同步</button>
+    <div class="nav-lab">系统</div>
+    <button class="nav-item" data-v="settings"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>系统设置</button>
+    <div class="side-foot">
+      <button class="nav-item"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 5.5v3M8 10v.5"/></svg>新手引导</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- 原型说明条 -->
+    <div class="proto-bar">
+      <b>原型 v3 · 体验重构</b>
+      <span>左侧切页面，紫色虚线框是改动说明</span>
+      <span class="sp"></span>
+      <button class="sw on" id="annoSw"><i></i>显示改动标注</button>
+    </div>
+    <!-- ========== 资产收纳（引导式重做） ========== -->
+    <section class="view on" id="v-collect">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">资产收纳</h1>
+          <p class="sub">按工具一步步收。大部分事我们已经替你做完了，只留下真正需要你决定的。</p>
+        </div>
+        <button class="btn">重新盘点</button>
+      </div>
+
+      <div class="anno a-block"><b>改动：整体替换为引导流。</b>原来是一张 386 行的平铺表格（页高 27636px，一屏只看到 4 条），现在是四步单屏：盘点 → 决定 → 收进 → 完成。每屏只做一件事，默认只展开「需要你决定」的部分，已收进的按工具折叠成一行。</div>
+
+      <div class="wz-head" id="wzSteps">
+        <div class="wz-step done" data-s="1"><b>✓</b>盘点</div><div class="wz-step-line"></div>
+        <div class="wz-step on" data-s="2"><b>2</b>决定</div><div class="wz-step-line"></div>
+        <div class="wz-step" data-s="3"><b>3</b>收进</div><div class="wz-step-line"></div>
+        <div class="wz-step" data-s="4"><b>4</b>完成</div>
+      </div>
+
+      <!-- 步骤 2：决定 -->
+      <div class="wstage" data-s="2">
+        <div class="stage">
+          <div class="stage-t">发现 386 项，其中 38 项还没收进资产箱</div>
+          <div class="stage-d">已在箱内的 342 项默认不打扰你，按工具折在下面。需要你决定的只有 38 项待收进和 6 组重名。</div>
+
+          <div class="stage-body">
+            <div class="filters" style="margin-top:0">
+              <span class="chip on">待决定 44</span>
+              <span class="chip">待收进 38</span>
+              <span class="chip">重名 6</span>
+              <span class="sp" style="flex:1"></span>
+              <span class="chip" style="border-style:dashed">全部展开</span>
+            </div>
+
+            <!-- TRAE -->
+            <div class="tgroup">
+              <div class="tg-head">
+                <span class="sq">T</span>
+                <span class="tg-n">TRAE 中国版</span>
+                <span class="tg-meta">18 项待收进 · 174 项已在箱内</span>
+                <span class="tg-total">18</span>
+              </div>
+              <div class="tg-body">
+                <div class="arow"><span class="ck on">✓</span><div><div class="arow-n">sample-report</div><div class="arow-d">技能 · 多份素材整理成结构化报告</div></div><div class="arow-r"><span class="tag ok">新</span></div></div>
+                <div class="arow"><span class="ck on">✓</span><div><div class="arow-n">coding-style</div><div class="arow-d">规则 · 代码风格与命名约定</div></div><div class="arow-r"><span class="tag ok">新</span></div></div>
+                <div class="arow"><span class="ck on">✓</span><div><div class="arow-n">环境踩坑</div><div class="arow-d">记忆 · PowerShell 编码、路径必须绝对</div></div><div class="arow-r"><span class="tag ok">新</span></div></div>
+                <div class="arow" style="border-bottom:0;padding-bottom:2px"><span style="font-size:11px;color:var(--ink-3)">还有 15 项待收进，全部已勾选</span><button class="sum-link" style="margin-left:auto;font-size:11px">展开查看</button></div>
+                <div class="item-more" style="padding:6px 0 8px"><button>174 项已在箱内（点击查看）</button></div>
+              </div>
+            </div>
+
+            <!-- WorkBuddy -->
+            <div class="tgroup">
+              <div class="tg-head">
+                <span class="sq">W</span>
+                <span class="tg-n">WorkBuddy</span>
+                <span class="tg-meta">12 项待收进 · 84 项已在箱内</span>
+                <span class="tg-total">12</span>
+              </div>
+              <div class="tg-body">
+                <div class="arow"><span class="ck on">✓</span><div><div class="arow-n">ui-designer</div><div class="arow-d">子代理 · 界面设计与组件规范</div></div><div class="arow-r"><span class="tag ok">新</span></div></div>
+                <div class="arow"><span class="ck on">✓</span><div><div class="arow-n">zhihu-style</div><div class="arow-d">记忆 · 知乎回答的口吻与结构偏好</div></div><div class="arow-r"><span class="tag ok">新</span></div></div>
+                <div class="item-more" style="padding:6px 0 8px"><button>其余 10 项待收进 · 84 项已在箱内</button></div>
+              </div>
+            </div>
+
+            <!-- Qoder -->
+            <div class="tgroup">
+              <div class="tg-head">
+                <span class="sq">Q</span>
+                <span class="tg-n">Qoder</span>
+                <span class="tg-meta">8 项待收进 · 76 项已在箱内</span>
+                <span class="tg-total">8</span>
+              </div>
+              <div class="tg-body">
+                <div class="arow"><span class="ck on">✓</span><div><div class="arow-n">api-client</div><div class="arow-d">技能 · 封装外部 API 调用与鉴权</div></div><div class="arow-r"><span class="tag ok">新</span></div></div>
+                <div class="item-more" style="padding:6px 0 8px"><button>其余 7 项待收进 · 76 项已在箱内</button></div>
+              </div>
+            </div>
+
+            <!-- 全已收进 -->
+            <div class="tgroup" style="background:#FCFCFD">
+              <div class="tg-head">
+                <span class="sq">C</span>
+                <span class="tg-n" style="color:var(--ink-2)">Claude Code</span>
+                <span class="tg-meta">14 项全部已在箱内</span>
+                <span class="tag ok">无需处理</span>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;margin:22px 0 10px">
+              <span style="font-size:14px;font-weight:600">6 组重名，需要你选保留哪版</span>
+              <span class="tag warn">建议逐组确认</span>
+              <span class="sp" style="flex:1"></span>
+              <button class="btn sm">全部跳过</button>
+            </div>
+
+            <div class="dup">
+              <div class="dup-h">
+                <span class="sq">技</span>
+                <span class="dup-t">sample-report</span>
+                <span class="tag bad">2 个工具各有一版</span>
+                <span class="sp" style="flex:1"></span>
+                <span style="font-size:11px;color:var(--ink-3)">第 1 / 6 组</span>
+              </div>
+              <div class="dup-d">正文内容不同：TRAE 版多 2 段示例，WorkBuddy 版更新了输出格式。</div>
+              <div class="dup-vers">
+                <div class="ver best">
+                  <span class="ver-badge">建议保留</span>
+                  <div class="ver-t">TRAE 中国版</div>
+                  <div class="ver-d">v4 · 128 行 · 昨天 21:03 更新<br>多 2 段示例，与现有正文更接近</div>
+                </div>
+                <div class="ver">
+                  <div class="ver-t">WorkBuddy</div>
+                  <div class="ver-d">v3 · 116 行 · 3 天前更新<br>输出格式更细，但缺示例</div>
+                </div>
+              </div>
+              <div class="dup-act">
+                <button class="btn pri sm">保留 TRAE 版</button>
+                <button class="btn sm">保留 WorkBuddy 版</button>
+                <button class="btn sm">两版都留（重命名）</button>
+                <span class="sp"></span>
+                <button class="btn ghost sm">跳过这组</button>
+              </div>
+            </div>
+
+            <div class="dup" style="padding:12px 17px">
+              <div class="dup-h">
+                <span class="sq">M</span>
+                <span class="dup-t">filesystem</span>
+                <span class="tag bad">4 个项目各有一份</span>
+                <span class="sp" style="flex:1"></span>
+                <button class="btn sm">处理这组</button>
+              </div>
+            </div>
+            <div class="dup" style="padding:12px 17px">
+              <div class="dup-h">
+                <span class="sq">规</span>
+                <span class="dup-t">coding-style</span>
+                <span class="tag bad">2 个工具各有一版</span>
+                <span class="sp" style="flex:1"></span>
+                <button class="btn sm">处理这组</button>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--ink-3);padding:10px 2px">另有 3 组重名，处理完上面 3 组后自动展开</div>
+          </div>
+
+          <div class="stage-foot">
+            <span class="tip">已选 38 项待收进 · 6 组重名待确认</span>
+            <span class="sp"></span>
+            <button class="btn">先不收</button>
+            <button class="btn pri lg" onclick="wzGo(3)">收进 38 项并继续</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步骤 3：收进 -->
+      <div class="wstage" data-s="3" style="display:none">
+        <div class="stage">
+          <div class="stage-t">正在收进 38 项，原文件保留</div>
+          <div class="stage-d">写入资产箱，每一项自动留一版历史，随时可以回退。</div>
+          <div class="stage-body">
+            <div class="scan-row">
+              <span class="scan-ic">T</span>
+              <div><div class="scan-n">TRAE 中国版</div><div class="scan-p">18 项 · 技能 9 · 规则 3 · 记忆 6</div></div>
+              <div class="bar" style="margin-left:auto"><i style="width:100%;background:var(--green)"></i></div>
+              <span class="scan-c" style="color:var(--green)">完成</span>
+            </div>
+            <div class="scan-row">
+              <span class="scan-ic">W</span>
+              <div><div class="scan-n">WorkBuddy</div><div class="scan-p">12 项 · 子代理 3 · 记忆 9</div></div>
+              <div class="bar" style="margin-left:auto"><i style="width:100%;background:var(--green)"></i></div>
+              <span class="scan-c" style="color:var(--green)">完成</span>
+            </div>
+            <div class="scan-row">
+              <span class="scan-ic">Q</span>
+              <div><div class="scan-n">Qoder</div><div class="scan-p">8 项 · 技能 8</div></div>
+              <div class="bar" style="margin-left:auto"><i style="width:62%"></i></div>
+              <span class="scan-c">5 / 8</span>
+            </div>
+            <div class="scan-row">
+              <span class="scan-ic">—</span>
+              <div><div class="scan-n">sample-report 重名合并</div><div class="scan-p">保留 TRAE 版 · WorkBuddy 版存为历史</div></div>
+              <span class="scan-c" style="color:var(--green);margin-left:auto">已记录</span>
+            </div>
+          </div>
+          <div class="stage-foot">
+            <span class="tip">预计还需 2 秒，可以离开，完成后会通知你</span>
+            <span class="sp"></span>
+            <button class="btn" onclick="wzGo(2)">返回</button>
+            <button class="btn pri lg" onclick="wzGo(4)">看结果</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步骤 4：完成 -->
+      <div class="wstage" data-s="4" style="display:none">
+        <div class="stage">
+          <div class="done-hero">
+            <div class="done-ic">✓</div>
+            <div class="stage-t">收好了，386 项资产都在箱里</div>
+            <div class="stage-d" style="text-align:center;max-width:520px;margin:6px auto 0">资产箱是本地一个普通目录，内容是 md / json / yaml 文本。之后每次修改都会自动留一版。</div>
+          </div>
+          <div class="done-stats">
+            <div class="done-stat"><b>38</b><span>本次新收进</span></div>
+            <div class="done-stat"><b>5</b><span>组重名已合并</span></div>
+            <div class="done-stat"><b>1</b><span>组重名留待以后</span></div>
+            <div class="done-stat"><b>386</b><span>资产箱总数</span></div>
+          </div>
+          <div class="stage-foot">
+            <span class="tip">下一步建议先看一眼模型每轮读了什么，再决定分发给哪些工具</span>
+            <span class="sp"></span>
+            <button class="btn lg" onclick="go('sync')">去分发</button>
+            <button class="btn pri lg" onclick="go('view')">查看装配视图</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="anno a-block"><b>改动：流程闭合 + 批量决策。</b>原来逐条点完 6 个「跳过」后仍然没有下一步按钮，只有死胡同文案。现在每一步都有明确出口；重名支持「全部跳过」「两版都留」，不用逐条点。</div>
+    </section>
+    <!-- ========== 资产查看 ========== -->
+    <section class="view" id="v-view">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">资产查看</h1>
+          <p class="sub">看模型每次启动按什么顺序读你。装配视图看顺序，资产清单看每个东西的内容。</p>
+        </div>
+        <button class="btn">导出清单</button>
+      </div>
+
+      <div class="filters" style="margin-bottom:0">
+        <button class="chip on" data-vtab="axis">装配视图</button>
+        <button class="chip" data-vtab="list">资产清单</button>
+      </div>
+
+      <div id="vPaneAxis">
+        <div class="anno a-block"><b>改动：四张统计卡压成一行。</b>删掉「我的资产箱/当前工具」（与上方工具切换器重复）和「6 装配层级」（恒等于 6，零信息）；常驻 tokens 保留并做成可下钻；「3 已连接」并入摘要，点击进分发页。</div>
+
+        <div class="sum">
+          <span class="sum-item hl"><b>6,561</b> tokens 每轮固定开销 <a class="sum-link" onclick="document.getElementById('layer-3').scrollIntoView({behavior:'smooth',block:'center'})">看构成 ↓</a></span>
+          <span class="div"></span>
+          <span class="sum-item"><b>386</b> 项资产</span>
+          <span class="div"></span>
+          <span class="sum-item"><b>6</b> 层装配</span>
+          <span class="div"></span>
+          <span class="sum-item">已连接 <b>3</b> 个工具 <a class="sum-link" onclick="go('sync')">去分发 →</a></span>
+          <span class="sp"></span>
+          <span class="tag warn">41 项没分发到全部工具</span>
+        </div>
+
+        <div class="axis">
+          <div class="step open" data-n="1">
+            <div class="step-card">
+              <div class="step-head" onclick="this.parentNode.parentNode.classList.toggle('open')">
+                <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+                <span class="step-name">身份</span><span class="step-when paid">每轮必装</span>
+                <span class="step-cost">1,424 tokens · 21.7%</span>
+              </div>
+              <div class="step-desc">你是谁、什么口吻、什么边界。所有工具启动时第一件事就是读它。</div>
+              <div class="items">
+                <div class="item"><span class="item-dot"></span><span class="item-n">profile</span><span class="item-d">identity/profile.md · 1,424 tokens</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step open" data-n="2">
+            <div class="step-card">
+              <div class="step-head" onclick="this.parentNode.parentNode.classList.toggle('open')">
+                <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+                <span class="step-name">记忆</span><span class="step-when paid">常驻 2 条</span>
+                <span class="step-cost">55 tokens · 0.8%</span>
+              </div>
+              <div class="step-desc">工具攒下的偏好与踩坑。写进自动注入文件的每轮都付钱。</div>
+              <div class="items">
+                <div class="item"><span class="item-dot"></span><span class="item-n">f09feb1e…c588_memory</span><span class="item-d">常驻 · 54 tokens</span></div>
+                <div class="item"><span class="item-dot"></span><span class="item-n">models</span><span class="item-d">常驻 · 1 token</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step open" data-n="3" id="layer-3">
+            <div class="step-card">
+              <div class="step-head" onclick="this.parentNode.parentNode.classList.toggle('open')">
+                <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+                <span class="step-name">能力目录</span><span class="step-when paid">29 个技能 · 12 个子代理</span>
+                <span class="step-cost">5,066 tokens · 77.2%</span>
+              </div>
+              <div class="step-desc">技能和子代理先只亮一张清单，模型读完描述再决定用哪个。这是最容易打架的一层，也是 token 花得最多的一层。</div>
+              <div class="tbar">
+                <i style="width:77.2%;background:var(--blue)"></i>
+                <i style="width:21.7%;background:var(--violet)"></i>
+                <i style="width:0.8%;background:var(--green)"></i>
+                <i style="width:0.3%;background:var(--amber)"></i>
+              </div>
+              <div class="tbar-leg">
+                <span><em style="background:var(--blue)"></em>能力目录 5,066</span>
+                <span><em style="background:var(--violet)"></em>身份 1,424</span>
+                <span><em style="background:var(--green)"></em>记忆 55</span>
+                <span><em style="background:var(--amber)"></em>工具目录 16</span>
+              </div>
+              <div class="items">
+                <div class="item"><span class="item-dot"></span><span class="item-n">技能目录 29 个</span><span class="item-d">4,102 tokens · 平均 141 tokens/条</span></div>
+                <div class="item"><span class="item-dot"></span><span class="item-n">子代理目录 12 个</span><span class="item-d">964 tokens · 平均 80 tokens/条</span></div>
+                <div class="item-more">其中 3 条描述超过 200 tokens，占本层 38% · <button onclick="go('diagnose')">去诊断</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step" data-n="4">
+            <div class="step-card">
+              <div class="step-head" onclick="this.parentNode.parentNode.classList.toggle('open')">
+                <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+                <span class="step-name">工具目录</span><span class="step-when paid">12 组 MCP</span>
+                <span class="step-cost">16 tokens · 0.2%</span>
+              </div>
+              <div class="step-desc">MCP 服务器连同它暴露的工具，每轮都要把工具名和用途说一遍。</div>
+              <div class="items">
+                <div class="item"><span class="item-dot"></span><span class="item-n">filesystem</span><span class="item-d">读写与目录操作</span></div>
+                <div class="item-more">共 12 组 MCP 服务器</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step" data-n="5">
+            <div class="step-card">
+              <div class="step-head" onclick="this.parentNode.parentNode.classList.toggle('open')">
+                <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+                <span class="step-name">按需正文</span><span class="step-when free">选中才读</span>
+                <span class="step-cost">0 常驻</span>
+              </div>
+              <div class="step-desc">模型选定某个技能后，才去读它的 SKILL.md 正文。</div>
+              <div class="items"><div class="item"><span class="item-dot"></span><span class="item-n">29 个技能正文</span><span class="item-d">平均 180 行，最长 610 行</span></div></div>
+            </div>
+          </div>
+
+          <div class="step" data-n="6">
+            <div class="step-card">
+              <div class="step-head" onclick="this.parentNode.parentNode.classList.toggle('open')">
+                <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
+                <span class="step-name">深度资源</span><span class="step-when free">正文引用才读</span>
+                <span class="step-cost">0 常驻 · 121 个文件</span>
+              </div>
+              <div class="step-desc">references、scripts 挂在正文下面，只有正文明确引用了才会被读到。</div>
+              <div class="items"><div class="item"><span class="item-dot"></span><span class="item-n">121 个资源文件</span><span class="item-d">references 88 · scripts 33 · 约 4.2 MB</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="anno a-block"><b>改动：默认只展开贡献最大的三层，其余折叠。</b>原来六层全展开（深度资源层 121 条、页高 14600px），现在每层一行标题带 token 占比，点标题展开；折叠态也能看到「这一层花多少、值不值」。</div>
+      </div>
+
+      <div id="vPaneList" style="display:none">
+        <div class="sum">
+          <span class="sum-item"><b>386</b> 项资产</span><span class="div"></span>
+          <span class="sum-item"><b>41</b> 项没分发到全部工具 <a class="sum-link" onclick="go('sync')">查看待分发 →</a></span>
+          <span class="sp"></span>
+          <span class="tag warn">3 项内容有冲突</span>
+        </div>
+        <div class="filters" style="margin-top:0">
+          <span class="chip on">全部 386</span><span class="chip">身份 1</span><span class="chip">记忆 42</span><span class="chip">规则 18</span><span class="chip">技能 29</span><span class="chip">子代理 12</span><span class="chip">MCP 12</span>
+          <span class="sp" style="flex:1"></span>
+          <span class="chip">只看有问题的</span>
+        </div>
+        <div class="tbox">
+          <table class="tb">
+            <thead><tr><th style="width:34%">名称</th><th style="width:10%">类别</th><th style="width:12%">职能</th><th style="width:10%">来源</th><th style="width:24%">分发到</th><th style="width:10%">健康</th></tr></thead>
+            <tbody>
+              <tr><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">sample-report</span><span class="nm-d">多份素材整理成结构化报告</span></span></div></td><td><span class="tag">技能</span></td><td><span class="tag">文档写作</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk"></span><span class="mk"></span><span class="mk off"></span><span class="mk-lab">3 / 4</span></div></td><td><span class="tag ok">健康</span></td></tr>
+              <tr><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">api-client</span><span class="nm-d">封装外部 API 调用与鉴权</span></span></div></td><td><span class="tag">技能</span></td><td><span class="tag">编程开发</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk off"></span><span class="mk off"></span><span class="mk off"></span><span class="mk-lab">1 / 4</span></div></td><td><span class="tag bad">引用的文件缺失</span></td></tr>
+              <tr><td><div class="nm"><span class="sq">技</span><span><span class="nm-t">csv-cleaner</span><span class="nm-d">清洗 CSV 与表格数据</span></span></div></td><td><span class="tag">技能</span></td><td><span class="tag">编程开发</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk off"></span><span class="mk"></span><span class="mk off"></span><span class="mk-lab">2 / 4</span></div></td><td><span class="tag warn">描述与另一技能重复</span></td></tr>
+              <tr><td><div class="nm"><span class="sq">代</span><span><span class="nm-t">ui-designer</span><span class="nm-d">界面设计与组件规范</span></span></div></td><td><span class="tag">子代理</span></td><td><span class="tag">编程开发</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk off"></span><span class="mk off"></span><span class="mk off"></span><span class="mk-lab">1 / 4</span></div></td><td><span class="tag warn">描述待补</span></td></tr>
+              <tr><td><div class="nm"><span class="sq">规</span><span><span class="nm-t">coding-style</span><span class="nm-d">代码风格与命名约定</span></span></div></td><td><span class="tag">规则</span></td><td><span class="tag">编程开发</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk"></span><span class="mk off"></span><span class="mk off"></span><span class="mk-lab">2 / 4</span></div></td><td><span class="tag ok">健康</span></td></tr>
+              <tr><td><div class="nm"><span class="sq">记</span><span><span class="nm-t">zhihu-style</span><span class="nm-d">知乎回答的口吻与结构偏好</span></span></div></td><td><span class="tag">记忆</span></td><td><span class="tag">文档写作</span></td><td><span class="tag">自建</span></td><td><div class="mkts"><span class="mk"></span><span class="mk off"></span><span class="mk off"></span><span class="mk off"></span><span class="mk-lab">1 / 4</span></div></td><td><span class="tag ok">健康</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <!-- ========== 资产诊断 ========== -->
+    <section class="view" id="v-diagnose">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">资产诊断</h1>
+          <p class="sub">查你的资产有没有问题：能不能被模型选中、有没有互相打架、有没有白花的 token。点一次就全查完。</p>
+        </div>
+        <button class="btn pri" id="runDiag" onclick="runDiag()">开始诊断</button>
+      </div>
+
+      <div class="anno a-block"><b>改动：一次跑全，结果只出现一次。</b>原来点「开始诊断」只跑 2/5 类，身份区还要再点一次「发起诊断」，同一个问题在两个区各展示一遍。现在一个按钮跑完四类，问题按「该不该修」统一排序，只在下面这处出现。</div>
+
+      <div class="sum" id="diagSum">
+        <span class="sum-item"><b>4</b> 类检查</span><span class="div"></span>
+        <span class="sum-item">上次诊断 <b>3 天前</b></span><span class="div"></span>
+        <span class="sum-item hl"><b>10</b> 个问题待处理</span><span class="div"></span>
+        <span class="sum-item">2 个严重 · 8 个建议</span>
+        <span class="sp"></span>
+        <span class="sum-link" onclick="go('assets')">查看忽略清单</span>
+      </div>
+
+      <div class="filters" style="margin-top:0">
+        <span class="chip on">全部 10</span>
+        <span class="chip">严重 2</span>
+        <span class="chip">建议 8</span>
+        <span class="sp" style="flex:1"></span>
+        <span class="num">按影响从大到小</span>
+      </div>
+
+      <div class="issues" id="issueList">
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev bad">严重</span>
+            <div><div class="issue-t">8 个子代理的描述还是「待补充」</div><div class="issue-d">模型靠描述决定要不要用它们，现在等于永远不会被选中，白占了目录 token。</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>看看怎么改</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">ui-designer.md      描述：待补充
+backend-architect.md 描述：待补充
+…共 8 个</div>
+            <div class="why">怎么写：一句话说清「什么时候该交给它」，而不是它「是什么」。比如「要做页面布局和视觉细节时使用」比「UI 设计专家」更容易被选中。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">让 AI 帮我写</button><button class="btn sm">自己改</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev bad">严重</span>
+            <div><div class="issue-t">api-client 引用的 references/auth.md 不存在</div><div class="issue-d">技能正文里写着「详见该文件」，模型一用这个技能就会断在这一步。</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>看看怎么改</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">SKILL.md 第 42 行 → references/auth.md
+磁盘上：文件不存在</div>
+            <div class="why">两种改法：把文件补回来，或者删掉这句引用。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">删掉这句引用</button><button class="btn sm">我来补文件</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev warn">建议</span>
+            <div><div class="issue-t">csv-cleaner 和 release-notes 描述太像，模型会分不清</div><div class="issue-d">两条都强调「整理表格」，用的时候模型会在两者之间反复摇摆。</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>看看怎么改</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">csv-cleaner:   清洗 CSV 与表格数据，去重、补全
+release-notes: 从表格整理发布说明，按影响面分组</div>
+            <div class="why">建议把其中一条改成更窄的触发条件，比如 release-notes 明确写「从 Git 提交记录生成发布说明」。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">让 AI 帮我改</button><button class="btn sm">对比两条</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev warn">建议</span>
+            <div><div class="issue-t">两条长规则放在「每轮必读」里，每轮白付 1,780 tokens</div><div class="issue-d">这两条只在特定项目用得上，却让每次对话都付钱。</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>看看怎么改</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">rules/always/      5 条 · 每轮注入
+rules/by-glob/     0 条
+rules/by-project/  0 条</div>
+            <div class="why">建议改成按文件类型或按项目触发，只在需要时加载。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">改成按项目触发</button><button class="btn sm">我知道了</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row">
+            <span class="sev warn">建议</span>
+            <div><div class="issue-t">记忆「环境踩坑」里提到的路径已经不存在了</div><div class="issue-d">这条记忆还在每轮注入，但它说的目录已经没了，属于过期信息。</div></div>
+            <div class="acts"><button class="btn sm" data-toggle>看看怎么改</button><button class="btn sm">忽略</button></div>
+          </div>
+          <div class="issue-detail">
+            <div class="evidence">记忆内容：扩展目录在 D:\AI-Tools\trae-extensions
+磁盘上：该目录不存在</div>
+            <div class="why">判断过期的标准不是「多久没改」，而是「它提到的东西还在不在」。锚点没了就算过期。</div>
+            <div class="acts" style="margin-top:10px"><button class="btn pri sm">删掉这条记忆</button><button class="btn sm">我更新一下</button></div>
+          </div>
+        </div>
+        <div style="padding:12px 16px;font-size:11px;color:var(--ink-3)">另有 5 个建议 · <button class="sum-link">展开</button></div>
+      </div>
+
+      <div class="note" style="margin-top:14px">技能数量多，单条诊断更适合：在资产清单里打开一个技能 → 诊断 → 改 → 应用（自动留一版）。<button class="sum-link" style="margin-left:4px" onclick="go('assets')">去资产清单</button></div>
+
+      <div class="anno a-block"><b>改动：工程话术全部换成人话。</b>「聚合视图」「按问题类型聚类」「结果在本区回显」「暂无诊断通道」「规则集 v2.0.0」这类全部删掉；问题按「严重 / 建议」两级，直接告诉你「不改会怎样」和「点哪个按钮能改」。</div>
+    </section>
+    <!-- ========== 分发同步 ========== -->
+    <section class="view" id="v-sync">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">分发同步</h1>
+          <p class="sub">把资产箱里的东西推到各个工具。本地文件，推送前给你看改了哪些，随时能撤回。</p>
+        </div>
+        <button class="btn">全部分发</button>
+      </div>
+
+      <div class="anno a-block"><b>改动：数字口径统一。</b>原来同一屏出现「14 项待同步」「5 项待同步」「9 项变更 · 4 项冲突」三套数，互相矛盾。现在只有一个口径：<b>待分发 = 资产箱版本比工具新</b>；<b>冲突 = 工具里被手改过</b>。上下一律用这两个词，且总数可加得起来。</div>
+
+      <div class="sum">
+        <span class="sum-item hl"><b>18</b> 项待分发</span><span class="div"></span>
+        <span class="sum-item">涉及 <b>14</b> 个资产</span><span class="div"></span>
+        <span class="sum-item"><b>4</b> 处冲突需你确认</span><span class="div"></span>
+        <span class="sum-item">已连接 <b>3</b> 个工具</span>
+        <span class="sp"></span>
+        <span class="tag ok">其余 372 项已一致</span>
+      </div>
+
+      <div class="tools">
+        <div class="card">
+          <div class="tc-top"><span class="sq">T</span><span class="tc-name">TRAE 中国版</span><span class="tag ok">全部一致</span></div>
+          <div class="tc-meta">386 项中 386 项已是最新</div>
+          <div class="tc-sub">上次分发：今天 09:12</div>
+          <div class="tc-bar"><i class="full" style="width:100%"></i></div>
+        </div>
+        <div class="card">
+          <div class="tc-top"><span class="sq">W</span><span class="tc-name">WorkBuddy</span><button class="btn pri sm">分发 12 项</button></div>
+          <div class="tc-meta">12 项待分发 · 其中 3 处冲突</div>
+          <div class="tc-sub">上次分发：3 天前</div>
+          <div class="tc-bar"><i style="width:96.9%"></i></div>
+        </div>
+        <div class="card">
+          <div class="tc-top"><span class="sq">Q</span><span class="tc-name">Qoder</span><button class="btn sm">分发 6 项</button></div>
+          <div class="tc-meta">6 项待分发 · 其中 1 处冲突</div>
+          <div class="tc-sub">上次分发：昨天 22:40</div>
+          <div class="tc-bar"><i style="width:98.4%"></i></div>
+        </div>
+        <div class="card" style="border-style:dashed;background:transparent">
+          <div class="tc-top"><span class="sq">+</span><span class="tc-name" style="color:var(--ink-3)">连接新工具</span></div>
+          <div class="tc-meta" style="color:var(--ink-3)">Cursor 的规则可以接，Memories 在云端读不到，会标注不可接管</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin:26px 0 12px">
+        <span style="font-size:14px;font-weight:600">4 处冲突，分发会覆盖你在工具里改过的内容</span>
+      </div>
+
+      <div class="issues">
+        <div class="issue">
+          <div class="issue-row" style="grid-template-columns:32px minmax(0,1fr) auto">
+            <span class="sq" style="width:26px;height:26px">技</span>
+            <div><div class="issue-t">sample-report → WorkBuddy</div><div class="issue-d">你在 WorkBuddy 里手改过 2 段，资产箱里也有新版本 · 会覆盖 1 个文件</div></div>
+            <div class="acts"><button class="btn sm">看差异</button><button class="btn sm">保留工具里的版本</button><button class="btn pri sm">用资产箱的覆盖</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row" style="grid-template-columns:32px minmax(0,1fr) auto">
+            <span class="sq" style="width:26px;height:26px">规</span>
+            <div><div class="issue-t">coding-style → WorkBuddy</div><div class="issue-d">工具里的版本少了 1 条规则 · 会覆盖 1 个文件</div></div>
+            <div class="acts"><button class="btn sm">看差异</button><button class="btn sm">保留工具里的版本</button><button class="btn pri sm">用资产箱的覆盖</button></div>
+          </div>
+        </div>
+        <div class="issue">
+          <div class="issue-row" style="grid-template-columns:32px minmax(0,1fr) auto">
+            <span class="sq" style="width:26px;height:26px">记</span>
+            <div><div class="issue-t">环境踩坑 → Qoder</div><div class="issue-d">你在 Qoder 里补过一条路径 · 会覆盖 1 个文件</div></div>
+            <div class="acts"><button class="btn sm">看差异</button><button class="btn sm">保留工具里的版本</button><button class="btn pri sm">用资产箱的覆盖</button></div>
+          </div>
+        </div>
+        <div style="padding:12px 16px;font-size:11px;color:var(--ink-3)">还有 1 处冲突 · <button class="sum-link">展开</button></div>
+      </div>
+
+      <div class="note" style="margin-top:14px">分发只会写本地文件，不会上传任何内容。每次分发前自动备份原文件，可在「系统设置 → 版本与回退」撤回。</div>
+
+      <div class="anno a-block"><b>改动：病句和黑话。</b>「执行模式：将写入文件将影响 2 个工具」这种粘连句改为一句人话；「已同步 0 / 我的库 34」这类口径不明的表述统一成「N 项待分发」。</div>
+    </section>
+
+    <!-- ========== 系统设置 ========== -->
+    <section class="view" id="v-settings">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">系统设置</h1>
+          <p class="sub">模型、资产箱位置、分发行为、版本回退都在这里。</p>
+        </div>
+      </div>
+
+      <div class="anno a-block"><b>改动：加锚点导航，内部路线图不再给用户看。</b>原来 10 个区块平铺 3119px 没有导航；「实际拦截随 P2 的脚本白名单一起上线」这类内部排期文案直接展示给用户，已删除。</div>
+
+      <div class="set-wrap">
+        <nav class="set-nav">
+          <a class="on">模型</a>
+          <a>资产箱目录</a>
+          <a>分发行为</a>
+          <a>版本与回退</a>
+          <a>脚本与安全</a>
+          <a>关于</a>
+        </nav>
+        <div>
+          <div class="set-group">
+            <div class="set-head">模型（用于分类与诊断）</div>
+            <div class="set-row"><div><div class="set-lab">当前模型</div><div class="set-desc">只把你主动选中的资产内容发给这个端点，其余不出本机</div></div><button class="btn sm">doubao-pro · 更换</button></div>
+            <div class="set-row"><div><div class="set-lab">自动分类</div><div class="set-desc">技能和子代理按职能自动归类，分错了可以手动改</div></div><button class="btn sm">已开启</button></div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-head">资产箱目录</div>
+            <div class="set-row"><div><div class="set-lab">位置</div><div class="set-desc mono" style="margin-top:4px">D:\AssetPlex · 共 386 项 · 约 12.4 MB</div></div><button class="btn sm">变更位置</button></div>
+            <div class="set-row"><div><div class="set-lab">自动留版本</div><div class="set-desc">每次修改资产前自动存一份，可回退</div></div><button class="btn sm">已开启</button></div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-head">分发行为</div>
+            <div class="set-row"><div><div class="set-lab">分发前显示差异</div><div class="set-desc">覆盖工具里的文件前，先让你看改了什么</div></div><button class="btn sm">已开启</button></div>
+            <div class="set-row"><div><div class="set-lab">冲突时默认</div><div class="set-desc">工具里的文件和资产箱不一致时怎么处理</div></div><button class="btn sm">先问我</button></div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-head">版本与回退</div>
+            <div class="set-row">
+              <div><div class="set-lab">最近修改的资产</div><div class="set-desc">选一个资产查看历史版本</div></div>
+              <div style="display:flex;gap:8px;align-items:center;max-width:420px;flex:1;justify-content:flex-end">
+                <input placeholder="搜索资产名…" style="flex:1;min-width:160px;height:32px;border:1px solid var(--line-2);border-radius:8px;padding:0 11px;font:13px var(--font);color:var(--ink);background:var(--card);outline:none">
+                <button class="btn sm">查看历史</button>
+              </div>
+            </div>
+            <div class="set-row"><div><div class="set-lab">sample-report</div><div class="set-desc">v5 今天 09:12 · 可回退到 v1–v4</div></div><button class="btn sm">回退</button></div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-head">脚本与安全</div>
+            <div class="set-row"><div><div class="set-lab">允许执行技能附带的脚本</div><div class="set-desc">关闭时脚本只显示不执行，安装市场技能时会单独标注</div></div><button class="btn sm">已关闭</button></div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-head">关于</div>
+            <div class="set-row"><div><div class="set-lab">AssetPlex v0.2.0</div><div class="set-desc">开源 · 数据全部留在本机</div></div><button class="btn sm">检查更新</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+<!--APPEND-->
+  </main>
+</div>
+<script>
+  const views = document.querySelectorAll('.view');
+  const navs = document.querySelectorAll('.nav-item[data-v]');
+  function show(id){
+    views.forEach(v => v.classList.toggle('on', v.id === 'v-' + id));
+    navs.forEach(n => n.classList.toggle('on', n.dataset.v === id));
+    window.scrollTo(0,0);
+  }
+  function go(id){
+    if(document.getElementById('v-' + id)){ show(id); return; }
+    toast('这个入口的原型页还没画，实施时按同一套组件接');
+  }
+  navs.forEach(n => n.addEventListener('click', () => show(n.dataset.v)));
+  if(location.hash && document.getElementById('v-' + location.hash.slice(1))) show(location.hash.slice(1));
+
+  const sw = document.getElementById('annoSw');
+  sw.addEventListener('click', () => {
+    sw.classList.toggle('on');
+    document.body.classList.toggle('anno-on');
+  });
+
+  /* 收纳向导 */
+  const stages = document.querySelectorAll('.wstage');
+  const wzSteps = document.querySelectorAll('#wzSteps .wz-step');
+  const wzLabels = {1:'盘点',2:'决定',3:'收进',4:'完成'};
+  function wzGo(n){
+    stages.forEach(s => s.style.display = (+s.dataset.s === n) ? 'block' : 'none');
+    wzSteps.forEach(s => {
+      const k = +s.dataset.s;
+      s.classList.remove('on','done');
+      if(k < n){ s.classList.add('done'); s.querySelector('b').textContent = '✓'; }
+      else if(k === n){ s.classList.add('on'); s.querySelector('b').textContent = k; }
+    });
+    window.scrollTo(0,0);
+  }
+  wzSteps.forEach(s => s.addEventListener('click', () => {
+    const k = +s.dataset.s;
+    if(k < 4) wzGo(k);
+  }));
+
+  /* 诊断 */
+  let diagDone = false;
+  function runDiag(){
+    if(diagDone) return;
+    diagDone = true;
+    const btn = document.getElementById('runDiag');
+    btn.textContent = '诊断中…'; btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = '重新诊断'; btn.disabled = false;
+      document.getElementById('diagSum').innerHTML =
+        '<span class="sum-item"><b>4</b> 类检查全部完成</span><span class="div"></span>' +
+        '<span class="sum-item">刚刚诊断</span><span class="div"></span>' +
+        '<span class="sum-item hl"><b>10</b> 个问题待处理</span><span class="div"></span>' +
+        '<span class="sum-item">2 个严重 · 8 个建议</span><span class="sp"></span>' +
+        '<span class="sum-link">查看忽略清单</span>';
+      toast('诊断完成：4 类检查，共 10 个问题');
+    }, 1400);
+  }
+
+  /* 问题行展开 */
+  document.querySelectorAll('[data-toggle]').forEach(b => {
+    b.addEventListener('click', () => {
+      const issue = b.closest('.issue');
+      issue.classList.toggle('open');
+      b.textContent = issue.classList.contains('open') ? '收起' : '看看怎么改';
+    });
+  });
+
+  /* 查看页 tab */
+  document.querySelectorAll('[data-vtab]').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('[data-vtab]').forEach(x => x.classList.toggle('on', x === c));
+      const t = c.dataset.vtab;
+      document.getElementById('vPaneAxis').style.display = t === 'axis' ? 'block' : 'none';
+      document.getElementById('vPaneList').style.display = t === 'list' ? 'block' : 'none';
+    });
+  });
+
+  /* 设置锚点 */
+  document.querySelectorAll('.set-nav a').forEach(a => {
+    a.addEventListener('click', () => {
+      document.querySelectorAll('.set-nav a').forEach(x => x.classList.toggle('on', x === a));
+    });
+  });
+
+  /* toast */
+  let tmr;
+  function toast(msg){
+    let el = document.querySelector('.toast');
+    if(!el){ el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add('on');
+    clearTimeout(tmr); tmr = setTimeout(() => el.classList.remove('on'), 2600);
+  }
+</script>
+</body>
+</html>
