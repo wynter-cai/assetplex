@@ -9,7 +9,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Onboarding from './Onboarding';
 import { api } from '@/lib/api';
@@ -107,17 +107,24 @@ function makeImportResult(): ImportResult {
   };
 }
 
-function renderPage(): void {
+function LocationProbe(): JSX.Element {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname + location.search}</div>;
+}
+
+function renderPage(path = '/onboarding'): void {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={['/onboarding']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/vault" element={<div>vault-page</div>} />
+          <Route path="/assets" element={<div>assets-page</div>} />
         </Routes>
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -186,8 +193,31 @@ describe('Onboarding 向导（T12–T16）', () => {
     await screen.findByTestId('onboarding-welcome');
     fireEvent.click(screen.getByText('跳过，直接进入资产库'));
 
-    await screen.findByText('vault-page');
+    await screen.findByText('assets-page');
+    expect(screen.getByTestId('location')).toHaveTextContent('/assets?view=assembly');
     expect(api.completeOnboarding).toHaveBeenCalledWith({ outcome: 'skipped', step: 'welcome' });
+  });
+
+  it('深链 ?step=3 直达收纳屏，非法 step 回到第 1 屏', async () => {
+    renderPage('/onboarding?step=3');
+    expect(await screen.findByTestId('onboarding-collect')).toBeTruthy();
+    expect(api.scanToolsWithInsights).toHaveBeenCalled();
+  });
+
+  it('非法 step 回退到盘点屏', async () => {
+    renderPage('/onboarding?step=99');
+    expect(await screen.findByTestId('onboarding-scan')).toBeTruthy();
+  });
+
+  it('前进到下一步会把步骤写进 URL，刷新仍停在该步', async () => {
+    renderPage();
+    await screen.findByTestId('onboarding-welcome');
+    fireEvent.click(screen.getByTestId('onboarding-start'));
+
+    await screen.findByTestId('onboarding-scan');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('step=1'));
+    fireEvent.click(await screen.findByTestId('onboarding-scan-next'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('step=2'));
   });
 
   it('分发确认弹窗取消：零写请求且停留在分发屏', async () => {

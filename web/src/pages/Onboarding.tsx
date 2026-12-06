@@ -6,8 +6,8 @@
  * 数据全部来自真实接口，不伪造进度；任何一步都可跳过（写本机标记后进资产库）。
  */
 
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boxes, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -38,11 +38,43 @@ const INDICATOR_INDEX: Record<OnboardingStepId, number> = {
   done: 5,
 };
 
+/** URL 里的 ?step=N 与屏的对应关系；非法值回退到第 1 屏 */
+function stepFromParam(raw: string | null): OnboardingStepId {
+  if (raw === null) return 'welcome';
+  const index = Number(raw);
+  if (!Number.isInteger(index) || index < 1 || index > 5) return 'scan';
+  if (index === 1) return 'scan';
+  if (index === 2) return 'result';
+  if (index === 3) return 'collect';
+  if (index === 4) return 'doctor';
+  return 'distribute';
+}
+
 export default function Onboarding(): JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [step, setStep] = useState<OnboardingStepId>('welcome');
-  const [scanEnabled, setScanEnabled] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [step, setStep] = useState<OnboardingStepId>(() =>
+    stepFromParam(searchParams.get('step')),
+  );
+  const [scanEnabled, setScanEnabled] = useState(
+    () => stepFromParam(searchParams.get('step')) !== 'welcome',
+  );
+
+  // 刷新 / 后退 / 前进都跟随 URL，步骤由 ?step=N 承载
+  useEffect(() => {
+    setStep(stepFromParam(searchParams.get('step')));
+  }, [searchParams]);
+
+  const goTo = (next: OnboardingStepId): void => {
+    setStep(next);
+    // 完成屏不占步骤号；其余屏由 URL 承载，刷新后仍停在原步骤
+    if (next === 'done') return;
+    const params = new URLSearchParams(searchParams);
+    if (next === 'welcome') params.delete('step');
+    else params.set('step', String(INDICATOR_INDEX[next]));
+    setSearchParams(params);
+  };
   const [collectResult, setCollectResult] = useState<ImportResult | null>(null);
   const [collectError, setCollectError] = useState<string | null>(null);
   const [runResult, setRunResult] = useState<SyncRunResponse | null>(null);
@@ -86,7 +118,7 @@ export default function Onboarding(): JSX.Element {
     // 骨架创建失败也继续盘点：向导本身不因初始化失败而卡死
     onSettled: () => {
       setScanEnabled(true);
-      setStep('scan');
+      goTo('scan');
     },
   });
 
@@ -95,7 +127,7 @@ export default function Onboarding(): JSX.Element {
       api.completeOnboarding(body),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['onboarding-state'] });
-      navigate('/vault', { replace: true });
+      navigate('/assets?view=assembly', { replace: true });
     },
   });
 
@@ -107,16 +139,16 @@ export default function Onboarding(): JSX.Element {
   const jumpToStage = (stage: number): void => {
     setScanEnabled(true);
     if (stage === 1) {
-      setStep('scan');
+      goTo('scan');
       return;
     }
     if (scanQuery.data === undefined) {
-      setStep('scan');
+      goTo('scan');
       return;
     }
     const target: OnboardingStepId =
       stage === 2 ? 'result' : stage === 3 ? 'collect' : stage === 4 ? 'doctor' : 'distribute';
-    setStep(target);
+    goTo(target);
   };
 
   /** 待收纳条目：已安装工具中的非二进制项；同名内容不同保持现有「跳过」语义 */
@@ -223,7 +255,7 @@ export default function Onboarding(): JSX.Element {
                       : String(scanQuery.error)
                     : null
                 }
-                onNext={() => setStep('result')}
+                onNext={() => goTo('result')}
                 onSkip={skip}
               />
             )}
@@ -231,7 +263,7 @@ export default function Onboarding(): JSX.Element {
             {step === 'result' && scanQuery.data !== undefined && (
               <ResultScreen
                 scan={scanQuery.data}
-                onCollect={() => setStep('collect')}
+                onCollect={() => goTo('collect')}
                 onSkip={skip}
               />
             )}
@@ -251,13 +283,13 @@ export default function Onboarding(): JSX.Element {
                   setCollectError(null);
                   collectMutation.mutate();
                 }}
-                onNext={() => setStep('doctor')}
+                onNext={() => goTo('doctor')}
                 onSkip={skip}
               />
             )}
 
             {step === 'doctor' && (
-              <DoctorScreen onNext={() => setStep('distribute')} onSkip={skip} />
+              <DoctorScreen onNext={() => goTo('distribute')} onSkip={skip} />
             )}
 
             {step === 'distribute' && (
@@ -265,7 +297,7 @@ export default function Onboarding(): JSX.Element {
                 onDone={(result) => {
                   setRunResult(result);
                   invalidateAfterWrite();
-                  setStep('done');
+                  goTo('done');
                 }}
                 onSkip={skip}
               />
