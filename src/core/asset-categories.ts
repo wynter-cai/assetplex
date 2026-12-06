@@ -54,7 +54,7 @@ export interface AssetCategoryDescriptor {
 /**
  * 声明源。按 order 升序书写，读取方不得自行重排。
  *
- * external 依据现状：技能走 /api/skills、智能体走 /api/agents、
+ * external 依据现状：技能走 /api/skills、子代理走 /api/agents、
  * 准则走 /api/criteria；其余三类是 Hub 目录直读。
  */
 const DECLARED_CATEGORIES: readonly AssetCategoryDescriptor[] = [
@@ -71,7 +71,7 @@ const DECLARED_CATEGORIES: readonly AssetCategoryDescriptor[] = [
   {
     code: 'skill',
     label: '技能',
-    description: '盘点各工具安装的技能，收藏到我的库后统一同步到各工具',
+    description: '盘点各工具安装的技能，收藏到我的库后统一分发到各工具',
     hubDir: 'skills',
     external: true,
     syncable: true,
@@ -100,8 +100,8 @@ const DECLARED_CATEGORIES: readonly AssetCategoryDescriptor[] = [
   },
   {
     code: 'agent',
-    label: '智能体',
-    description: '盘点各工具中的子智能体配置',
+    label: '子代理',
+    description: '盘点各工具中的子代理配置',
     hubDir: 'agents',
     external: true,
     syncable: true,
