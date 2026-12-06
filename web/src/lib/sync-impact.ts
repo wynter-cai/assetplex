@@ -34,9 +34,9 @@ export function summarizeImpact(selectedCount: number, plans: SyncPlan[]): SyncI
   return { toolCount: selectedCount, changes, conflicts };
 }
 
-/** 「将影响 2 个工具 · 12 项变更 · 3 项冲突」（spec Scenario 4 唯一句式） */
+/** 影响范围只说人话，不用「将影响 N 个工具」的粘连句式 */
 export function impactText(impact: SyncImpact): string {
-  return `将影响 ${impact.toolCount} 个工具 · ${impact.changes} 项变更 · ${impact.conflicts} 项冲突`;
+  return `${impact.changes} 项待分发 · ${impact.conflicts} 处冲突`;
 }
 
 export interface PrimaryAction {
@@ -59,20 +59,20 @@ export interface PrimaryActionInput {
 
 /** 主操作按钮的三态：未选目标 / 没有内容 / 可执行 */
 export function derivePrimaryAction(input: PrimaryActionInput): PrimaryAction {
-  const label = input.dryRun ? '生成预览' : '执行同步';
+  const label = input.dryRun ? '只看差异' : '确认分发';
   if (input.selectedCount === 0) {
-    return { disabled: true, label, hint: '请先选择目标工具', showImpact: false };
+    return { disabled: true, label, hint: '先选择要分发到的工具', showImpact: false };
   }
   if (input.impact.changes === 0 && input.impact.conflicts === 0) {
-    return { disabled: true, label, hint: '没有需要同步的内容', showImpact: false };
+    return { disabled: true, label, hint: '没有需要分发的内容', showImpact: false };
   }
   if (input.pending) {
-    return { disabled: true, label, hint: '请求进行中…', showImpact: true };
+    return { disabled: true, label, hint: '正在分发…', showImpact: true };
   }
   return { disabled: false, label, hint: '', showImpact: true };
 }
 
 /** 预览开关的模式说明（Scenario 5：状态变化必须有明确差异文案） */
 export function modeCaption(dryRun: boolean): string {
-  return dryRun ? '预览模式：只计算不写入' : '执行模式：将写入文件';
+  return dryRun ? '只看差异，不写入文件' : '确认后会写入本地文件';
 }

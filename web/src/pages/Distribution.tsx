@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { TOOL_DISPLAY_NAME } from '@/components/connections/tool-display';
 import { ToolSyncCard } from '@/components/distribution/ToolSyncCard';
 import { PendingPlan } from '@/components/distribution/PendingPlan';
 import { SyncActionBar } from '@/components/sync/SyncActionBar';
@@ -33,6 +34,8 @@ export default function Distribution(): JSX.Element {
   const [dryRun, setDryRun] = useState(false);
   /** 影响预览确认框（T19，spec H2）：执行模式先预览确认，确认前零写入 */
   const [previewOpen, setPreviewOpen] = useState(false);
+  /** 冲突区的本地处理记录：仅提示这次怎么走，不改后端契约 */
+  const [conflictNotes, setConflictNotes] = useState<Map<string, string>>(new Map());
 
   const toolsQuery = useQuery({ queryKey: ['tools'], queryFn: api.getTools });
   const planQuery = useQuery({ queryKey: ['sync-plan'], queryFn: () => api.getSyncPlan() });
@@ -90,8 +93,45 @@ export default function Distribution(): JSX.Element {
   const targets = targetPlans.map((plan) => plan.tool);
   const impact = summarizeImpact(targets.length, targetPlans);
 
+  const pendingCount = pendingPlans.reduce((sum, plan) => sum + pendingItems(plan).length, 0);
+  const involvedAssets = new Set(
+    pendingPlans.flatMap((plan) => pendingItems(plan).map((item) => item.item.relativePath)),
+  ).size;
+  const conflictEntries = pendingPlans.flatMap((plan) =>
+    plan.items
+      .filter((item) => item.warning !== undefined)
+      .map((item) => ({
+        tool: plan.tool,
+        relativePath: item.item.relativePath,
+        warning: item.warning ?? '',
+      })),
+  );
+  const conflictCount = conflictEntries.length;
+  const conflictsByTool = new Map<string, number>();
+  for (const entry of conflictEntries) {
+    conflictsByTool.set(entry.tool, (conflictsByTool.get(entry.tool) ?? 0) + 1);
+  }
+  const consistentCount = details.reduce((sum, query) => {
+    const counts = query.data?.assetCounts;
+    if (counts === undefined || counts === null) return sum;
+    return sum + Object.values(counts.byCategory).reduce((inner, value) => inner + value.synced, 0);
+  }, 0);
+  const unconnectedTools = tools.filter((tool) => !(tool.installed && tool.enabled !== false));
+  const unconnectedNames = unconnectedTools
+    .map((tool) => TOOL_DISPLAY_NAME[tool.name] ?? candidateByTool.get(tool.name)?.displayName ?? tool.name)
+    .join('、');
+
+  const noteConflict = (key: string, text: string): void => {
+    setConflictNotes((prev) => {
+      const next = new Map(prev);
+      if (text === '') next.delete(key);
+      else next.set(key, text);
+      return next;
+    });
+  };
+
   const runMutation = useMutation({
-    mutationFn: () => api.runSync(targets, dryRun),
+    mutationFn: () => api.runSync(targets, dryRun, { backup: true }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['sync-plan'] });
       void queryClient.invalidateQueries({ queryKey: ['tool-detail'] });
@@ -115,12 +155,13 @@ export default function Distribution(): JSX.Element {
   return (
     <div className="flex h-full flex-col gap-4">
       <PageHeader
-        title="分发同步"
-        subtitle="已连接工具的同步状况一目了然，确认后一键推送到各工具"
+        title="分发"
+        subtitle="看哪些内容还没分发到工具，确认后一次写过去；不会上传任何内容"
         actions={
           <>
             <div className="flex items-center gap-2 rounded-md border px-3 py-1.5">
               <span className="text-xs text-muted-foreground select-none">预览模式</span>
+              <span className="text-xs text-muted-foreground">开启后只计算差异、不写入文件</span>
               <Switch checked={dryRun} onCheckedChange={setDryRun} aria-label="预览模式" />
             </div>
             <Link
@@ -147,6 +188,21 @@ export default function Distribution(): JSX.Element {
       />
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+        <section
+          data-testid="distribution-summary"
+          className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border bg-card px-4 py-3 text-sm"
+        >
+          <span className="font-medium text-primary">{pendingCount} 项待分发</span>
+          <span className="text-muted-foreground">涉及 {involvedAssets} 个资产</span>
+          <span className="text-muted-foreground">{conflictCount} 处冲突需你确认</span>
+          <span className="text-muted-foreground">已连接 {connected.length} 个工具</span>
+          {consistentCount > 0 && (
+            <span className="ml-auto text-xs text-muted-foreground">
+              其余 {consistentCount} 项已一致
+            </span>
+          )}
+        </section>
+
         <section className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">已连接工具</h2>
           {toolsQuery.isPending ? (
@@ -174,20 +230,78 @@ export default function Distribution(): JSX.Element {
                       counts={counts}
                       candidate={candidateByTool.get(tool.name)}
                       pending={pending ?? (planQuery.isPending ? null : 0)}
+                      conflicts={conflictsByTool.get(tool.name) ?? 0}
+                      lastSyncAt={null}
                       categories={categories}
                     />
                   );
                 })}
               </div>
               {unconnected > 0 && (
-                <p className="text-xs text-muted-foreground">另有 {unconnected} 个工具未连接</p>
+                <p className="text-xs text-muted-foreground">
+                  另有 {unconnected} 个工具未连接：{unconnectedNames}
+                </p>
               )}
             </>
           )}
         </section>
 
+        {conflictEntries.length > 0 && (
+          <section className="space-y-2" data-testid="distribution-conflicts">
+            <h2 className="text-sm font-medium text-destructive">
+              {conflictCount} 处冲突，分发会覆盖你在工具里改过的内容
+            </h2>
+            {conflictEntries.map((entry) => {
+              const key = `${entry.tool}:${entry.relativePath}`;
+              const note = conflictNotes.get(key);
+              return (
+                <div key={key} className="space-y-2 rounded-md border border-warning/30 bg-warning-soft/40 px-3 py-2">
+                  <div className="text-sm">
+                    <span className="font-medium">
+                      {TOOL_DISPLAY_NAME[entry.tool] ?? entry.tool}
+                    </span>{' '}
+                    <span className="text-muted-foreground">{entry.relativePath}</span>
+                  </div>
+                  {entry.warning !== '' && (
+                    <p className="text-xs text-muted-foreground">{entry.warning}</p>
+                  )}
+                  {note !== undefined && <p className="text-xs text-warning">{note}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)}>
+                      看差异
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setExcluded((prev) => new Set(prev).add(entry.tool));
+                        noteConflict(key, `已把 ${TOOL_DISPLAY_NAME[entry.tool] ?? entry.tool} 移出本次分发`);
+                      }}
+                    >
+                      保留工具里的版本
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setExcluded((prev) => {
+                          const next = new Set(prev);
+                          next.delete(entry.tool);
+                          return next;
+                        });
+                        noteConflict(key, '本次会用资产箱的版本覆盖');
+                      }}
+                    >
+                      用资产箱的覆盖
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        )}
+
         <section className="space-y-2" data-testid="distribution-pending">
-          <h2 className="text-sm font-medium text-muted-foreground">待同步清单</h2>
+          <h2 className="text-sm font-medium text-muted-foreground">待分发清单</h2>
           {planLoading ? (
             <div className="space-y-3">
               {Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}
@@ -211,8 +325,7 @@ export default function Distribution(): JSX.Element {
           )}
           {!planLoading && pendingPlans.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              共 {pendingPlans.reduce((sum, plan) => sum + pendingItems(plan).length, 0)} 项待写入，
-              取消勾选可把本次同步留给部分工具。
+              共 {pendingCount} 项待分发，取消勾选可把本次分发留给部分工具。
             </p>
           )}
         </section>
@@ -226,6 +339,10 @@ export default function Distribution(): JSX.Element {
           </section>
         )}
       </div>
+
+      <p className="text-xs text-muted-foreground">
+        分发只会写本地文件，不会上传任何内容。每次分发前自动备份原文件，可在系统设置 → 版本与回退撤回。
+      </p>
 
       <SyncActionBar
         selectedCount={targets.length}

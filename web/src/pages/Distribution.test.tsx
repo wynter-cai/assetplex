@@ -98,10 +98,10 @@ function renderPage(
 ): RenderResult {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.mocked(api.getSyncPlan).mockResolvedValue({ plans });
-  vi.mocked(api.getToolDetail).mockResolvedValue({
-    tool: TOOLS[0],
-    assetCounts: toolCounts,
-  });
+  vi.mocked(api.getToolDetail).mockImplementation(async (name: string) => ({
+    tool: TOOLS.find((tool) => tool.name === name) ?? TOOLS[0],
+    assetCounts: name === 'trae-cn' ? toolCounts : null,
+  }));
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/distribution']}>
@@ -121,29 +121,31 @@ beforeEach(() => {
 
 describe('分发同步页 · 已连接工具卡（spec H1 上半）', () => {
   it('已连接工具成卡展示连接状态，未连接工具不进卡区并如实计数', async () => {
-    const { container } = renderPage();
+    renderPage();
     expect(await screen.findByTestId('distribution-tool-card-trae-cn')).toBeInTheDocument();
     expect(screen.getByTestId('distribution-tool-card-workbuddy')).toBeInTheDocument();
     expect(screen.getByTestId('distribution-tool-card-qoder')).toBeInTheDocument();
     expect(screen.queryByTestId('distribution-tool-card-codex')).toBeNull();
-    expect(screen.getByText('另有 1 个工具未连接')).toBeInTheDocument();
+    expect(screen.getByText('另有 1 个工具未连接：OpenAI Codex')).toBeInTheDocument();
     expect(within(screen.getByTestId('distribution-tool-card-trae-cn')).getByText('已连接')).toBeInTheDocument();
-    expect(container.textContent).not.toContain('OpenAI Codex');
   });
 
   it('卡内各类别同步数取接口数字，并给出待同步项数', async () => {
     renderPage();
     const card = await screen.findByTestId('distribution-tool-card-trae-cn');
-    expect(await within(card).findByTestId('tool-sync-skill')).toHaveTextContent('技能 已同步 6 / 我的库 8');
-    expect(within(card).getByTestId('tool-sync-rule')).toHaveTextContent('规则 已同步 4 / 我的库 4');
-    expect(within(card).getByText('2 项待同步')).toBeInTheDocument();
+    expect(await within(card).findByTestId('tool-sync-skill')).toHaveTextContent('技能 已分发 6 / 我的库 8');
+    expect(within(card).getByTestId('tool-sync-rule')).toHaveTextContent('规则 已分发 4 / 我的库 4');
+    expect(within(card).getByText('2 项待分发')).toBeInTheDocument();
+    expect(within(card).getByText('其中 1 处冲突')).toBeInTheDocument();
+    expect(within(card).getByText('上次分发：暂无记录')).toBeInTheDocument();
+    expect(within(card).getByTestId('tool-progress')).toHaveTextContent('已分发 10 / 12');
   });
 
-  it('计数读不到时显示「同步状态暂不可用」，不用 0 冒充', async () => {
+  it('计数读不到时显示「分发状态暂不可用」，不用 0 冒充', async () => {
     const { container } = renderPage(PLANS, null);
     const card = await screen.findByTestId('distribution-tool-card-trae-cn');
-    expect(await within(card).findByText('同步状态暂不可用')).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/已同步 0/);
+    expect(await within(card).findByText('分发状态暂不可用')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/已分发 0/);
   });
 
   it('能力支持给出支持类别数与不支持原因', async () => {
@@ -156,7 +158,7 @@ describe('分发同步页 · 已连接工具卡（spec H1 上半）', () => {
   it('项目级工具按项目表达，不铺类别数字与不支持徽章', async () => {
     renderPage();
     const card = await screen.findByTestId('distribution-tool-card-qoder');
-    expect(await within(card).findByTestId('tool-sync-project')).toHaveTextContent('按项目同步 · 已接入 2 个项目');
+    expect(await within(card).findByTestId('tool-sync-project')).toHaveTextContent('按项目分发 · 已接入 2 个项目');
     expect(within(card).queryByTestId('tool-support')).toBeNull();
     expect(within(card).queryAllByText(/^不支持 /)).toHaveLength(0);
   });
@@ -174,19 +176,19 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
 
   it('一键同步先弹影响预览，确认后才调用同步接口', async () => {
     renderPage();
-    const button = await screen.findByRole('button', { name: /执行同步/ });
+    const button = await screen.findByRole('button', { name: /确认分发/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     // 确认前零写入
     expect(api.runSync).not.toHaveBeenCalled();
     expect(await screen.findByTestId('sync-preview-dialog')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('sync-confirm'));
-    await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], false));
+    await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], false, { backup: true }));
   });
 
   it('取消影响预览后不执行同步', async () => {
     renderPage();
-    const button = await screen.findByRole('button', { name: /执行同步/ });
+    const button = await screen.findByRole('button', { name: /确认分发/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     fireEvent.click(await screen.findByRole('button', { name: '取消' }));
@@ -199,17 +201,17 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
   it('预览开关打开后一键同步走 dryRun，不弹确认框', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('switch', { name: '预览模式' }));
-    const button = await screen.findByRole('button', { name: /生成预览/ });
+    const button = await screen.findByRole('button', { name: /只看差异/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     expect(screen.queryByTestId('sync-preview-dialog')).toBeNull();
-    await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], true));
+    await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], true, { backup: true }));
   });
 
   it('没有待同步内容时给出最新态说明并禁用一键同步', async () => {
     renderPage([{ tool: 'workbuddy', toolInstalled: true, items: [] }]);
     expect(await screen.findByText('所有已连接工具均已是最新状态')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /执行同步/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /确认分发/ })).toBeDisabled();
   });
 
   it('默认全部有待同步项的工具被勾选，取消勾选后只推剩余工具', async () => {
@@ -220,23 +222,23 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
     const wbToggle = await screen.findByRole('checkbox', { name: /WorkBuddy/ });
     expect(wbToggle).toBeChecked();
     fireEvent.click(wbToggle);
-    const button = screen.getByRole('button', { name: /执行同步/ });
+    const button = screen.getByRole('button', { name: /确认分发/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     fireEvent.click(await screen.findByTestId('sync-confirm'));
-    await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], false));
+    await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], false, { backup: true }));
   });
 
   it('影响范围逐字显示，与同步页同一口径', async () => {
     renderPage();
-    expect(await screen.findByText('将影响 1 个工具 · 2 项变更 · 1 项冲突')).toBeInTheDocument();
+    expect(await screen.findByText('2 项待分发 · 1 处冲突')).toBeInTheDocument();
   });
 });
 
 describe('分发影响预览（redesign-asset-lifecycle T19，spec H2）', () => {
   it('预览框按 新增/覆盖/跳过 分类并展示原因，跳过项也进预览', async () => {
     renderPage();
-    const run = await screen.findByRole('button', { name: /执行同步/ });
+    const run = await screen.findByRole('button', { name: /确认分发/ });
     await waitFor(() => expect(run).toBeEnabled());
     fireEvent.click(run);
     const dialog = await screen.findByTestId('sync-preview-dialog');
@@ -258,7 +260,7 @@ describe('分发影响预览（redesign-asset-lifecycle T19，spec H2）', () =>
 
   it('确认前不触发任何写接口（零写入）', async () => {
     renderPage();
-    const run = await screen.findByRole('button', { name: /执行同步/ });
+    const run = await screen.findByRole('button', { name: /确认分发/ });
     await waitFor(() => expect(run).toBeEnabled());
     fireEvent.click(run);
     await screen.findByTestId('sync-preview-dialog');
@@ -284,7 +286,7 @@ describe('分发影响预览（redesign-asset-lifecycle T19，spec H2）', () =>
       ],
     } as never);
     renderPage();
-    const run = await screen.findByRole('button', { name: /执行同步/ });
+    const run = await screen.findByRole('button', { name: /确认分发/ });
     await waitFor(() => expect(run).toBeEnabled());
     fireEvent.click(run);
     fireEvent.click(await screen.findByTestId('sync-confirm'));
@@ -293,6 +295,59 @@ describe('分发影响预览（redesign-asset-lifecycle T19，spec H2）', () =>
       'tool/skills/demo-skill/SKILL.md',
     );
     expect(within(card).getByTestId('sync-item-failed')).toHaveTextContent('demo write failure');
+  });
+});
+
+describe('分发口径与文案（refine-ux-p0-p2 T6）', () => {
+  it('顶部摘要数字可加总：待分发 / 涉及资产 / 冲突 / 已连接 / 其余已一致', async () => {
+    renderPage();
+    await waitFor(async () => {
+      const summary = await screen.findByTestId('distribution-summary');
+      expect(summary).toHaveTextContent('2 项待分发');
+      expect(summary).toHaveTextContent('涉及 2 个资产');
+      expect(summary).toHaveTextContent('1 处冲突需你确认');
+      expect(summary).toHaveTextContent('已连接 3 个工具');
+      expect(summary).toHaveTextContent('其余 10 项已一致');
+    });
+  });
+
+  it('冲突单独成节，提供看差异 / 保留工具里的版本 / 用资产箱的覆盖', async () => {
+    renderPage();
+    const section = await screen.findByTestId('distribution-conflicts');
+    expect(
+      within(section).getByText('1 处冲突，分发会覆盖你在工具里改过的内容'),
+    ).toBeInTheDocument();
+    expect(within(section).getByText('rules/demo.md')).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: '看差异' })).toBeInTheDocument();
+
+    fireEvent.click(within(section).getByRole('button', { name: '保留工具里的版本' }));
+    expect(
+      within(section).getByText(/已把 TRAE 中国版 移出本次分发/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /确认分发/ })).toBeDisabled();
+
+    fireEvent.click(within(section).getByRole('button', { name: '用资产箱的覆盖' }));
+    expect(within(section).getByText('本次会用资产箱的版本覆盖')).toBeInTheDocument();
+  });
+
+  it('预览模式旁说明只算差异，按钮文案在只看差异 / 确认分发之间切换', async () => {
+    renderPage();
+    expect(await screen.findByText('开启后只计算差异、不写入文件')).toBeInTheDocument();
+    expect(screen.getByText('确认后会写入本地文件')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /确认分发/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('switch', { name: '预览模式' }));
+    expect(await screen.findByRole('button', { name: /只看差异/ })).toBeInTheDocument();
+    expect(screen.getByText('只看差异，不写入文件')).toBeInTheDocument();
+  });
+
+  it('底部人话说明备份与不回传，页面不再出现「待同步」「执行同步」', async () => {
+    renderPage();
+    expect(
+      await screen.findByText(/分发只会写本地文件，不会上传任何内容/),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('待同步');
+    expect(document.body.textContent).not.toContain('执行同步');
   });
 });
 

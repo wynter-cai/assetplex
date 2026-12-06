@@ -21,8 +21,12 @@ interface Props {
   counts: ToolAssetCounts | null | undefined;
   /** undefined = 支持矩阵尚未到达 */
   candidate: AssetWriteToolCandidate | undefined;
-  /** 待同步项数；null = 计划尚未到达 */
+  /** 待分发项数；null = 计划尚未到达 */
   pending: number | null;
+  /** 其中会覆盖工具侧手改内容的项数 */
+  conflicts?: number;
+  /** 上次分发时间；暂无记录时为 null */
+  lastSyncAt?: string | null;
   categories: AssetCategoryConfig[];
 }
 
@@ -30,10 +34,42 @@ function labelOf(categories: AssetCategoryConfig[], code: string): string {
   return categories.find((category) => category.code === code)?.label ?? code;
 }
 
-function PendingLine({ pending }: { pending: number | null }): JSX.Element {
-  if (pending === null) return <p className="text-xs text-muted-foreground">待同步项读取中…</p>;
-  if (pending === 0) return <p className="text-xs text-muted-foreground">已是最新</p>;
-  return <p className="text-xs font-medium text-primary" data-testid="tool-pending">{pending} 项待同步</p>;
+function PendingLine({ pending, conflicts }: { pending: number | null; conflicts: number }): JSX.Element {
+  if (pending === null) return <p className="text-xs text-muted-foreground">待分发项读取中…</p>;
+  if (pending === 0) return <p className="text-xs text-muted-foreground">全部一致</p>;
+  return (
+    <div className="space-y-1">
+      <p className="text-xs font-medium text-primary" data-testid="tool-pending">
+        {pending} 项待分发
+      </p>
+      {conflicts > 0 && (
+        <p className="text-xs text-warning" data-testid="tool-conflicts">
+          其中 {conflicts} 处冲突
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** 已分发占比：取服务端三口径里的 synced / library，不自己编分母 */
+function ProgressBar({ counts }: { counts: ToolAssetCounts | null | undefined }): JSX.Element | null {
+  if (counts === null || counts === undefined) return null;
+  let synced = 0;
+  let library = 0;
+  for (const value of Object.values(counts.byCategory)) {
+    synced += value.synced;
+    library += value.library;
+  }
+  if (library === 0) return null;
+  const pct = Math.min(100, Math.round((synced / library) * 100));
+  return (
+    <div className="space-y-1" data-testid="tool-progress">
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="text-xs text-muted-foreground">已分发 {synced} / {library}</p>
+    </div>
+  );
 }
 
 function SyncCounts({
@@ -44,18 +80,18 @@ function SyncCounts({
   if (candidate?.projectLevel === true) {
     return (
       <p className="text-xs text-muted-foreground" data-testid="tool-sync-project">
-        按项目同步 · 已接入 {candidate.projectCount ?? 0} 个项目
+        按项目分发 · 已接入 {candidate.projectCount ?? 0} 个项目
       </p>
     );
   }
-  if (counts === undefined) return <p className="text-xs text-muted-foreground">同步状态读取中…</p>;
-  if (counts === null) return <p className="text-xs text-muted-foreground">同步状态暂不可用</p>;
+  if (counts === undefined) return <p className="text-xs text-muted-foreground">分发状态读取中…</p>;
+  if (counts === null) return <p className="text-xs text-muted-foreground">分发状态暂不可用</p>;
 
   const rows = categories.filter((category) => {
     const value = counts.byCategory[category.code];
     return value !== undefined && (value.synced > 0 || value.library > 0);
   });
-  if (rows.length === 0) return <p className="text-xs text-muted-foreground">我的库还没有资产可同步</p>;
+  if (rows.length === 0) return <p className="text-xs text-muted-foreground">我的库还没有资产可分发给它</p>;
 
   return (
     <div className="space-y-1">
@@ -65,7 +101,7 @@ function SyncCounts({
           <div key={category.code} data-testid={`tool-sync-${category.code}`} className="text-xs">
             {category.label}{' '}
             <span className="text-muted-foreground">
-              已同步 {value.synced} / 我的库 {value.library}
+              已分发 {value.synced} / 我的库 {value.library}
             </span>
           </div>
         );
@@ -109,7 +145,15 @@ function Support({ candidate, categories }: Pick<Props, 'candidate' | 'categorie
   );
 }
 
-export function ToolSyncCard({ tool, counts, candidate, pending, categories }: Props): JSX.Element {
+export function ToolSyncCard({
+  tool,
+  counts,
+  candidate,
+  pending,
+  conflicts = 0,
+  lastSyncAt = null,
+  categories,
+}: Props): JSX.Element {
   return (
     <Card data-testid={`distribution-tool-card-${tool.name}`}>
       <CardHeader className="pb-2">
@@ -121,7 +165,11 @@ export function ToolSyncCard({ tool, counts, candidate, pending, categories }: P
         {tool.version && <p className="text-xs text-muted-foreground">v{tool.version}</p>}
       </CardHeader>
       <CardContent className="space-y-3">
-        <PendingLine pending={pending} />
+        <PendingLine pending={pending} conflicts={conflicts} />
+        <ProgressBar counts={counts} />
+        <p className="text-xs text-muted-foreground">
+          上次分发：{lastSyncAt ?? '暂无记录'}
+        </p>
         <SyncCounts counts={counts} candidate={candidate} categories={categories} />
         <Support candidate={candidate} categories={categories} />
       </CardContent>

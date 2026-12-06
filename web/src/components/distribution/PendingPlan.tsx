@@ -1,8 +1,8 @@
 /**
  * 分发同步页 · 单个工具的待同步条目（redesign-asset-lifecycle T13-2，spec H1 下半）
  *
- * 勾选框决定该工具是否进入本次同步；条目明细复用同步页的 ToolPlanDetail，
- * 保证同一动作在两处叫法与配色一致。skip 项属于「不用动」，不进待同步清单。
+ * 勾选框决定该工具是否进入本次分发；条目明细复用分发页的 ToolPlanDetail，
+ * 保证同一动作在两处叫法与配色一致。skip 项属于「不用动」，不进待分发清单。
  */
 
 import { Badge } from '@/components/ui/badge';
@@ -27,7 +27,7 @@ export function PendingPlan({ plan, checked, onToggle }: Props): JSX.Element {
           className="h-4 w-4 shrink-0 accent-primary"
           checked={checked}
           onChange={onToggle}
-          aria-label={`${name} 本次同步`}
+          aria-label={`${name} 本次分发`}
         />
         <span className="font-medium">{name}</span>
         <Badge variant="outline" className="px-1 py-0 text-xs">{items.length} 项</Badge>
