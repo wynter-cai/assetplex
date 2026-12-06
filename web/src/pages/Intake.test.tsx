@@ -1,12 +1,13 @@
 /**
- * 资产收纳页骨架测试（redesign-asset-lifecycle T5，spec B1/B2/B5 前半）
+ * 资产收纳引导流测试（refine-ux-p0-p2 T1，spec 01）
  *
- * 契约：三步状态机（开始盘点 → 扫描进度 → 结果与勾选 → 逐项结果）；
- * 结果页零写入；全部已在箱内时给空态与「重新盘点」。
+ * 覆盖：开始盘点只读 → 按工具分组 → 重名批量决策 → 收进 → 完成结算；
+ * 以及步骤回看、空态、错误、部分失败重试。
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import Intake from './Intake';
 import { api } from '@/lib/api';
 import type {
@@ -39,29 +40,30 @@ function makeItem(over: Partial<DiscoveredItem> = {}): DiscoveredItem {
   };
 }
 
-function makeInventory(items: DiscoveredItem[]): ToolInventory {
+function makeInventory(
+  items: DiscoveredItem[],
+  over: Partial<ToolInventory> = {},
+): ToolInventory {
   return {
     toolName: 'trae-demo',
     displayName: 'TRAE Demo',
     installed: true,
     configDir: 'd:/demo/toolA',
     items,
+    ...over,
   };
 }
 
-function makeResult(): ImportResult {
+function makeResult(over: Partial<ImportResult> = {}): ImportResult {
   return {
-    success: false,
+    success: true,
     created: 1,
     merged: 0,
     overwritten: 0,
-    skipped: 1,
-    errors: 1,
-    items: [
-      { tool: 'trae-demo', hubTargetPath: 'rules/demo-rule.md', status: 'created' },
-      { tool: 'trae-demo', hubTargetPath: 'rules/skip.md', status: 'skipped' },
-      { tool: 'trae-demo', hubTargetPath: 'rules/fail.md', status: 'error', message: '权限不足' },
-    ],
+    skipped: 0,
+    errors: 0,
+    items: [{ tool: 'trae-demo', hubTargetPath: 'rules/demo-rule.md', status: 'created' }],
+    ...over,
   };
 }
 
@@ -85,14 +87,28 @@ function makeDecision(over: Partial<IntakeDecision> = {}): IntakeDecision {
   };
 }
 
-function makeInsights(decisions: IntakeDecision[]): ScanWithInsights['insights'] {
+function withDecisions(
+  inventories: ToolInventory[],
+  decisions: IntakeDecision[],
+): ScanWithInsights {
   return {
-    installedTools: ['trae-demo'],
-    duplicateGroups: [],
-    versionMismatchGroups: [],
-    coverageGroups: [],
-    intakeDecisions: decisions,
+    inventories,
+    insights: {
+      installedTools: inventories.map((tool) => tool.toolName),
+      duplicateGroups: [],
+      versionMismatchGroups: [],
+      coverageGroups: [],
+      intakeDecisions: decisions,
+    },
   };
+}
+
+function renderPage(): ReturnType<typeof render> {
+  return render(
+    <MemoryRouter initialEntries={['/intake']}>
+      <Intake />
+    </MemoryRouter>,
+  );
 }
 
 beforeEach(() => {
@@ -101,20 +117,9 @@ beforeEach(() => {
   vi.mocked(api.executeImport).mockResolvedValue(makeResult());
 });
 
-describe('资产收纳页骨架（B1/B2/B5）', () => {
-  it('三步流转：开始盘点 → 扫描进度 → 结果汇总与勾选 → 收进资产箱 → 逐项结果', async () => {
-    const scan = deferred<ScanWithInsights>();
-    vi.mocked(api.scanToolsWithInsights).mockReturnValue(scan.promise);
-    const { container } = render(<Intake />);
-
-    expect(screen.getByRole('button', { name: '开始盘点' })).toBeDefined();
-    expect(api.scanToolsWithInsights).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
-    expect(screen.getByText(/正在盘点/)).toBeDefined();
-    expect(api.executeImport).not.toHaveBeenCalled();
-
-    scan.resolve({
+describe('资产收纳 · 引导流', () => {
+  it('开始盘点只读：未点击不扫描，点击后展示工具分组并可收进', async () => {
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
       inventories: [
         makeInventory([
           makeItem(),
@@ -135,186 +140,296 @@ describe('资产收纳页骨架（B1/B2/B5）', () => {
         ]),
       ],
     });
+    const { container } = renderPage();
 
-    expect(await screen.findByText('可收进 1 项')).toBeDefined();
+    expect(screen.getByRole('button', { name: '开始盘点' })).toBeDefined();
+    expect(screen.getAllByText(/盘点只读/).length).toBeGreaterThan(0);
+    expect(api.scanToolsWithInsights).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
+    expect(screen.getByText(/正在盘点/)).toBeDefined();
+
+    expect(await screen.findByText('共发现 3 项')).toBeDefined();
+    expect(screen.getByText('待收进 1 项')).toBeDefined();
+    expect(screen.getByText('重名 0 组')).toBeDefined();
     expect(screen.getByText('已在箱内 1 项')).toBeDefined();
-    expect(screen.getByText('跳过 1 项')).toBeDefined();
-    expect(screen.getByText('rules/demo-rule.md')).toBeDefined();
+    expect(screen.getByText('1 项待收进 · 1 项已在箱内')).toBeDefined();
     expect(screen.getAllByText('TRAE Demo').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('规则').length).toBeGreaterThan(0);
 
     const boxes = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(1);
     expect(boxes[0].checked).toBe(true);
-    expect(boxes[1].checked).toBe(false);
-    expect(boxes[2].checked).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: '收进资产箱' }));
+    fireEvent.click(screen.getByRole('button', { name: '收进 1 项并继续' }));
     await waitFor(() => expect(api.executeImport).toHaveBeenCalledTimes(1));
     const sent = vi.mocked(api.executeImport).mock.calls[0][0];
     expect(sent).toHaveLength(1);
     expect(sent[0].hubTargetPath).toBe('rules/demo-rule.md');
 
     expect(await screen.findByRole('heading', { name: '收进完成' })).toBeDefined();
-    expect(screen.getByText('权限不足')).toBeDefined();
+    expect(screen.getByText('本次新收进')).toBeDefined();
+    expect(screen.getByRole('button', { name: '查看装配视图' })).toBeDefined();
+    expect(screen.getByRole('button', { name: '去分发' })).toBeDefined();
   });
 
-  it('结果页零写入：未点「收进资产箱」不调用写接口，离开后需重新盘点', async () => {
+  it('按工具分组：只展开前 3 条，其余折叠；已在箱内折成一行；全已收进标无需处理', async () => {
+    const many = Array.from({ length: 5 }, (_, index) =>
+      makeItem({
+        relativePath: `rules/rule-${index + 1}.md`,
+        hubTargetPath: `rules/rule-${index + 1}.md`,
+        absolutePath: `d:/demo/toolA/rules/rule-${index + 1}.md`,
+      }),
+    );
+    const already = Array.from({ length: 2 }, (_, index) =>
+      makeItem({
+        relativePath: `rules/existing-${index + 1}.md`,
+        hubTargetPath: `rules/existing-${index + 1}.md`,
+        absolutePath: `d:/demo/toolA/rules/existing-${index + 1}.md`,
+        conflict: 'exists',
+        existingSize: 10,
+      }),
+    );
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
+      inventories: [
+        makeInventory([...many, ...already]),
+        makeInventory(
+          [
+            makeItem({
+              tool: 'buddy-demo',
+              relativePath: 'rules/buddy-1.md',
+              hubTargetPath: 'rules/buddy-1.md',
+              absolutePath: 'd:/demo/toolB/rules/buddy-1.md',
+              conflict: 'exists',
+            }),
+            makeItem({
+              tool: 'buddy-demo',
+              relativePath: 'rules/buddy-2.md',
+              hubTargetPath: 'rules/buddy-2.md',
+              absolutePath: 'd:/demo/toolB/rules/buddy-2.md',
+              conflict: 'exists',
+            }),
+          ],
+          { toolName: 'buddy-demo', displayName: 'Buddy Demo', configDir: 'd:/demo/toolB' },
+        ),
+      ],
+    });
+    const { container } = renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
+
+    expect(await screen.findByText('5 项待收进 · 2 项已在箱内')).toBeDefined();
+    expect(screen.getByText('2 项全部已在箱内')).toBeDefined();
+    expect(screen.getByText('无需处理')).toBeDefined();
+    expect(screen.getByText('还有 2 项待收进，全部已勾选')).toBeDefined();
+    expect(screen.getAllByText('2 项已在箱内（点击查看）')).toHaveLength(2);
+
+    let boxes = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    expect(boxes).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole('button', { name: '展开查看' }));
+    boxes = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    expect(boxes).toHaveLength(5);
+    expect(screen.queryByText('还有 2 项待收进，全部已勾选')).toBeNull();
+
+    fireEvent.click(screen.getAllByText('2 项已在箱内（点击查看）')[0]);
+    expect(screen.getByText('rules/existing-1.md')).toBeDefined();
+    expect(screen.getByText('rules/existing-2.md')).toBeDefined();
+  });
+});
+
+describe('资产收纳 · 重名批量决策', () => {
+  function conflictFixture(): ScanWithInsights {
+    const conflictA = makeItem({
+      relativePath: 'skills/sample/SKILL.md',
+      hubTargetPath: 'skills/sample/SKILL.md',
+      absolutePath: 'd:/demo/toolA/skills/sample/SKILL.md',
+      category: 'skill',
+    });
+    const conflictB = makeItem({
+      tool: 'buddy-demo',
+      relativePath: 'skills/sample/SKILL.md',
+      hubTargetPath: 'skills/sample/SKILL.md',
+      absolutePath: 'd:/demo/toolB/skills/sample/SKILL.md',
+      category: 'skill',
+    });
+    return withDecisions(
+      [
+        makeInventory([makeItem(), conflictA]),
+        makeInventory([conflictB], {
+          toolName: 'buddy-demo',
+          displayName: 'Buddy Demo',
+          configDir: 'd:/demo/toolB',
+        }),
+      ],
+      [
+        makeDecision(),
+        makeDecision({
+          hubTargetPath: 'skills/sample/SKILL.md',
+          absolutePath: conflictA.absolutePath,
+          category: 'skill',
+          disposition: 'name-conflict',
+          reason: '箱内已有同名版本',
+        }),
+        makeDecision({
+          tool: 'buddy-demo',
+          hubTargetPath: 'skills/sample/SKILL.md',
+          absolutePath: conflictB.absolutePath,
+          category: 'skill',
+          disposition: 'name-conflict',
+          reason: '箱内已有同名版本',
+        }),
+      ],
+    );
+  }
+
+  it('保留某版：另一版记为历史，入库时显式覆盖同名文件', async () => {
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(conflictFixture());
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
+
+    expect(await screen.findByText('重名 1 组')).toBeDefined();
+    expect(screen.getByText('2 个工具各有一版')).toBeDefined();
+    expect(screen.getByText(/1 组重名待确认/)).toBeDefined();
+    expect(screen.getByRole('button', { name: '保留 Buddy Demo 版' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: '保留 TRAE Demo 版' }));
+    expect(screen.getByText(/已保留 TRAE Demo 版/)).toBeDefined();
+    expect(screen.getByText(/已选 2 项待收进/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: '收进 2 项并继续' }));
+    await waitFor(() => expect(api.executeImport).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(api.executeImport).mock.calls[0][0];
+    expect(sent).toHaveLength(2);
+    const conflict = sent.find((item) => item.hubTargetPath === 'skills/sample/SKILL.md');
+    expect(conflict?.strategy).toBe('overwrite');
+  });
+
+  it('两版都留：自动加工具后缀，不覆盖箱内文件', async () => {
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(conflictFixture());
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
+    await screen.findByText('重名 1 组');
+    fireEvent.click(screen.getByRole('button', { name: '两版都留（重命名）' }));
+    expect(screen.getByText(/已选 3 项待收进/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: '收进 3 项并继续' }));
+    await waitFor(() => expect(api.executeImport).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(api.executeImport).mock.calls[0][0];
+    expect(sent).toHaveLength(3);
+    const renamed = sent.filter((item) => item.hubTargetPath.startsWith('skills/sample/SKILL-'));
+    expect(renamed).toHaveLength(2);
+    expect(renamed.every((item) => item.strategy === undefined)).toBe(true);
+  });
+
+  it('全部跳过：不展示收进按钮，整组标记为已跳过', async () => {
+    const onlyConflicts = conflictFixture();
+    onlyConflicts.inventories = onlyConflicts.inventories.map((tool) => ({
+      ...tool,
+      items: tool.items.filter((item) => item.hubTargetPath.startsWith('skills/sample/')),
+    }));
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(onlyConflicts);
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
+    await screen.findByText('重名 1 组');
+    fireEvent.click(screen.getByRole('button', { name: '全部跳过' }));
+
+    expect(screen.getByText('已跳过这组')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /收进 \d+ 项并继续/ })).toBeNull();
+    expect(api.executeImport).not.toHaveBeenCalled();
+  });
+});
+
+describe('资产收纳 · 步骤、空态与失败', () => {
+  it('步骤条可回看已完成的步骤，未到达的步骤不可点', async () => {
     vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
       inventories: [makeInventory([makeItem()])],
     });
-    const { unmount } = render(<Intake />);
+    renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
-    await screen.findByText('可收进 1 项');
-    expect(api.executeImport).not.toHaveBeenCalled();
-    expect(api.scanToolsWithInsights).toHaveBeenCalledTimes(1);
+    await screen.findByText('共发现 1 项');
 
-    unmount();
-    render(<Intake />);
+    fireEvent.click(screen.getByTestId('step-3'));
+    expect(screen.getByText('共发现 1 项')).toBeDefined();
 
+    fireEvent.click(screen.getByTestId('step-1'));
     expect(screen.getByRole('button', { name: '开始盘点' })).toBeDefined();
-    expect(screen.queryByText('可收进 1 项')).toBeNull();
-    expect(api.scanToolsWithInsights).toHaveBeenCalledTimes(1);
   });
 
-  it('空态：全部已在箱内显示「没有新的可收进项」并提供「重新盘点」', async () => {
+  it('收进进行中不可回退', async () => {
+    const run = deferred<ImportResult>();
     vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
-      inventories: [makeInventory([makeItem({ conflict: 'exists', existingSize: 100 })])],
+      inventories: [makeInventory([makeItem()])],
     });
-    render(<Intake />);
+    vi.mocked(api.executeImport).mockReturnValue(run.promise);
+    renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
-    expect(await screen.findByText('没有新的可收进项')).toBeDefined();
-    expect(screen.getByText('已在箱内 1 项')).toBeDefined();
-    expect(screen.queryByRole('button', { name: '收进资产箱' })).toBeNull();
-    expect(api.executeImport).not.toHaveBeenCalled();
+    await screen.findByText('共发现 1 项');
+    fireEvent.click(screen.getByRole('button', { name: '收进 1 项并继续' }));
+
+    expect(screen.getByText(/正在收进 1 项/)).toBeDefined();
+    fireEvent.click(screen.getByTestId('step-2'));
+    expect(screen.getByText(/正在收进 1 项/)).toBeDefined();
+
+    run.resolve(makeResult());
+    expect(await screen.findByRole('heading', { name: '收进完成' })).toBeDefined();
+  });
+
+  it('空态：没有需要决定的新资产时给重新盘点出口', async () => {
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
+      inventories: [
+        makeInventory([makeItem({ conflict: 'exists', existingSize: 100 })]),
+      ],
+    });
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
+    expect(await screen.findByText('没有需要你决定的新资产')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /收进 \d+ 项并继续/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '重新盘点' }));
     await waitFor(() => expect(api.scanToolsWithInsights).toHaveBeenCalledTimes(2));
   });
-});
 
-describe('资产收纳重复识别与部分失败（B3/B4）', () => {
-  it('内容相同标「已在箱内」且默认不勾选', async () => {
-    vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
-      inventories: [
-        makeInventory([
-          makeItem(),
-          makeItem({
-            relativePath: 'rules/existing.md',
-            hubTargetPath: 'rules/existing.md',
-            absolutePath: 'd:/demo/toolA/rules/existing.md',
-            conflict: 'exists',
-            existingSize: 100,
-          }),
-        ]),
-      ],
-      insights: makeInsights([
-        makeDecision(),
-        makeDecision({
-          hubTargetPath: 'rules/existing.md',
-          absolutePath: 'd:/demo/toolA/rules/existing.md',
-          disposition: 'already-in-vault',
-          reason: '内容与箱内资产相同',
-        }),
-      ]),
-    });
-    render(<Intake />);
+  it('盘点失败：展示可读错误与重新盘点', async () => {
+    vi.mocked(api.scanToolsWithInsights).mockRejectedValue(new Error('磁盘不可读'));
+    renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
-    expect(await screen.findByText('已在箱内 1 项')).toBeDefined();
-    expect(screen.getAllByText('内容与箱内资产相同').length).toBeGreaterThan(0);
-
-    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    expect(boxes).toHaveLength(2);
-    expect(boxes[0].checked).toBe(true);
-    expect(boxes[1].checked).toBe(false);
-    expect(boxes[1].disabled).toBe(true);
-    expect(api.executeImport).not.toHaveBeenCalled();
+    expect(await screen.findByText(/磁盘不可读/)).toBeDefined();
+    expect(screen.getByRole('button', { name: '重新盘点' })).toBeDefined();
   });
 
-  it('重名项需改名或跳过；改名后以新路径收进，不覆盖箱内文件', async () => {
-    vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
-      inventories: [makeInventory([makeItem()])],
-      insights: makeInsights([
-        makeDecision({
-          disposition: 'name-conflict',
-          reason: '名称相同但内容不同，需改名或跳过，不得覆盖箱内资产',
-        }),
-      ]),
-    });
-    render(<Intake />);
-
-    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
-    expect(await screen.findByText('重名 1 项')).toBeDefined();
-    expect(
-      screen.getAllByText('名称相同但内容不同，需改名或跳过，不得覆盖箱内资产').length,
-    ).toBeGreaterThan(0);
-    let box = screen.getByRole('checkbox') as HTMLInputElement;
-    expect(box.checked).toBe(false);
-    expect(box.disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: '收进资产箱' })).toBeNull();
-
-    fireEvent.change(screen.getByRole('textbox', { name: '新名称' }), {
-      target: { value: 'demo-rule-renamed.md' },
-    });
-    box = screen.getByRole('checkbox') as HTMLInputElement;
-    expect(box.disabled).toBe(false);
-    fireEvent.click(box);
-    fireEvent.click(screen.getByRole('button', { name: '收进资产箱' }));
-
-    await waitFor(() => expect(api.executeImport).toHaveBeenCalledTimes(1));
-    const sent = vi.mocked(api.executeImport).mock.calls[0][0];
-    expect(sent).toHaveLength(1);
-    expect(sent[0].hubTargetPath).toBe('rules/demo-rule-renamed.md');
-    expect(sent[0].strategy).not.toBe('overwrite');
-  });
-
-  it('重名项可跳过，跳过后不作为可收进项', async () => {
-    vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
-      inventories: [makeInventory([makeItem()])],
-      insights: makeInsights([makeDecision({ disposition: 'name-conflict' })]),
-    });
-    render(<Intake />);
-
-    fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
-    await screen.findByText('重名 1 项');
-    fireEvent.click(screen.getByRole('button', { name: '跳过' }));
-
-    expect(screen.getByText('没有新的可收进项')).toBeDefined();
-    expect(api.executeImport).not.toHaveBeenCalled();
-  });
-
-  it('部分失败：其余入库、失败留原因、可只重试失败项', async () => {
-    const items = Array.from({ length: 5 }, (_, index) =>
+  it('部分失败：保留失败原因，可只重试失败项', async () => {
+    const items = [
+      makeItem(),
       makeItem({
-        relativePath: `rules/item-${index + 1}.md`,
-        hubTargetPath: `rules/item-${index + 1}.md`,
-        absolutePath: `d:/demo/toolA/rules/item-${index + 1}.md`,
+        relativePath: 'rules/fail.md',
+        hubTargetPath: 'rules/fail.md',
+        absolutePath: 'd:/demo/toolA/rules/fail.md',
       }),
-    );
+    ];
     vi.mocked(api.scanToolsWithInsights).mockResolvedValue({
       inventories: [makeInventory(items)],
     });
     vi.mocked(api.executeImport)
       .mockResolvedValueOnce({
         success: false,
-        created: 4,
+        created: 1,
         merged: 0,
         overwritten: 0,
         skipped: 0,
         errors: 1,
         items: [
-          ...items.slice(0, 4).map((entry) => ({
-            tool: entry.tool,
-            hubTargetPath: entry.hubTargetPath,
-            status: 'created' as const,
-          })),
+          { tool: 'trae-demo', hubTargetPath: 'rules/demo-rule.md', status: 'created' },
           {
-            tool: items[4].tool,
-            hubTargetPath: items[4].hubTargetPath,
-            status: 'error' as const,
+            tool: 'trae-demo',
+            hubTargetPath: 'rules/fail.md',
+            status: 'error',
             message: '权限不足',
           },
         ],
@@ -326,28 +441,20 @@ describe('资产收纳重复识别与部分失败（B3/B4）', () => {
         overwritten: 0,
         skipped: 0,
         errors: 0,
-        items: [
-          {
-            tool: items[4].tool,
-            hubTargetPath: items[4].hubTargetPath,
-            status: 'created',
-          },
-        ],
+        items: [{ tool: 'trae-demo', hubTargetPath: 'rules/fail.md', status: 'created' }],
       });
 
-    render(<Intake />);
+    renderPage();
     fireEvent.click(screen.getByRole('button', { name: '开始盘点' }));
-    await screen.findByText('可收进 5 项');
-    fireEvent.click(screen.getByRole('button', { name: '收进资产箱' }));
+    await screen.findByText('共发现 2 项');
+    fireEvent.click(screen.getByRole('button', { name: '收进 2 项并继续' }));
 
-    await waitFor(() => expect(api.executeImport).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText('权限不足')).toBeDefined();
-
+    expect(await screen.findByText(/权限不足/)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: '重试失败项' }));
     await waitFor(() => expect(api.executeImport).toHaveBeenCalledTimes(2));
     const retried = vi.mocked(api.executeImport).mock.calls[1][0];
     expect(retried).toHaveLength(1);
-    expect(retried[0].hubTargetPath).toBe('rules/item-5.md');
-    expect(screen.queryByText('权限不足')).toBeNull();
+    expect(retried[0].hubTargetPath).toBe('rules/fail.md');
+    await waitFor(() => expect(screen.queryByText(/权限不足/)).toBeNull());
   });
 });
