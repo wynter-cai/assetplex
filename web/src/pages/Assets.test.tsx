@@ -138,7 +138,7 @@ describe('Assets 装配视图与工具切换', () => {
 
     fireEvent.click(switcher.getByRole('button', { name: 'demo-tool' }));
     await waitFor(() => expect(api.getAssembly).toHaveBeenCalledWith('demo-tool'));
-    expect(await screen.findByText('接口工具名')).toBeInTheDocument();
+    expect(await screen.findByText('第 1 层')).toBeInTheDocument();
     expect(switcher.getByRole('button', { name: 'demo-tool' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(switcher.getByRole('button', { name: '我的资产箱' }));

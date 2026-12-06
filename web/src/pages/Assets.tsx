@@ -47,7 +47,7 @@ export default function Assets(): JSX.Element {
   const assetsQuery = useQuery({
     queryKey: ['assets', 'list'],
     queryFn: () => api.listAssetsDetailed(),
-    enabled: assemblyEnabled && assetParam !== null,
+    enabled: assemblyEnabled,
   });
   const linkedAsset = useMemo<AssetListItem | null>(() => {
     if (assetParam === null) return null;
@@ -58,6 +58,14 @@ export default function Assets(): JSX.Element {
     assetParam !== null &&
     (assetsQuery.isError || (assetsQuery.data !== undefined && !assetsQuery.isLoading));
   const assemblyMissingId = assetLookupSettled && linkedAsset === null ? assetParam : null;
+  // 未分发到全部工具的资产数：读取中或失败时不显示徽标（spec 02）
+  const undistributedCount =
+    assetsQuery.isLoading || assetsQuery.isError
+      ? null
+      : (assetsQuery.data?.items ?? []).filter(
+          (item) =>
+            item.distribution !== null && item.distribution.synced < item.distribution.total,
+        ).length;
   const assemblyTriggerRef = useRef<HTMLElement | null>(null);
   const assemblyScrollRef = useRef<HTMLDivElement | null>(null);
   const assemblyScrollTop = useRef(0);
@@ -197,6 +205,7 @@ export default function Assets(): JSX.Element {
             <AssemblyView
               data={assemblyQuery.data}
               connectedToolCount={toolsQuery.isLoading ? null : connectedTools.length}
+              undistributedCount={undistributedCount}
               onSelect={openAssemblyItem}
             />
           )}
