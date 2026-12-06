@@ -31,11 +31,11 @@ export default function QualityCenter(): JSX.Element {
       <header className="space-y-1">
         <h1 className="text-xl font-semibold">体检报告</h1>
         <p className="text-sm text-muted-foreground">
-          质量中心 · 全库问题按类型聚类，先看整体、再决定先改哪一类。具体修改在资产详情完成。
+          先看整体结论，再展开证据与建议；具体修改在资产详情完成。
         </p>
         {overview !== null && (
           <p className="text-xs text-muted-foreground" data-testid="pending-total">
-            待处理 {overview.pendingTotal} 项（与首页同源）
+            还有 {overview.pendingTotal} 项需要处理
           </p>
         )}
         <DiagnosisNav />
@@ -91,8 +91,29 @@ export default function QualityCenter(): JSX.Element {
             health={overview.health}
             healthLoading={false}
             healthError={false}
-            showDimensionMeta
+            showTelemetry={false}
           />
+          <details
+            data-testid="quality-report-details"
+            className="rounded-lg border bg-card px-4 py-3 text-xs text-muted-foreground"
+          >
+            <summary className="cursor-pointer select-none">本次体检详情</summary>
+            <ul className="mt-2 space-y-1">
+              {overview.health.dimensions.map((dimension) => (
+                <li key={dimension.id}>
+                  {dimension.label} · 权重 {dimension.weight}% · 受影响{' '}
+                  {dimension.evaluatedAssets} 个 ·{' '}
+                  {dimension.applicability === 'applicable'
+                    ? `${dimension.score ?? 0} 分`
+                    : '不适用'}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2">
+              生成时间：{overview.generatedAt}
+              {overview.health.cached ? ' · 来自缓存' : ''}
+            </p>
+          </details>
           <ClusterList
             clusters={overview.clusters}
             coverage={overview.coverage}

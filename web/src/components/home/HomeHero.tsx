@@ -31,6 +31,8 @@ export interface HomeHeroProps {
   onStartRemediation?: () => void;
   /** 体检报告页追加显示维度权重与受影响资产数（质量中心 T3） */
   showDimensionMeta?: boolean;
+  /** 是否露出「来自缓存」等工程遥测；报告页收进详情区 */
+  showTelemetry?: boolean;
 }
 
 const GRADE_LABEL: Record<HealthGrade, string> = {
@@ -83,6 +85,7 @@ export function HomeHero({
   onConfigureAi,
   onStartRemediation,
   showDimensionMeta = false,
+  showTelemetry = true,
 }: HomeHeroProps): JSX.Element {
   if (!hubInitialized) {
     return (
@@ -167,7 +170,7 @@ export function HomeHero({
             <div>
               <h2 className="text-lg font-semibold flex items-center gap-2">
                 资产健康
-                {health.cached && <Badge variant="secondary">来自缓存</Badge>}
+                {showTelemetry && health.cached && <Badge variant="secondary">来自缓存</Badge>}
                 {health.qualityMode === 'mechanical-only' && (
                   <Badge variant="outline">语义质量未评估</Badge>
                 )}

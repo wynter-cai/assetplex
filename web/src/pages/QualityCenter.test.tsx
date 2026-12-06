@@ -195,9 +195,12 @@ describe('QualityCenter 全局体检报告', () => {
 
     const completeness = screen.getByTestId('dimension-completeness');
     expect(within(completeness).getByText('完整性')).toBeInTheDocument();
-    expect(within(completeness).getByText(/权重 30%/)).toBeInTheDocument();
-    expect(within(completeness).getByText(/受影响 18 个/)).toBeInTheDocument();
+    expect(within(completeness).queryByText(/权重/)).toBeNull();
     expect(within(completeness).getByText(/9 个问题/)).toBeInTheDocument();
+
+    const details = screen.getByTestId('quality-report-details');
+    expect(within(details).getAllByText(/权重 30%/)).toHaveLength(2);
+    expect(within(details).getByText(/受影响 18 个/)).toBeInTheDocument();
     expect(screen.getByTestId('dimension-quality')).toHaveTextContent('规范性');
     expect(screen.getByTestId('dimension-distribution')).toHaveTextContent('分发一致性');
     expect(screen.getByTestId('dimension-uniqueness')).toHaveTextContent('唯一性');
@@ -381,9 +384,11 @@ describe('QualityCenter 全局体检报告', () => {
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
-  it('待处理数直接取 pendingTotal', async () => {
+  it('待处理数直接取 pendingTotal，不再暴露「与首页同源」这类工程注释', async () => {
     renderPage();
-    expect(await screen.findByTestId('pending-total')).toHaveTextContent('待处理 15 项');
+    const total = await screen.findByTestId('pending-total');
+    expect(total).toHaveTextContent('还有 15 项需要处理');
+    expect(total.textContent).not.toContain('同源');
   });
 
   it('诊断页四项入口挂 /diagnosis 下，重复项并入本页不新增一级导航（spec G1）', async () => {
