@@ -1,7 +1,7 @@
 /**
- * 同步执行结果卡片
+ * 分发执行结果卡片
  *
- * T19（spec H2）：聚合行保留原口径；接口带回逐项 items 时逐条回显
+ * T19（spec H2）：聚合行保留原口径；接口带回逐项 items 时逐条展示
  * 已写入 / 已跳过 / 失败状态，失败附原因。
  */
 
@@ -26,7 +26,7 @@ export function SyncResultCard({ result }: { result: SyncResult }): JSX.Element 
         </Badge>
       </div>
       <div className="mt-1 text-xs text-muted-foreground">
-        同步 {result.itemCount} 项，跳过 {result.skippedCount} 项，耗时 {result.durationMs}ms
+        分发 {result.itemCount} 项，跳过 {result.skippedCount} 项，耗时 {result.durationMs}ms
       </div>
       {result.errors.map((e, i) => (
         <div key={i} className="mt-1 text-xs text-destructive">错误：{e}</div>

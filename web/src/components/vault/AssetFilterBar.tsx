@@ -22,7 +22,7 @@ interface AssetFilterBarProps {
 const selectClass = 'h-9 rounded-md border bg-background px-2 text-xs cursor-pointer';
 
 /**
- * 资产列表工具条：搜索 + 类别筛选 + 同步状态筛选
+ * 资产列表工具条：搜索 + 类别筛选 + 分发状态筛选
  *
  * 状态档位直接复用 `DISTRIBUTION_STATUS` 那一份映射，不另建文案表
  * （spec asset-distribution-truth：五值闭集只有一套叫法）。
@@ -69,9 +69,9 @@ export function AssetFilterBar({
       )}
 
       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        同步状态
+        分发状态
         <select
-          aria-label="按同步状态筛选"
+          aria-label="按分发状态筛选"
           className={selectClass}
           value={filter.status}
           onChange={(e) => onFilterChange({ ...filter, status: e.target.value as AssetSyncStatus | typeof ALL_FILTER_VALUE })}

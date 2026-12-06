@@ -15,9 +15,9 @@ import type { AssetDistributionInfo } from '@/types/api';
 describe('DistributionLegend 圆点图例（走查补充 ③）', () => {
   it('常驻列出四种圆点含义，不再只靠 hover title', () => {
     render(<DistributionLegend />);
-    const legend = screen.getByLabelText('同步状态图例');
+    const legend = screen.getByLabelText('分发状态图例');
     expect(legend).toHaveTextContent('圆点含义：');
-    for (const label of ['已同步', '待同步', '冲突', '未启用']) {
+    for (const label of ['已分发', '待分发', '冲突', '未启用']) {
       expect(legend).toHaveTextContent(label);
     }
     expect(legend).not.toHaveTextContent('未安装');
@@ -26,8 +26,8 @@ describe('DistributionLegend 圆点图例（走查补充 ③）', () => {
 
 describe('DistributionBadge 五状态渲染', () => {
   it.each([
-    ['synced', '已同步', 'bg-success'],
-    ['pending', '待同步', 'bg-warning'],
+    ['synced', '已分发', 'bg-success'],
+    ['pending', '待分发', 'bg-warning'],
     ['conflict', '冲突', 'bg-destructive'],
     ['not_enabled', '未启用', 'bg-slate-300'],
     ['not_installed', '未安装', 'bg-slate-200'],

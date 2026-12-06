@@ -20,14 +20,14 @@ function useToggleTool(toolName: string, displayName: string) {
   return useMutation({
     mutationFn: (enabled: boolean) => api.toggleTool(toolName, enabled),
     onSuccess: (_data, enabled) => {
-      toast.success(`「${displayName}」同步已${enabled ? '开启' : '关闭'}`);
+      toast.success(`「${displayName}」分发已${enabled ? '开启' : '关闭'}`);
       void queryClient.invalidateQueries({ queryKey: ['tools'] });
       void queryClient.invalidateQueries({ queryKey: ['tool-detail', toolName] });
       void queryClient.invalidateQueries({ queryKey: ['overview'] });
     },
     onError: () => {
       toast.error('操作失败', {
-        description: `无法更新「${displayName}」的同步开关，状态已恢复，请稍后重试。`,
+        description: `无法更新「${displayName}」的分发开关，状态已恢复，请稍后重试。`,
       });
       // 失效后重新拉取，开关显示值回到服务端状态（视觉回退）
       void queryClient.invalidateQueries({ queryKey: ['tools'] });

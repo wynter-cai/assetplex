@@ -14,7 +14,7 @@ import type { AssetCategoryDescriptor, AssetDistributionInfo } from '@/types/api
 /**
  * 「全部资产」的筛选与分页口径
  *
- * spec: asset-center-consistency Scenario 6（类别筛选 + 同步状态筛选 + 50 项/页）
+ * spec: asset-center-consistency Scenario 6（类别筛选 + 分发状态筛选 + 50 项/页）
  * 关联: fix-trust-and-consistency tasks I3
  */
 
@@ -43,7 +43,7 @@ describe('filterAssets 类别筛选', () => {
   });
 });
 
-describe('filterAssets 同步状态筛选', () => {
+describe('filterAssets 分发状态筛选', () => {
   it('任一工具命中该状态即入选', () => {
     const distIndex = index({
       'rules/a.md': [{ toolId: 'trae-cn', status: 'synced' }, { toolId: 'codex', status: 'pending' }],

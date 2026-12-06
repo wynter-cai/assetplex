@@ -2,7 +2,7 @@
  * 首页 - 行动面板（refactor-home-action-panel T10）
  *
  * spec: 设计文档/changes/refactor-home-action-panel/specs/home-dashboard.spec.md
- * 结构：状态条 → 今日待办 →（宽屏两栏）工具与同步矩阵 → 最近变化。
+ * 结构：状态条 → 今日待办 →（宽屏两栏）工具与分发矩阵 → 最近变化。
  * 旧资产快照 / 快捷动作 / 建议条 / 旧连接卡已下线（组件文件保留，其他页面引用不受影响）。
  * 空态互不混淆：库为空、全部健康、待办不可用各自诚实呈现，不填 0、不伪造健康。
  */
@@ -39,7 +39,7 @@ export default function Home(): JSX.Element {
           data-testid="home-refresh-error"
           className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-12 text-destructive"
         >
-          重新体检失败，仍显示上一次结果：{refreshError}
+          重新诊断失败，仍显示上一次结果：{refreshError}
         </p>
       )}
 
@@ -106,7 +106,7 @@ function EmptyLibraryPanel({
   );
 }
 
-/** 全部健康态：显示体检时间 + 显式重算，打开页面不自动重算（Scenario 3.1） */
+/** 全部健康态：显示诊断时间 + 显式重算，打开页面不自动重算（Scenario 3.1） */
 function AllHealthyPanel({
   computedAt,
   isRefreshing,
@@ -128,14 +128,14 @@ function AllHealthyPanel({
           <h2 className="text-14 font-semibold">全部健康</h2>
           <p className="text-12 text-muted-foreground">
             {computedAt === null
-              ? '还没有体检记录，运行一次体检确认现状。'
-              : `最近一次体检：${formatHomeTimestamp(computedAt)}`}
+              ? '还没有诊断记录，运行一次诊断确认现状。'
+              : `最近一次诊断：${formatHomeTimestamp(computedAt)}`}
           </p>
         </div>
       </div>
       <Button variant="outline" size="sm" className="mt-4" onClick={onRefresh} disabled={isRefreshing}>
         <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-        {isRefreshing ? '体检中…' : '重新体检'}
+        {isRefreshing ? '诊断中…' : '重新诊断'}
       </Button>
     </section>
   );

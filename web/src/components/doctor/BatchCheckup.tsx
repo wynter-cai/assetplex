@@ -1,5 +1,5 @@
 /**
- * BatchCheckup 类别页批量体检（add-asset-doctor F5）
+ * BatchCheckup 类别页批量诊断（add-asset-doctor F5）
  *
  * 预算护栏（proposal D5 / Scenario 5）：先 estimate 显示「将调用 N 次模型」，N>50 二次确认；
  * 执行期前端并发池 ≤4、逐条进度；单条失败进清单不中断；完成后按
@@ -90,7 +90,7 @@ export function BatchCheckup(props: BatchCheckupProps): JSX.Element {
     return (
       <Button variant="outline" size="sm" className="h-8 text-xs" onClick={open}>
         <Stethoscope className="h-3.5 w-3.5 mr-1" />
-        全部体检
+        全部诊断
       </Button>
     );
   }
@@ -119,11 +119,11 @@ export function BatchCheckup(props: BatchCheckupProps): JSX.Element {
   }
 
   return (
-    <div role="region" aria-label="批量体检" className="rounded border bg-muted/30 p-3 space-y-2">
+    <div role="region" aria-label="批量诊断" className="rounded border bg-muted/30 p-3 space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium flex items-center gap-1.5">
           <Stethoscope className="h-3.5 w-3.5" />
-          批量体检
+          批量诊断
         </p>
         <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => setView({ kind: 'closed' })}>
           收起
@@ -159,7 +159,7 @@ export function BatchCheckup(props: BatchCheckupProps): JSX.Element {
 
       {view.kind === 'ready' && (
         <Button size="sm" className="h-8 text-xs" onClick={() => onLaunchClick(view.estimate)}>
-          发起体检
+          发起诊断
         </Button>
       )}
 
@@ -182,13 +182,13 @@ export function BatchCheckup(props: BatchCheckupProps): JSX.Element {
       {view.kind === 'running' && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          体检中 {pool.done} / {assetsRef.current.length}（并发 ≤{DIAGNOSIS_CONCURRENCY}，单条失败不中断）
+          诊断中 {pool.done} / {assetsRef.current.length}（并发 ≤{DIAGNOSIS_CONCURRENCY}，单条失败不中断）
         </p>
       )}
 
       {view.kind === 'done' && (
         <div className="space-y-2">
-          <p className="text-xs font-medium">体检完成：成功 {okCount} · 失败 {failedCount}</p>
+          <p className="text-xs font-medium">诊断完成：成功 {okCount} · 失败 {failedCount}</p>
           <ul className="space-y-1">
             {orderedRows.map((row, displayIndex) => (
               <li key={row.sourceIndex} className="space-y-1">

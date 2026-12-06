@@ -2,8 +2,8 @@
  * 连接页工具详情·三口径摘要
  *
  * spec: asset-center-consistency
- * - Scenario 2 计数一致：数字取自接口 `assetCounts`，并紧跟口径名（我的库 / 已同步 / 可收藏）
- * - Scenario 3 已同步来自真实状态：未安装工具不显示任何「已同步」数字
+ * - Scenario 2 计数一致：数字取自接口 `assetCounts`，并紧跟口径名（我的库 / 已分发 / 可收藏）
+ * - Scenario 3 已分发来自真实状态：未安装工具不显示任何「已分发」数字
  * spec: asset-distribution-truth Scenario 6 + proposal D3：项目级工具按项目表达
  * spec: product-surface-hygiene Scenario 1：本组件文案不含禁用词
  *
@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import type { AssetCategoryConfig } from '@/config/asset-categories';
 import type { DiscoveredFileEntry, DiscoveredFiles, ToolAssetCounts, ToolCategoryCounts } from '@/types/api';
 
-/** 类别 → 发现列表字段名（准则/智能体等类别第一版不扫文件，故不在表内） */
+/** 类别 → 发现列表字段名（准则/子代理等类别第一版不扫文件，故不在表内） */
 const DISCOVERED_KEY_BY_CATEGORY: Record<string, keyof DiscoveredFiles> = {
   identity: 'identities',
   skill: 'skills',
@@ -27,7 +27,7 @@ const DISCOVERED_KEY_BY_CATEGORY: Record<string, keyof DiscoveredFiles> = {
 };
 
 export interface ToolAssetSummaryProps {
-  /** 未安装的工具不产出任何已同步/可收藏数字 */
+  /** 未安装的工具不产出任何已分发/可收藏数字 */
   installed: boolean;
   /** 服务端三口径；读不到时为 null，界面直说「暂不可用」 */
   counts: ToolAssetCounts | null;
@@ -66,7 +66,7 @@ function countRows(counts: ToolAssetCounts, categories: AssetCategoryConfig[]): 
   return rows;
 }
 
-/** 单类别一行：已同步 N / 我的库 M（+ 可收藏 K） */
+/** 单类别一行：已分发 N / 我的库 M（+ 可收藏 K） */
 function CountRow({ row }: { row: CountRowView }): JSX.Element {
   const Icon = row.icon;
   return (
@@ -74,7 +74,7 @@ function CountRow({ row }: { row: CountRowView }): JSX.Element {
       <Icon className="h-4 w-4 text-muted-foreground" />
       <span>{row.label}</span>
       <span className="ml-auto text-xs text-muted-foreground">
-        已同步 {row.counts.synced} / 我的库 {row.counts.library}
+        已分发 {row.counts.synced} / 我的库 {row.counts.library}
       </span>
       {row.counts.pendingImport > 0 && (
         <Badge variant="secondary" className="shrink-0">
@@ -91,7 +91,7 @@ function ProjectToolNote({ projectCount }: { projectCount: number }): JSX.Elemen
   return (
     <div className="space-y-2 text-sm">
       <p className="text-muted-foreground">
-        本工具按项目同步，请在项目页查看
+        本工具按项目分发，请在项目页查看
         {configured ? `（已接入 ${projectCount} 个项目）` : '（尚未选择项目）'}
       </p>
       <Button variant="outline" size="sm" className="h-7 px-2 text-xs" asChild>
@@ -109,13 +109,13 @@ function fileName(path: string): string {
   return base.replace(/\.(md|json|toml)$/i, '');
 }
 
-/** 同步情况：普通工具逐类给数，项目级工具按项目说，读不到数就直说 */
+/** 分发情况：普通工具逐类给数，项目级工具按项目说，读不到数就直说 */
 function SyncStatusSection({ counts, categories }: ToolAssetSummaryProps): JSX.Element {
-  if (!counts) return <p className="text-sm text-muted-foreground">同步状态暂不可用</p>;
+  if (!counts) return <p className="text-sm text-muted-foreground">分发状态暂不可用</p>;
   if (counts.projectCount !== null) return <ProjectToolNote projectCount={counts.projectCount} />;
 
   const rows = countRows(counts, categories);
-  if (rows.length === 0) return <p className="text-sm text-muted-foreground">我的库还没有资产可同步</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">我的库还没有资产可分发</p>;
   return (
     <div className="space-y-2">
       {rows.map((row) => (
@@ -171,7 +171,7 @@ function CollectableSection({ counts, discovered, categories }: ToolAssetSummary
           去收藏
         </Link>
       </Button>
-      {/* 计数缺失时不在这里补数字：口径一律以「同步情况」区块为准 */}
+      {/* 计数缺失时不在这里补数字：口径一律以「分发情况」区块为准 */}
       {counts === null && <p className="text-xs text-muted-foreground">计数暂不可用，列表以扫描结果为准</p>}
     </div>
   );
@@ -183,9 +183,9 @@ export default function ToolAssetSummary(props: ToolAssetSummaryProps): JSX.Elem
       <div className="p-4 border-b">
         <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-success" />
-          同步情况
+          分发情况
         </h3>
-        <p className="text-sm text-muted-foreground">工具未安装，无法同步</p>
+        <p className="text-sm text-muted-foreground">工具未安装，无法分发</p>
       </div>
     );
   }
@@ -194,7 +194,7 @@ export default function ToolAssetSummary(props: ToolAssetSummaryProps): JSX.Elem
       <div className="p-4 border-b">
         <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-success" />
-          同步情况
+          分发情况
         </h3>
         <SyncStatusSection {...props} />
       </div>

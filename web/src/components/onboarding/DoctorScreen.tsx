@@ -1,5 +1,5 @@
 /**
- * 体检屏（s4）：静态检查零模型 + AI 可选增强（add-zero-config-onboarding T14）
+ * 诊断屏（s4）：静态检查零模型 + AI 可选增强（add-zero-config-onboarding T14）
  *
  * spec Requirement 5：静态结果来自治理健康分（零 API Key 可完成）；
  * AI 区标「可选增强」，配置弹窗含厂商预设、只填地址与模型；
@@ -71,12 +71,12 @@ function applicabilityText(appearance: 'applicable' | 'not-applicable' | 'data-m
   return '';
 }
 
-/** 体检问题按资产类型取图标与中文名 */
+/** 诊断问题按资产类型取图标与中文名 */
 const KIND_META: Record<IssueWithDimension['kind'], { label: string; Icon: typeof Bot }> = {
   identity: { label: '身份', Icon: UserRound },
   skill: { label: '技能', Icon: Sparkles },
   rule: { label: '规则', Icon: ScrollText },
-  agent: { label: '智能体', Icon: Bot },
+  agent: { label: '子代理', Icon: Bot },
   command: { label: '命令', Icon: Terminal },
   memory: { label: '记忆', Icon: Brain },
 };
@@ -143,8 +143,8 @@ export function DoctorScreen({
   return (
     <OnbScreen testId="onboarding-doctor">
       <OnbHeader
-        eyebrow="第 4 步 · 体检"
-        title={<h2 className={ONB_TITLE}>做一次体检</h2>}
+        eyebrow="第 4 步 · 诊断"
+        title={<h2 className={ONB_TITLE}>做一次诊断</h2>}
         description="静态检查已经跑完，不需要任何配置；AI 深度诊断需要接你自己的模型。"
       />
 
@@ -424,7 +424,7 @@ export function DoctorScreen({
             跳过，直接进入资产库
           </button>
         }
-        hint="体检结果可在资产库逐条整改"
+        hint="诊断结果可在资产库逐条整改"
       />
 
       <AiConfigDialog

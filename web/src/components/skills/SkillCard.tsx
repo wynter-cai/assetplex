@@ -2,7 +2,7 @@
  * 技能卡：复选框 + 职能/出处徽章 + 右上角「调整分类」入口（点击才展开确认区）
  * spec refactor-design-system skill-card-badges（卡面常驻徽章 ≤2）；
  * spec inline-function-confirm（改分类必须显式确认、成功可撤销）。
- * spec refactor-skill-catalog R1.2/T9：问题数/未体检/已过期状态标记（纯文本，不占徽章位）。
+ * spec refactor-skill-catalog R1.2/T9：问题数/未诊断/已过期状态标记（纯文本，不占徽章位）。
  */
 
 import { Sparkles, Tag } from 'lucide-react';
@@ -31,11 +31,11 @@ function issueTotal(summary: SkillDiagnosisSummaryView): number {
   return summary.issueCounts.high + summary.issueCounts.medium + summary.issueCounts.low;
 }
 
-/** 摘要状态标记文案；非 catalog 来源（状态未知）返回 null，不冒充「未体检」 */
+/** 摘要状态标记文案；非 catalog 来源（状态未知）返回 null，不冒充「未诊断」 */
 function diagnosisMarkerText(skill: SkillInfo): string | null {
   if (skill.provenanceGroup === undefined) return null;
   const summary = skill.diagnosis;
-  if (summary === undefined) return '未体检';
+  if (summary === undefined) return '未诊断';
   if (summary.stale) return `已过期 · ${OVERALL_LABELS[summary.overall]}`;
   const total = issueTotal(summary);
   return total > 0 ? `${OVERALL_LABELS[summary.overall]} · ${total} 个问题` : OVERALL_LABELS[summary.overall];

@@ -15,8 +15,8 @@ describe('ErrorState', () => {
   });
 
   it('支持自定义标题与说明', () => {
-    render(<ErrorState title="同步计划获取失败" description="服务暂时不可用" />);
-    expect(screen.getByText('同步计划获取失败')).toBeInTheDocument();
+    render(<ErrorState title="分发计划获取失败" description="服务暂时不可用" />);
+    expect(screen.getByText('分发计划获取失败')).toBeInTheDocument();
     expect(screen.getByText('服务暂时不可用')).toBeInTheDocument();
   });
 

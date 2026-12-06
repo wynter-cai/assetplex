@@ -287,7 +287,7 @@ export function DiagnosisDrawer({
         {phase === 'result' && (
           <div className="flex shrink-0 flex-wrap items-center gap-3 border-t bg-muted/20 px-5 py-3">
             <p className="text-12 text-muted-foreground">
-              v{doc.currentVersion} 已保存在资产箱；分发后才同步到 AI 工具
+              v{doc.currentVersion} 已保存在资产箱；分发后才分发到 AI 工具
             </p>
             <Button
               type="button"

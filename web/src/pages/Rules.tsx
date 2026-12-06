@@ -87,7 +87,7 @@ function RuleEditor({ subdir }: { subdir: RuleSubdir }) {
         <CardContent className="space-y-3">
           {selectedFile ? (
             <>
-              {/* 资产医生：库内规则直用 Hub 相对路径体检（advisory-only） */}
+              {/* 资产医生：库内规则直用 Hub 相对路径诊断（advisory-only） */}
               <DiagnosisPanel kind="rule" hubRelativePath={selectedFile} />
               <Textarea
                 value={content}

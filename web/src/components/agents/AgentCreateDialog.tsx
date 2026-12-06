@@ -1,5 +1,5 @@
 /**
- * 新建我的库智能体表单（名称/描述/系统提示词，描述与提示词可空）
+ * 新建我的库子代理表单（名称/描述/系统提示词，描述与提示词可空）
  * 保存为 hub agents/<name>.md（Claude Code 子代理格式）
  * spec: add-skill-agent-write-management
  */
@@ -25,7 +25,7 @@ import type { AgentInfo } from '@/types/api';
 interface AgentCreateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** 创建成功后回调（父组件打开新智能体详情） */
+  /** 创建成功后回调（父组件打开新子代理详情） */
   onCreated: (agent: AgentInfo) => void;
 }
 
@@ -60,7 +60,7 @@ export function AgentCreateDialog({ open, onOpenChange, onCreated }: AgentCreate
       })
       .catch((err: unknown) => {
         // 重名（400）/ 非法名称（400）等后端校验错误直接提示
-        toast.error('创建智能体失败', { description: errorMessage(err) });
+        toast.error('创建子代理失败', { description: errorMessage(err) });
       })
       .finally(() => setSubmitting(false));
   };
@@ -69,15 +69,15 @@ export function AgentCreateDialog({ open, onOpenChange, onCreated }: AgentCreate
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>新建智能体</DialogTitle>
-          <DialogDescription>保存到我的库 agents/&lt;名称&gt;.md（子代理格式），可再同步到各工具</DialogDescription>
+          <DialogTitle>新建子代理</DialogTitle>
+          <DialogDescription>保存到我的库 agents/&lt;名称&gt;.md（子代理格式），可再分发到各工具</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <div className="space-y-1">
             <span className="text-xs font-medium">名称</span>
             <Input
-              aria-label="智能体名称"
+              aria-label="子代理名称"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="例如：测试专家"
@@ -86,7 +86,7 @@ export function AgentCreateDialog({ open, onOpenChange, onCreated }: AgentCreate
           <div className="space-y-1">
             <span className="text-xs font-medium">描述（可选）</span>
             <Input
-              aria-label="智能体描述"
+              aria-label="子代理描述"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="例如：负责生成测试用例"
@@ -99,7 +99,7 @@ export function AgentCreateDialog({ open, onOpenChange, onCreated }: AgentCreate
               rows={8}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="智能体的 system prompt 正文"
+              placeholder="子代理的 system prompt 正文"
             />
           </div>
         </div>

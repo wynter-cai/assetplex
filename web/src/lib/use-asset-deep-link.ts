@@ -1,9 +1,9 @@
 /**
- * 资产详情深链（refactor-asset-pipeline T4/T5）
+ * 资产详情链接（refactor-asset-pipeline T4/T5）
  *
  * `?asset=<库内相对路径>` 是详情是否打开的唯一真源：
  * - 打开/关闭详情改地址一律 replace，不往历史里塞中间态；
- * - 深链未命中要等列表落地再判定，判定后落回类别列表并提示；
+ * - 链接未命中要等列表落地再判定，判定后落回类别列表并提示；
  * - 单资产自动展开只发生一次且不写地址——那是进页面顺手展示，不是用户的选择。
  */
 
@@ -16,7 +16,7 @@ export type VaultViewMode = 'list' | 'view' | 'edit' | 'create';
 type SetSearchParams = (next: URLSearchParams, options?: { replace?: boolean }) => void;
 
 export interface UseAssetDeepLinkOptions {
-  /** 当前列表已取回的资产（深链按 id / hubPath 在列表里定位） */
+  /** 当前列表已取回的资产（链接按 id / hubPath 在列表里定位） */
   assets: Asset[];
   /** 列表已落地（请求成功）：此前不判定命中，避免把「还没加载」误报成「不存在」 */
   listReady: boolean;
@@ -24,7 +24,7 @@ export interface UseAssetDeepLinkOptions {
   category: string | null;
   searchParams: URLSearchParams;
   setSearchParams: SetSearchParams;
-  /** 深链路径在列表里查无此项（只报一次） */
+  /** 链接路径在列表里查无此项（只报一次） */
   onAssetMissing: (path: string) => void;
   /** 单资产自动展开的总开关（搜索态下不抢开） */
   autoExpandEnabled: boolean;
@@ -42,7 +42,7 @@ export interface AssetDeepLink {
   closeDetail: () => void;
 }
 
-/** 深链解析与展开状态所需的上下文（普通对象，不是 hook 依赖） */
+/** 链接解析与展开状态所需的上下文（普通对象，不是 hook 依赖） */
 interface DeepLinkContext {
   assets: Asset[];
   assetParam: string | null;
@@ -67,7 +67,7 @@ function useLinkedAsset(assets: Asset[], assetParam: string | null): Asset | nul
   }, [assetParam, assets]);
 }
 
-/** 深链的三种落地：命中记一次「已展开」、未命中落列表、单资产自动展开一次 */
+/** 链接的三种落地：命中记一次「已展开」、未命中落列表、单资产自动展开一次 */
 function useDeepLinkResolution(ctx: DeepLinkContext): void {
   const {
     assetParam, linkedAsset, listReady, autoExpandEnabled, assets, category, mode,

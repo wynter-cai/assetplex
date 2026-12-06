@@ -73,7 +73,7 @@ export interface SyncPlan {
   items: SyncPlanItem[];
 }
 
-/** 单条同步条目的执行状态（redesign-asset-lifecycle T19，spec H2 逐项回显） */
+/** 单条分发条目的执行状态（redesign-asset-lifecycle T19，spec H2 逐项展示） */
 export interface SyncResultItem {
   /** 写入的目标路径 */
   targetPath: string;
@@ -286,7 +286,7 @@ export interface AssetCategoriesResponse {
   categories: AssetCategoryDescriptor[];
   declaredAt: string;
 }
-/** 首页资产快照的类别口径：含走专用接口的智能体（external 类别） */
+/** 首页资产快照的类别口径：含走专用接口的子代理（external 类别） */
 export type OverviewCategory = FrontendCategory | 'agent';
 export type ConnectionStatus = 'synced' | 'pending' | 'not_connected' | 'not_installed';
 
@@ -415,7 +415,7 @@ export type AssetOrigin =
   | 'marketplace'
   | 'unknown';
 
-/** 未同步原因闭集：未选择 / 该工具不支持此类别 / 同步失败 */
+/** 未分发原因闭集：未选择 / 该工具不支持此类别 / 分发失败 */
 export type AssetDistributionReason = 'not_selected' | 'unsupported' | 'failed';
 
 export interface AssetDistributionTool {
@@ -488,7 +488,7 @@ export interface ListAssetsResponse {
   total: number;
 }
 
-// ========== 智能体只读盘点类型 ==========
+// ========== 子代理只读盘点类型 ==========
 
 export type AgentTool = 'trae' | 'codebuddy' | 'claude' | 'codex' | 'hub';
 export type AgentKind =
@@ -546,13 +546,13 @@ export type SkillAssetScope = 'asset' | 'workspace' | 'environment';
 /** 分类来源：手动覆盖 / AI 分类 / 关键词规则兜底 */
 export type SkillFunctionSource = 'manual' | 'ai' | 'keyword';
 
-/** 来源三分组（仅看板聚合视图；条目自身出处仍以五值为准） */
+/** 来源三分组（仅看板问题汇总；条目自身出处仍以五值为准） */
 export type SkillProvenanceGroup = 'self' | 'platform' | 'imported';
 
 /** 分类依据：目录 > 元数据 > 关键词；手动与 AI 为覆盖层 */
 export type SkillClassificationBasis = 'directory' | 'metadata' | 'keyword' | 'ai' | 'manual';
 
-/** 上次体检摘要展示投影（不含内容哈希与本机绝对路径） */
+/** 上次诊断摘要展示投影（不含内容哈希与本机绝对路径） */
 export interface SkillDiagnosisSummaryView {
   overall: DiagnosisOverall;
   issueCounts: { high: number; medium: number; low: number };
@@ -594,7 +594,7 @@ export interface SkillInfo {
   provenanceUncertain?: 'unknown';
   provenanceBasis?: SkillClassificationBasis;
   functionBasis?: SkillClassificationBasis;
-  /** 上次体检摘要；非 catalog 条目或从未体检时为 undefined */
+  /** 上次诊断摘要；非 catalog 条目或从未诊断时为 undefined */
   diagnosis?: SkillDiagnosisSummaryView;
 }
 
@@ -1041,7 +1041,7 @@ export interface ConnectionDetail {
 export interface ToolCategoryCounts {
   /** 我的库：Hub 内该类资产入口数（与工具无关） */
   library: number;
-  /** 已同步：该工具中状态为 synced 的库内资产数 */
+  /** 已分发：该工具中状态为 synced 的库内资产数 */
   synced: number;
   /** 可收藏：该工具扫到且我的库里没有的条目数 */
   pendingImport: number;
@@ -1050,7 +1050,7 @@ export interface ToolCategoryCounts {
 export interface ToolAssetCounts {
   /** key = 类别 code；声明源之外的类别照实补上 */
   byCategory: Record<string, ToolCategoryCounts>;
-  /** 项目级工具已接入项目数；null = 按单资产同步的普通工具（proposal D3） */
+  /** 项目级工具已接入项目数；null = 按单资产分发的普通工具（proposal D3） */
   projectCount: number | null;
   /** 索引部分工具判定失败，需提示「部分工具状态暂不可用」 */
   partial: boolean;
@@ -1608,14 +1608,14 @@ export type HomeToolState =
   /** 该工具分发状态读取失败（partial） */
   | 'unknown';
 
-/** 工具与同步矩阵的一行 */
+/** 工具与分发矩阵的一行 */
 export interface HomeToolRow {
   toolId: string;
   toolName: string;
   state: HomeToolState;
   /** conflict + pending 的资产数；state='unknown' 时为 null（不填 0） */
   driftAssetCount: number | null;
-  /** 最近一次同步时间；null = 尚无同步记录 */
+  /** 最近一次分发时间；null = 尚无分发记录 */
   lastSyncedAt: string | null;
 }
 
@@ -1656,7 +1656,7 @@ export interface HomeDashboardResponse {
   tools: HomeToolRow[];
   /** 最近变化，固定最多 5 条，时间倒序 */
   recentActivity: ActivityEntry[];
-  /** 最近一次体检时间；null = 从未算过 */
+  /** 最近一次诊断时间；null = 从未算过 */
   healthComputedAt: string | null;
   /** true = 至少一个工具读取失败 */
   partial: boolean;

@@ -494,7 +494,7 @@ export default function Import() {
                 继续收藏
               </Button>
               <Button onClick={() => (window.location.href = '/sync')}>
-                前往同步中心
+                前往分发中心
               </Button>
             </div>
           </CardContent>

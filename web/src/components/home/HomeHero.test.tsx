@@ -139,11 +139,11 @@ describe('HomeHero — 健康卡', () => {
     expect(onConfigureAi).toHaveBeenCalled();
   });
 
-  it('刷新中禁用「重新体检」，缓存结果打「来自缓存」标', async () => {
+  it('刷新中禁用「重新诊断」，缓存结果打「来自缓存」标', async () => {
     const onRefreshHealth = vi.fn();
     render(<HomeHero {...baseProps} health={health({ cached: true })} onRefreshHealth={onRefreshHealth} />);
     expect(screen.getByText('来自缓存')).toBeInTheDocument();
-    await userEvent.click(screen.getByText('重新体检'));
+    await userEvent.click(screen.getByText('重新诊断'));
     expect(onRefreshHealth).toHaveBeenCalled();
   });
 

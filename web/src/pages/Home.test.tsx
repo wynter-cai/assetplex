@@ -3,7 +3,7 @@
  *
  * spec: 设计文档/changes/refactor-home-action-panel/specs/home-dashboard.spec.md
  * 断言重点：四区块装配、三种空态互不混淆、局部失败不整页崩、
- * 「重新体检」显式 refresh=1、旧资产快照与快捷动作已下线、新手引导续跑卡保留。
+ * 「重新诊断」显式 refresh=1、旧资产快照与快捷动作已下线、新手引导续跑卡保留。
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -64,7 +64,7 @@ const activity: ActivityEntry = {
   at: '2026-11-15T08:00:00.000Z',
   type: 'sync',
   actor: 'web',
-  summary: '同步 3 项到 TRAE 中国版',
+  summary: '分发 3 项到 TRAE 中国版',
 };
 
 function dashboard(overrides: Partial<HomeDashboardResponse> = {}): HomeDashboardResponse {
@@ -125,7 +125,7 @@ beforeEach(() => {
 });
 
 describe('Home — 老用户日常首页', () => {
-  it('渲染状态条 → 今日待办 → 工具与同步 → 最近变化四区块', async () => {
+  it('渲染状态条 → 今日待办 → 工具与分发 → 最近变化四区块', async () => {
     renderHome();
 
     expect(await screen.findByTestId('status-bar')).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('Home — 老用户日常首页', () => {
     expect(screen.getByText('3 处')).toBeInTheDocument();
 
     expect(screen.getByTestId('recent-changes')).toBeInTheDocument();
-    expect(screen.getByText('同步 3 项到 TRAE 中国版')).toBeInTheDocument();
+    expect(screen.getByText('分发 3 项到 TRAE 中国版')).toBeInTheDocument();
   });
 
   it('旧首页区块已下线：不再出现资产快照 / 快速动作 / 连接状态卡', async () => {
@@ -185,7 +185,7 @@ describe('Home — 老用户日常首页', () => {
     expect(screen.getByTestId('tool-sync-matrix')).toBeInTheDocument();
   });
 
-  it('空态二：全部健康显示最近体检时间与「重新体检」，不制造虚假待办', async () => {
+  it('空态二：全部健康显示最近诊断时间与「重新诊断」，不制造虚假待办', async () => {
     vi.mocked(api.getHomeDashboard).mockResolvedValue(
       dashboard({
         issues: { available: true, total: 0, bySeverity: { high: 0, medium: 0, low: 0 }, items: [] },
@@ -195,8 +195,8 @@ describe('Home — 老用户日常首页', () => {
 
     expect(await screen.findByTestId('home-all-healthy')).toBeInTheDocument();
     expect(screen.getByText('全部健康')).toBeInTheDocument();
-    expect(screen.getByText(/最近一次体检/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '重新体检' })).toBeInTheDocument();
+    expect(screen.getByText(/最近一次诊断/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '重新诊断' })).toBeInTheDocument();
     expect(screen.queryByTestId('today-queue')).not.toBeInTheDocument();
   });
 
@@ -251,7 +251,7 @@ describe('Home — 老用户日常首页', () => {
     expect(screen.getByTestId('tool-row-trae-cn')).toHaveTextContent('状态暂不可用');
   });
 
-  it('「重新体检」走 refresh=1，四个数字与待办一起更新', async () => {
+  it('「重新诊断」走 refresh=1，四个数字与待办一起更新', async () => {
     vi.mocked(api.getHomeDashboard).mockResolvedValue(
       dashboard({
         issues: { available: true, total: 0, bySeverity: { high: 0, medium: 0, low: 0 }, items: [] },
@@ -259,7 +259,7 @@ describe('Home — 老用户日常首页', () => {
     );
     renderHome();
 
-    await userEvent.click(await screen.findByRole('button', { name: '重新体检' }));
+    await userEvent.click(await screen.findByRole('button', { name: '重新诊断' }));
     expect(api.getHomeDashboard).toHaveBeenLastCalledWith({ refresh: true });
   });
 

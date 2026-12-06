@@ -3,7 +3,7 @@
  *
  * 复检通过（无 high/medium）→ 主按钮「分发到工具」；
  * 未通过 → 主入口收起，只留次要「仍要分发」并说明风险。
- * 真正的工具清单与执行复用资产库既有的同步管理对话框（runSync + backup）。
+ * 真正的工具清单与执行复用资产库既有的分发管理对话框（runSync + backup）。
  */
 
 import { Send, ShieldAlert } from 'lucide-react';

@@ -13,7 +13,7 @@ import type { ActivityEntry, ActivityType } from '@/types/api';
 
 const TYPE_LABEL: Record<ActivityType, string> = {
   import: '导入',
-  sync: '同步',
+  sync: '分发',
   edit: '编辑',
   create: '新建',
 };

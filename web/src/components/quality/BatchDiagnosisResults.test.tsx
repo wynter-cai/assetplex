@@ -2,7 +2,7 @@
  * 跨类别批量诊断结果组件测试（refactor-governance-center T5）
  *
  * spec: governance-center.spec.md Scenario 3.4 / 3.5 / 7.1；
- * 断言：按问题类型聚合并按严重度排序、失败项单独列出并可重试、只给深链无修复入口。
+ * 断言：按问题类型聚合并按严重度排序、失败项单独列出并可重试、只给链接无修复入口。
  */
 
 import { describe, it, expect, vi } from 'vitest';
@@ -106,7 +106,7 @@ describe('groupFindingsByTitle', () => {
 });
 
 describe('BatchDiagnosisResults', () => {
-  it('渲染聚合结果与覆盖度披露，行内只给资产库深链', () => {
+  it('渲染聚合结果与覆盖度披露，行内只给资产库链接', () => {
     renderResults();
     expect(screen.getByText('技能 description 缺少触发子句')).toBeInTheDocument();
     expect(screen.getByText(/规则集 v1\.0\.0/)).toBeInTheDocument();

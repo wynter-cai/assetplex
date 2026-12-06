@@ -1,9 +1,9 @@
 /**
- * 首页工具与同步矩阵（refactor-home-action-panel T8）
+ * 首页工具与分发矩阵（refactor-home-action-panel T8）
  *
  * spec: 设计文档/changes/refactor-home-action-panel/specs/home-dashboard.spec.md
- * Requirement 4：工具名 + 真实状态 + 最近同步时间；与资产库不一致的行显示「N 处」；
- * 未安装置灰不可点；已安装行深链 /connections?tool=<toolId>；无记录不冒充实时。
+ * Requirement 4：工具名 + 真实状态 + 最近分发时间；与资产库不一致的行显示「N 处」；
+ * 未安装置灰不可点；已安装行链接 /connections?tool=<toolId>；无记录不冒充实时。
  */
 
 import { Link } from 'react-router-dom';
@@ -12,7 +12,7 @@ import { formatHomeTimestamp } from '@/lib/use-home-dashboard';
 import type { HomeToolRow, HomeToolState } from '@/types/api';
 
 const STATE_LABEL: Record<HomeToolState, string> = {
-  synced: '已同步',
+  synced: '已分发',
   drift: '与资产库不一致',
   not_connected: '未连接',
   not_installed: '未安装',
@@ -26,11 +26,11 @@ function stateVariant(state: HomeToolState): 'success' | 'warning' | 'outline' |
   return 'secondary';
 }
 
-/** 最近同步：只认真实记录，没有记录不写「刚刚」 */
+/** 最近分发：只认真实记录，没有记录不写「刚刚」 */
 function syncText(tool: HomeToolRow): string {
-  if (tool.state === 'not_installed') return '未安装，无法同步';
-  if (tool.lastSyncedAt === null) return '尚无同步记录';
-  return `最近同步：${formatHomeTimestamp(tool.lastSyncedAt)}`;
+  if (tool.state === 'not_installed') return '未安装，无法分发';
+  if (tool.lastSyncedAt === null) return '尚无分发记录';
+  return `最近分发：${formatHomeTimestamp(tool.lastSyncedAt)}`;
 }
 
 const ROW_CLASS = 'flex items-center justify-between gap-3 px-4 py-2.5';
@@ -63,9 +63,9 @@ export function ToolSyncMatrix({ tools }: ToolSyncMatrixProps): JSX.Element {
   const hasDrift = tools.some((tool) => tool.state === 'drift');
 
   return (
-    <section aria-label="工具与同步" data-testid="tool-sync-matrix" className="rounded-xl border bg-card">
+    <section aria-label="工具与分发" data-testid="tool-sync-matrix" className="rounded-xl border bg-card">
       <header className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
-        <h2 className="text-14 font-semibold">工具与同步</h2>
+        <h2 className="text-14 font-semibold">工具与分发</h2>
         {hasFailedTool && (
           <span className="text-12 text-muted-foreground">部分工具状态暂不可用</span>
         )}
@@ -73,7 +73,7 @@ export function ToolSyncMatrix({ tools }: ToolSyncMatrixProps): JSX.Element {
 
       {hasDrift && (
         <p className="border-t px-4 py-2 text-12 text-muted-foreground">
-          工具里的版本被手动改过或缺失，重新同步会用资产库版本覆盖
+          工具里的版本被手动改过或缺失，重新分发会用资产库版本覆盖
         </p>
       )}
 

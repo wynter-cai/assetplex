@@ -202,7 +202,7 @@ export function HomeHero({
                 ) : (
                   <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                 )}
-                重新体检
+                重新诊断
               </Button>
             )}
           </div>

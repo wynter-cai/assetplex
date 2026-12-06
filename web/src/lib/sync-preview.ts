@@ -4,7 +4,7 @@
  * 纯逻辑：数据全部来自既有 /sync/plan 的 SyncPlanItem（action / targetExists /
  * warning / reason），不重算口径、不重写写库判断——与 sync-engine plan 的判定一致。
  *
- * H2：同步前展示影响预览：新增 / 覆盖 / 跳过及原因；确认后才写入。
+ * H2：分发前展示影响预览：新增 / 覆盖 / 跳过及原因；确认后才写入。
  */
 
 import type { SyncPlan, SyncPlanItem } from '@/types/api';
@@ -13,7 +13,7 @@ export type SyncPreviewKind = 'add' | 'overwrite' | 'skip';
 
 export interface SyncPreviewEntry {
   tool: string;
-  /** 条目相对路径（Hub 侧），供清单逐行回显 */
+  /** 条目相对路径（Hub 侧），供清单逐行展示 */
   path: string;
   kind: SyncPreviewKind;
   /** skip 原因或覆盖预警原文（来自计划，不加工） */
@@ -32,7 +32,7 @@ export function classifyPlanItem(tool: string, entry: SyncPlanItem): SyncPreview
   if (entry.action === 'skip') {
     return { tool, path, kind: 'skip', reason: entry.reason ?? '无需变更' };
   }
-  // 非跳过且带覆盖预警 = 目标已有非 symlink 文件、同步后将覆盖（sync-engine 唯一判定）
+  // 非跳过且带覆盖预警 = 目标已有非 symlink 文件、分发后将覆盖（sync-engine 唯一判定）
   if (entry.warning) {
     return { tool, path, kind: 'overwrite', reason: entry.warning };
   }

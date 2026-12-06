@@ -4,8 +4,8 @@
  * spec Requirement 6.1 口径（只用 plan 与分发索引的事实，不猜「被手改」）：
  * - unchanged：计划 skip，或分发索引判定 synced（内容已一致，不计入前三类）
  * - create：目标不存在，将新建
- * - conflict：目标存在且分发索引判定 conflict（曾同步过、工具侧偏离）
- * - overwrite：其余已存在目标（此前未同步过的首次接管）
+ * - conflict：目标存在且分发索引判定 conflict（曾分发过、工具侧偏离）
+ * - overwrite：其余已存在目标（此前未分发过的首次接管）
  */
 
 import type { SyncPlan, SyncPlanItem, DistributionIndexResponse } from '@/types/api';

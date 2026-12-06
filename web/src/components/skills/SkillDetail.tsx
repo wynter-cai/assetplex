@@ -1,6 +1,6 @@
 /**
  * 技能详情面板：元信息 + 副本位置 + SKILL.md 原文
- * 我的库（inLibrary=true）技能提供 编辑/删除/同步分发；未入库技能只读、仅同步分发并提供收藏入口。
+ * 我的库（inLibrary=true）技能提供 编辑/删除/分发分发；未入库技能只读、仅分发分发并提供收藏入口。
  * spec: add-skill-agent-write-management / refactor-skill-origin-taxonomy
  */
 
@@ -50,7 +50,7 @@ function formatDateTime(iso: string | null | undefined): string | null {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
 }
 
-/** 分类依据与上次体检（R1.5/R2.3/T9）：只在 catalog 条目带字段时渲染 */
+/** 分类依据与上次诊断（R1.5/R2.3/T9）：只在 catalog 条目带字段时渲染 */
 function ClassificationMeta({ skill }: { skill: SkillInfo }): JSX.Element | null {
   const lastModified = formatDateTime(skill.lastModifiedAt);
   const summary = skill.diagnosis;
@@ -86,7 +86,7 @@ function ClassificationMeta({ skill }: { skill: SkillInfo }): JSX.Element | null
         )}
         {summary !== undefined && (
           <>
-            <dt className="text-muted-foreground">上次体检</dt>
+            <dt className="text-muted-foreground">上次诊断</dt>
             <dd>
               {checkedAt ?? '时间未知'} · {OVERALL_LABELS[summary.overall]} ·{' '}
               {summary.issueCounts.high + summary.issueCounts.medium + summary.issueCounts.low} 个问题
@@ -96,7 +96,7 @@ function ClassificationMeta({ skill }: { skill: SkillInfo }): JSX.Element | null
         )}
       </dl>
       {summary !== undefined && summary.stale && (
-        <p className="text-amber-600">体检结果已过期（正文已变更），不计入看板问题数合计</p>
+        <p className="text-amber-600">诊断结果已过期（正文已变更），不计入看板问题数合计</p>
       )}
     </div>
   );
@@ -119,7 +119,7 @@ export function SkillDetail({ skill, onClose, onCurated, focusDoctor }: SkillDet
   const isLibrary = skill.inLibrary;
   const sourceInfo = isLibrary && skill.source ? parseCurateSource(skill.source) : null;
 
-  // AI 分类：单条触发，成功后详情与列表同步刷新（spec add-skill-ai-classification）
+  // AI 分类：单条触发，成功后详情与列表分发刷新（spec add-skill-ai-classification）
   const ai = useAiClassify(() => {
     void queryClient.invalidateQueries({ queryKey: ['skill', skill.id] });
   });
@@ -278,7 +278,7 @@ export function SkillDetail({ skill, onClose, onCurated, focusDoctor }: SkillDet
           </div>
         )}
 
-        {/* 资产医生：advisory-only 体检入口；库内技能经 hubRoot 解析后才渲染（环境条目自动隐藏） */}
+        {/* 资产医生：advisory-only 诊断入口；库内技能经 hubRoot 解析后才渲染（环境条目自动隐藏） */}
         {isLibrary && (
           <div id="skill-doctor-panel">
             <DiagnosisPanel kind="skill" absolutePath={skill.path} />

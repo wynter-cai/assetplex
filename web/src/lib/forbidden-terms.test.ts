@@ -23,14 +23,14 @@ describe('forbidden-terms 识别能力', () => {
 
   it('「分发」及其组合均放行', () => {
     expect(findForbiddenInSource('应用并分发')).toEqual([]);
-    expect(findForbiddenInSource('分发同步中')).toEqual([]);
+    expect(findForbiddenInSource('分发分发中')).toEqual([]);
     expect(findForbiddenInSource('未分发')).toEqual([]);
   });
 
   it('放行合规文案', () => {
-    expect(findForbiddenInSource('立即同步')).toEqual([]);
+    expect(findForbiddenInSource('立即分发')).toEqual([]);
     expect(findForbiddenInSource('从工具收藏到我的库')).toEqual([]);
-    expect(findForbiddenInSource('本工具按项目同步')).toEqual([]);
+    expect(findForbiddenInSource('本工具按项目分发')).toEqual([]);
   });
 });
 

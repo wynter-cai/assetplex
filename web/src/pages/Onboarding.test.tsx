@@ -198,7 +198,7 @@ describe('Onboarding 向导（T12–T16）', () => {
     expect(api.completeOnboarding).toHaveBeenCalledWith({ outcome: 'skipped', step: 'welcome' });
   });
 
-  it('深链 ?step=3 直达收纳屏，非法 step 回到第 1 屏', async () => {
+  it('链接 ?step=3 直达收纳屏，非法 step 回到第 1 屏', async () => {
     renderPage('/onboarding?step=3');
     expect(await screen.findByTestId('onboarding-collect')).toBeTruthy();
     expect(api.scanToolsWithInsights).toHaveBeenCalled();

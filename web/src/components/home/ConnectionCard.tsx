@@ -12,13 +12,13 @@ const STATUS_CONFIG = {
     icon: CheckCircle2,
     color: 'text-success',
     bg: 'bg-success-soft',
-    label: '已同步',
+    label: '已分发',
   },
   pending: {
     icon: AlertCircle,
     color: 'text-warning',
     bg: 'bg-warning-soft',
-    label: '待同步',
+    label: '待分发',
   },
   not_connected: {
     icon: MinusCircle,

@@ -33,7 +33,7 @@ beforeEach(() => {
   }));
 });
 
-/** 地址探针：断言深链写入/移除与类别切换后的地址形态 */
+/** 地址探针：断言链接写入/移除与类别切换后的地址形态 */
 function LocationProbe(): JSX.Element {
   const location = useLocation();
   return <div data-testid="location">{location.pathname + location.search}</div>;
@@ -256,7 +256,7 @@ describe('Vault 分发索引降级提示（I2）', () => {
  * 关联: fix-trust-and-consistency tasks I3
  */
 describe('Vault 筛选、分页与空态/失败态（I3）', () => {
-  it('全部资产页提供类别筛选与同步状态筛选，数量实时可见', async () => {
+  it('全部资产页提供类别筛选与分发状态筛选，数量实时可见', async () => {
     vi.spyOn(api, 'listAssets').mockResolvedValue({
       items: [
         makeAsset({ id: 'rules/a.md', name: '规则A', category: 'rule' }),
@@ -268,7 +268,7 @@ describe('Vault 筛选、分页与空态/失败态（I3）', () => {
     renderVault('/vault');
 
     await screen.findByLabelText('按类别筛选');
-    expect(screen.getByLabelText('按同步状态筛选')).toBeInTheDocument();
+    expect(screen.getByLabelText('按分发状态筛选')).toBeInTheDocument();
     expect(screen.getByText('共 2 项资产')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('按类别筛选'), { target: { value: 'identity' } });
@@ -286,7 +286,7 @@ describe('Vault 筛选、分页与空态/失败态（I3）', () => {
 
     renderVault('/vault/rule');
 
-    await screen.findByLabelText('按同步状态筛选');
+    await screen.findByLabelText('按分发状态筛选');
     expect(screen.queryByLabelText('按类别筛选')).not.toBeInTheDocument();
   });
 
@@ -371,7 +371,7 @@ describe('Vault 新建/保存失败提示（memory-visible Scenario 4）', () =>
  * spec: refactor-asset-pipeline T4（资产库三套布局）
  *
  * 0 个资产只留居中空态与唯一出口；1 个资产自动展开一次详情且列表收窄；
- * ≥2 个维持自适应网格 + 详情栏。单资产不再摆搜索与同步状态筛选。
+ * ≥2 个维持自适应网格 + 详情栏。单资产不再摆搜索与分发状态筛选。
  */
 describe('Vault 三套布局（T4）', () => {
   const safety = makeAsset({ id: 'rules/safety.md', name: '安全规则', category: 'rule' });
@@ -390,7 +390,7 @@ describe('Vault 三套布局（T4）', () => {
     expect(screen.getByRole('button', { name: '从已安装的工具收藏规则' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('搜索资产...')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('按类别筛选')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('按同步状态筛选')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('按分发状态筛选')).not.toBeInTheDocument();
     expect(screen.queryByTestId('asset-pagination')).not.toBeInTheDocument();
     expect(screen.queryByTestId('detail-overlay')).not.toBeInTheDocument();
   });
@@ -451,7 +451,7 @@ describe('Vault 三套布局（T4）', () => {
     expect(await screen.findByTestId('detail-overlay')).toBeInTheDocument();
   });
 
-  it('单资产不渲染搜索框与同步状态筛选，保留「共 N 项」计数', async () => {
+  it('单资产不渲染搜索框与分发状态筛选，保留「共 N 项」计数', async () => {
     vi.spyOn(api, 'listAssets').mockResolvedValue({ items: [safety], total: 1 });
 
     renderVault('/vault/rule');
@@ -459,7 +459,7 @@ describe('Vault 三套布局（T4）', () => {
     await screen.findByText('安全规则');
     expect(screen.queryByPlaceholderText('搜索资产...')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('按类别筛选')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('按同步状态筛选')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('按分发状态筛选')).not.toBeInTheDocument();
     expect(screen.getByText('共 1 项资产')).toBeInTheDocument();
     expect(screen.queryByTestId('asset-pagination')).not.toBeInTheDocument();
   });
@@ -484,7 +484,7 @@ describe('Vault 三套布局（T4）', () => {
     // 搜索词进 queryKey，新结果落地前是骨架屏
     fireEvent.click(await screen.findByText('安全规则'));
     await screen.findByTestId('detail-overlay');
-    fireEvent.change(screen.getByLabelText('按同步状态筛选'), { target: { value: 'synced' } });
+    fireEvent.change(screen.getByLabelText('按分发状态筛选'), { target: { value: 'synced' } });
 
     fireEvent.click(screen.getByRole('link', { name: '切换到 MCP' }));
 
@@ -492,18 +492,18 @@ describe('Vault 三套布局（T4）', () => {
     expect(screen.queryByTestId('detail-overlay')).not.toBeInTheDocument();
     // 搜索词与筛选随类别归零（新类别 URL 无 q，筛选面板随之重挂）
     expect(screen.getByPlaceholderText('搜索资产...')).toHaveValue('');
-    expect(screen.getByLabelText('按同步状态筛选')).toHaveValue('all');
+    expect(screen.getByLabelText('按分发状态筛选')).toHaveValue('all');
     expect(screen.getByTestId('location').textContent).toBe('/vault/mcp');
   });
 });
 
 /**
- * spec: refactor-asset-pipeline T5（单资产深链与来源回退）
+ * spec: refactor-asset-pipeline T5（单资产链接与来源回退）
  *
  * `?asset=<库内相对路径>` 是详情是否打开的唯一真源：直接打开按路径定位；
  * 未命中落类别列表并提示；开关详情都 replace，不新增历史。
  */
-describe('Vault 单资产深链（T5）', () => {
+describe('Vault 单资产链接（T5）', () => {
   const safety = makeAsset({ id: 'rules/safety.md', name: '安全规则', category: 'rule' });
   const style = makeAsset({ id: 'rules/style.md', name: '风格规则', category: 'rule' });
 

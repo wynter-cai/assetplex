@@ -104,7 +104,7 @@ describe('TodayQueue — 今日待办', () => {
     expect(screen.queryByText('一键修复')).not.toBeInTheDocument();
   });
 
-  it('Scenario 2.2 / 2.4：每行都给「在资产库中打开」深链，类别不可映射回退 /vault（T6）', () => {
+  it('Scenario 2.2 / 2.4：每行都给「在资产库中打开」链接，类别不可映射回退 /vault（T6）', () => {
     renderQueue(
       queue([
         issue({ id: 'A', kind: 'rule', fixable: true }),

@@ -2,7 +2,7 @@
  * 技能诊断并发池（refactor-skill-catalog T11）
  *
  * 从 BatchCheckup 抽出的可复用执行骨架：并发 ≤4、逐条隔离失败、进度可读。
- * 「全部体检」（BatchCheckup）与「子集诊断」（SkillDiagnosisDialog）共用同一套，
+ * 「全部诊断」（BatchCheckup）与「子集诊断」（SkillDiagnosisDialog）共用同一套，
  * 避免两套并发逻辑；本 hook 只负责执行，不估算成本、不改写库。
  */
 

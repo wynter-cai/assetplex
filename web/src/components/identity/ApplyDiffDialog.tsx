@@ -56,7 +56,7 @@ export function ApplyDiffDialog({
           <DialogTitle className="text-16">已保存为 v{version}</DialogTitle>
           <DialogDescription className="text-12">
             采纳 {appliedCount} 条建议 · 新增 {summary.added} 行 / 删除 {summary.removed} 行 ·
-            分发后才同步到 AI 工具
+            分发后才分发到 AI 工具
           </DialogDescription>
         </DialogHeader>
 

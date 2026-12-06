@@ -1,5 +1,5 @@
 /**
- * 单个工具的同步计划详情
+ * 单个工具的分发计划详情
  */
 
 import { AlertTriangle } from 'lucide-react';

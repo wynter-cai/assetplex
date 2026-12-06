@@ -4,7 +4,7 @@
  * spec Requirement 6.1 口径：
  * - unchanged：计划 skip，或分发索引判定 synced（内容已一致）
  * - create：目标不存在
- * - conflict：目标存在且分发索引判定 conflict（曾同步后偏离）
+ * - conflict：目标存在且分发索引判定 conflict（曾分发后偏离）
  * - overwrite：其余已存在目标（首次接管）
  */
 

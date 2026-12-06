@@ -1,5 +1,5 @@
 /**
- * 资产医生体检面板（add-asset-doctor E6 → refactor-asset-pipeline T7-T9）
+ * 资产医生诊断面板（add-asset-doctor E6 → refactor-asset-pipeline T7-T9）
  *
  * 详情打开即读「上次诊断摘要」（零模型），再决定要不要点一次诊断：
  * 摘要栏说明四态与成本，报告区展示问题与证据，修复流应用后自动复检一次。
@@ -49,9 +49,9 @@ export interface DiagnosisPanelProps {
   hubRelativePath?: string;
   /** 绝对路径（技能/agent 详情用）；组件经 hubRoot 换算并判定是否库内 */
   absolutePath?: string;
-  /** 挂载即发起一次体检（健康分下钻：点问题直接看到报告） */
+  /** 挂载即发起一次诊断（健康分下钻：点问题直接看到报告） */
   autoStart?: boolean;
-  /** 详情内「分发到工具」：复用资产库既有的同步管理对话框 */
+  /** 详情内「分发到工具」：复用资产库既有的分发管理对话框 */
   onDistribute?: () => void;
 }
 
@@ -220,7 +220,7 @@ export function DiagnosisPanel(props: DiagnosisPanelProps): JSX.Element | null {
   );
 }
 
-/** 单份报告渲染（批量体检结果展开也复用，add-asset-doctor F5；批量不传回调 = 只读） */
+/** 单份报告渲染（批量诊断结果展开也复用，add-asset-doctor F5；批量不传回调 = 只读） */
 export function ReportView({
   report,
   onIgnore,

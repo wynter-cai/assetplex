@@ -1,7 +1,7 @@
 /**
  * 入库结果屏（add-github-skill-source L4，状态机第 4 步）
  *
- * 成功/跳过/失败分组展示；覆盖备份 backupRef 计数提示；「建议立即体检」为跳转 CTA（不自动发起）；
+ * 成功/跳过/失败分组展示；覆盖备份 backupRef 计数提示；「建议立即诊断」为跳转 CTA（不自动发起）；
  * 「去库内查看」「分发」入口跳既有页面；「再发现一批」回到输入源。
  */
 import { Link } from 'react-router-dom';
@@ -70,21 +70,21 @@ export function ResultPanel({ result, onRestart }: ResultPanelProps): JSX.Elemen
 
       {result.suggestDoctor && (
         <div className="rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning">
-          刚收藏 {result.created.length} 条外部技能，建议立即体检以确认无冲突与规范问题。
+          刚收藏 {result.created.length} 条外部技能，建议立即诊断以确认无冲突与规范问题。
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
         {result.suggestDoctor && (
           <Link to="/vault">
-            <Button>立即体检</Button>
+            <Button>立即诊断</Button>
           </Link>
         )}
         <Link to="/vault/skills">
           <Button variant="outline">去库内查看</Button>
         </Link>
         <Link to="/sync">
-          <Button variant="outline">同步到工具</Button>
+          <Button variant="outline">分发到工具</Button>
         </Link>
         <Button variant="ghost" onClick={onRestart}>
           再发现一批

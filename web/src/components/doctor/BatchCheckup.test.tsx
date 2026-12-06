@@ -1,5 +1,5 @@
 /**
- * BatchCheckup 批量体检组件测试（add-asset-doctor F5）
+ * BatchCheckup 批量诊断组件测试（add-asset-doctor F5）
  *
  * spec: specs/asset-diagnosis.spec.md Scenario 5（预算护栏/并发≤4/失败隔离/排序清单）、
  * Scenario 7（批量降级只跑机械项）、fix-and-distribute.spec.md Scenario 8（不提供批量修复）。
@@ -63,7 +63,7 @@ describe('BatchCheckup 预算护栏（Scenario 5）', () => {
   it('展开先 estimate：显示调用数与缓存说明，未点发起零诊断调用', async () => {
     vi.mocked(api.doctorEstimate).mockResolvedValue({ category: 'skill', total: 60, cacheHits: 10, willCall: 50 });
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: '全部体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部诊断' }));
     expect(await screen.findByText(/将调用 50 次模型/)).toBeInTheDocument();
     expect(screen.getByText(/10 条来自缓存不消耗/)).toBeInTheDocument();
     expect(api.doctorDiagnose).not.toHaveBeenCalled();
@@ -75,9 +75,9 @@ describe('BatchCheckup 预算护栏（Scenario 5）', () => {
       makeReport('skill', body.hubRelativePath, 'healthy'),
     );
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: '全部体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部诊断' }));
     await screen.findByText(/将调用 70 次模型/);
-    fireEvent.click(screen.getByRole('button', { name: '发起体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '发起诊断' }));
     expect(screen.getByText(/超过 50 次实际调用/)).toBeInTheDocument();
     expect(api.doctorDiagnose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: '仍然发起' }));
@@ -90,9 +90,9 @@ describe('BatchCheckup 预算护栏（Scenario 5）', () => {
       makeReport('skill', body.hubRelativePath, 'healthy', { mechanicalOnly: true, model: '', issues: [] }),
     );
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: '全部体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部诊断' }));
     expect(await screen.findByText(/只跑机械检查/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '发起体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '发起诊断' }));
     await waitFor(() => expect(api.doctorDiagnose).toHaveBeenCalledTimes(3));
   });
 });
@@ -115,9 +115,9 @@ describe('BatchCheckup 执行与清单（Scenario 5/8）', () => {
       return makeReport('skill', body.hubRelativePath, 'healthy');
     });
     render(<BatchCheckup kind="skill" getAssets={async () => five} />);
-    fireEvent.click(screen.getByRole('button', { name: '全部体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部诊断' }));
     await screen.findByText(/将调用 5 次模型/);
-    fireEvent.click(screen.getByRole('button', { name: '发起体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '发起诊断' }));
     await waitFor(() => expect(api.doctorDiagnose).toHaveBeenCalledTimes(5));
     expect(max).toBeLessThanOrEqual(4);
   });
@@ -138,12 +138,12 @@ describe('BatchCheckup 执行与清单（Scenario 5/8）', () => {
       throw new Error('诊断失败：输出无法解析为 JSON');
     });
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: '全部体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部诊断' }));
     await screen.findByText(/将调用 3 次模型/);
-    fireEvent.click(screen.getByRole('button', { name: '发起体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '发起诊断' }));
 
     // 排序清单：有风险(demo-b) → 健康(demo-a) → 失败(demo-c)
-    await waitFor(() => expect(screen.getByText(/体检完成/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/诊断完成/)).toBeInTheDocument());
     const rows = screen.getAllByRole('button', { name: /demo-/ });
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringContaining('demo-b'),

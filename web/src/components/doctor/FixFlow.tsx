@@ -240,7 +240,7 @@ export function FixFlow(props: FixFlowProps): JSX.Element {
       {view.kind === 'applying' && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          正在备份旧版并写入，逐工具同步中…
+          正在备份旧版并写入，逐工具分发中…
         </p>
       )}
 

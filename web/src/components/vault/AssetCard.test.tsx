@@ -51,7 +51,7 @@ describe('AssetCard 分发状态', () => {
     expect(screen.queryByText('未分发')).not.toBeInTheDocument();
   });
 
-  it('尚无已同步工具时分发动作是主操作，已有同步后降为次操作', () => {
+  it('尚无已分发工具时分发动作是主操作，已有分发后降为次操作', () => {
     const { rerender } = render(
       <AssetCard
         asset={asset}
@@ -114,7 +114,7 @@ describe('AssetCard 旧目录标记', () => {
     expect(screen.queryByText('旧目录')).not.toBeInTheDocument();
   });
 
-  it('旧目录文件的「同步」只给说明，不打开分发弹窗', () => {
+  it('旧目录文件的「分发」只给说明，不打开分发弹窗', () => {
     const onDistribute = vi.fn();
     render(
       <AssetCard
@@ -135,7 +135,7 @@ describe('AssetCard 旧目录标记', () => {
     expect(toast?.title).toContain('不参与分发');
   });
 
-  it('memory/ 下的文件点「同步」照常打开分发弹窗', () => {
+  it('memory/ 下的文件点「分发」照常打开分发弹窗', () => {
     const onDistribute = vi.fn();
     render(
       <AssetCard

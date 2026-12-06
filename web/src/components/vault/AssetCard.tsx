@@ -76,7 +76,7 @@ export function AssetCard({
   const cat = getCategoryConfig(asset.category);
   const CatIcon = cat?.icon ?? FileText;
   const entries = distributions ?? asset.distributions;
-  // 已真同步到任一工具 → 分发不再是本页主操作（旧写法看 asset.distributions.length，恒为 0 恒高亮）
+  // 已真分发到任一工具 → 分发不再是本页主操作（旧写法看 asset.distributions.length，恒为 0 恒高亮）
   const hasSynced = entries.some((entry) => entry.status === 'synced');
   // 历史目录 preferences/ 下的文件仍可见，但得说清它没搬家（memory-visible Scenario 5、D2）
   const fromLegacyDir = asset.id.startsWith('preferences/');
@@ -155,7 +155,7 @@ export function AssetCard({
             data-testid="distribute-action"
             onClick={(e) => {
               e.stopPropagation();
-              // 旧目录文件不参与分发：适配器只映射 memory/，开弹窗再点同步也不会生效
+              // 旧目录文件不参与分发：适配器只映射 memory/，开弹窗再点分发也不会生效
               if (fromLegacyDir) {
                 toast.info('该文件在旧目录 preferences/ 下，不参与分发；如需分发请先复制到 memory/');
                 return;
@@ -164,7 +164,7 @@ export function AssetCard({
             }}
           >
             <Settings2 className="h-3 w-3 mr-1" />
-            同步
+            分发
           </Button>
         </div>
       </CardContent>

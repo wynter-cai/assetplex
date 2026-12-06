@@ -1,7 +1,7 @@
 /**
  * 跨类别批量诊断结果（refactor-governance-center T5）
  *
- * 只做展示：按「问题类型 → 资产」两层聚合，行内只给资产库深链，不提供就地修复。
+ * 只做展示：按「问题类型 → 资产」两层聚合，行内只给资产库链接，不提供就地修复。
  * 失败项单独列出并可只重试失败项；成功项不重跑（spec Scenario 3.4 / 3.5）。
  *
  * spec: 设计文档/changes/refactor-governance-center/specs/governance-center.spec.md Requirement 3

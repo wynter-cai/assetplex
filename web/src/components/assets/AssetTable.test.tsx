@@ -103,7 +103,7 @@ describe('AssetTable 列与单元格（D1）', () => {
     expect(within(skillRow).getAllByRole('cell')[2]).toHaveTextContent('编码开发');
   });
 
-  it('来源列使用六值中文标签，分发到列显示已同步/总数', () => {
+  it('来源列使用六值中文标签，分发到列显示已分发/总数', () => {
     renderTable([
       item({ id: 'rules/demo.md', origin: 'plugin', distribution: distribution(2, 3) }),
     ]);

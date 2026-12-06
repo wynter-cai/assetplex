@@ -1,7 +1,7 @@
 /**
  * 完成屏（s6）：全部真实数字（add-zero-config-onboarding T16）
  *
- * spec 7.3：资产数/分发结果/静态问题数来自接口；未分发时不得显示「所有工具已同步」。
+ * spec 7.3：资产数/分发结果/静态问题数来自接口；未分发时不得显示「所有工具已分发」。
  * 视觉：完成态摘要卡 + 过去/现在对照 + 命令块，收束整个向导。
  */
 
@@ -66,7 +66,7 @@ export function DoneScreen({
 }: {
   collect: ImportResult | null;
   run: SyncRunResponse | null;
-  /** 静态体检待处理问题数（未体检时 null） */
+  /** 静态诊断待处理问题数（未诊断时 null） */
   issueCount: number | null;
   /** 资产库真实计数 */
   assetCount: number;
@@ -113,7 +113,7 @@ export function DoneScreen({
         <SummaryStat value={String(assetCount)} label="个资产在资产库" />
         <SummaryStat
           value={run === null ? '未执行' : `${succeededTools ?? 0}/${run.results.length}`}
-          label={run === null ? '分发未执行，可稍后在同步中心执行' : '个工具分发成功'}
+          label={run === null ? '分发未执行，可稍后在分发中心执行' : '个工具分发成功'}
           tone={
             run === null
               ? 'text-muted-foreground'
@@ -125,7 +125,7 @@ export function DoneScreen({
         />
         <SummaryStat
           value={String(issueCount ?? collect?.errors ?? 0)}
-          label="项待处理（静态体检）"
+          label="项待处理（静态诊断）"
           tone={(issueCount ?? 0) > 0 ? 'text-warning' : 'text-foreground'}
         />
       </div>
@@ -170,7 +170,7 @@ export function DoneScreen({
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <p className="text-12 leading-relaxed text-warning">
             <b className="font-semibold">{issueCount} 项待处理</b>
-            <span> · 静态体检发现的问题已在资产库里排好队，进入后可逐条整改。</span>
+            <span> · 静态诊断发现的问题已在资产库里排好队，进入后可逐条整改。</span>
           </p>
         </div>
       )}

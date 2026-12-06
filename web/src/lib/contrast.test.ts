@@ -48,7 +48,7 @@ describe('contrast 纯函数（WCAG 2.1）', () => {
 
 /**
  * T2 令牌校准（responsive Scenario 6）：数值取自 web/src/index.css 的 :root 令牌，
- * 改动令牌必须同步更新这里——测试即「实测记录」的可执行版。
+ * 改动令牌必须分发更新这里——测试即「实测记录」的可执行版。
  */
 const TOKENS = {
   background: [0, 0, 100],

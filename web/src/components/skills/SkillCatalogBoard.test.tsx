@@ -127,20 +127,20 @@ describe('SkillCatalogBoard 用途单列（Scenario 5-6）', () => {
     expect(screen.getByText('按用途')).toBeInTheDocument();
   });
 
-  it('全部未体检时只显示「未体检 N」，不显示零值状态', () => {
+  it('全部未诊断时只显示「未诊断 N」，不显示零值状态', () => {
     renderBoard();
     const coding = screen.getByTestId('catalog-group-function-coding');
-    expect(coding).toHaveTextContent('未体检 2');
+    expect(coding).toHaveTextContent('未诊断 2');
     expect(coding).not.toHaveTextContent('有风险 0');
     expect(coding).not.toHaveTextContent('需关注 0');
     expect(coding).not.toHaveTextContent('健康 0');
   });
 
-  it('已体检分组只显示非零状态', () => {
+  it('已诊断分组只显示非零状态', () => {
     renderBoard();
     const writing = screen.getByTestId('catalog-group-function-writing');
     expect(writing).toHaveTextContent('健康 1');
-    expect(writing).not.toHaveTextContent('未体检 0');
+    expect(writing).not.toHaveTextContent('未诊断 0');
   });
 
   it('摘要统计不可用时显示「统计暂不可用」，不填 0 冒充', () => {

@@ -9,8 +9,8 @@ import { Badge } from './badge';
  */
 describe('Badge 语义色令牌', () => {
   it('success 变体使用令牌软底深字而非饱和原色', () => {
-    render(<Badge variant="success">已同步</Badge>);
-    const el = screen.getByText('已同步');
+    render(<Badge variant="success">已分发</Badge>);
+    const el = screen.getByText('已分发');
     expect(el.className).toContain('bg-success-soft');
     expect(el.className).toContain('text-success');
     expect(el.className).not.toMatch(/green-\d00/);
@@ -18,8 +18,8 @@ describe('Badge 语义色令牌', () => {
   });
 
   it('warning 变体使用令牌软底深字而非饱和原色', () => {
-    render(<Badge variant="warning">待同步</Badge>);
-    const el = screen.getByText('待同步');
+    render(<Badge variant="warning">待分发</Badge>);
+    const el = screen.getByText('待分发');
     expect(el.className).toContain('bg-warning-soft');
     expect(el.className).toContain('text-warning');
     expect(el.className).not.toMatch(/yellow-\d00/);

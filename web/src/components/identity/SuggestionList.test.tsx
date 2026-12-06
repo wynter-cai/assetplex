@@ -68,7 +68,7 @@ describe('SuggestionList（T12）', () => {
     expect(screen.getByRole('button', { name: '采纳 0 条并保存为新版' })).toBeDisabled();
   });
 
-  it('全选后计数与按钮文案同步', () => {
+  it('全选后计数与按钮文案分发', () => {
     renderList(new Set(['s1', 's2']));
     expect(screen.getByText('已选 2 / 2 条')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '取消全选' })).toBeInTheDocument();

@@ -2,7 +2,7 @@
  * 首跑路由守卫（add-zero-config-onboarding T16）
  *
  * spec Requirement 1 / 8：
- * - 仅在 `/` 生效：autoEnter=true 时重定向到 /onboarding（深链不劫持）
+ * - 仅在 `/` 生效：autoEnter=true 时重定向到 /onboarding（链接不劫持）
  * - 状态读取失败（服务不可达）：正常渲染首页，不白屏、不写标记
  * - 老用户（autoEnter=false）：直接渲染 children
  */

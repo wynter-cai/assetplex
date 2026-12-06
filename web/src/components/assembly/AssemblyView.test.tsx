@@ -90,7 +90,7 @@ describe('AssemblyView 装配视图降噪', () => {
     expect(within(tools).getByText('≈ 100 tokens · 25.0%')).toBeInTheDocument();
   });
 
-  it('点击标题行可展开 / 收起，箭头状态同步', () => {
+  it('点击标题行可展开 / 收起，箭头状态分发', () => {
     render(<AssemblyView data={assembly()} />);
     const header = headerOf('identity');
     expect(header).toHaveAttribute('aria-expanded', 'true');

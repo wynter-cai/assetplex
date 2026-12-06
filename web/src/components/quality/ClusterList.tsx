@@ -2,7 +2,7 @@
  * 质量中心问题聚类列表（refactor-governance-center T3）
  *
  * 只渲染接口返回的聚类与顺序，不重排、不再聚类；展开只影响本条，
- * 样例只给「在资产库中打开」深链，不内嵌诊断面板、不触发任何诊断请求。
+ * 样例只给「在资产库中打开」链接，不内嵌诊断面板、不触发任何诊断请求。
  *
  * spec: governance-center.spec.md Scenario 2.2–2.5 / 7.1–7.2
  */
@@ -62,7 +62,7 @@ function CoverageNote({ coverage }: { coverage: QualityCoverage }): JSX.Element 
         {!coverage.semanticEvaluated && (
           <p className="w-full">
             {coverage.aiConfigured ? (
-              '语义规则尚未评估，静态检查结果不代表通过；在资产详情运行一次体检即可补充语义检查。'
+              '语义规则尚未评估，静态检查结果不代表通过；在资产详情运行一次诊断即可补充语义检查。'
             ) : (
               <>
                 语义规则本轮未评估，静态检查结果不代表通过；
@@ -96,7 +96,7 @@ function HealthyEmpty({
         <p className="text-base font-medium">未发现违反规则集的问题</p>
         <p className="text-xs text-muted-foreground">规则集版本 v{rulesVersion}</p>
         <p className="text-xs text-muted-foreground">
-          最近一次体检 {formatHomeTimestamp(lastCheckedAt) || '暂无记录'}
+          最近一次诊断 {formatHomeTimestamp(lastCheckedAt) || '暂无记录'}
         </p>
       </CardContent>
     </Card>
@@ -129,7 +129,7 @@ function ClusterRow({ cluster }: { cluster: QualityIssueCluster }): JSX.Element 
               {cluster.title}
             </span>
             <Badge variant="outline">
-              {cluster.keySource === 'rule' ? '按规则编号聚合' : '按规则标题聚合'}
+              {cluster.keySource === 'rule' ? '按规则编号归并' : '按规则标题归并'}
             </Badge>
             {cluster.mode === 'llm' && <Badge variant="secondary">需模型</Badge>}
           </div>

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SkillDetail 收藏到我的库交互测试
  *
  * spec: add-skill-curation / refactor-skill-origin-taxonomy
@@ -334,7 +334,7 @@ describe('SkillDetail 调整分类确认流（spec inline-function-confirm）', 
 });
 
 /** spec refactor-skill-catalog T9：最近更新、分类依据、摘要时间与过期提示 */
-describe('SkillDetail 分类依据与体检摘要', () => {
+describe('SkillDetail 分类依据与诊断摘要', () => {
   const catalogSkill = skill({
     id: 'demo-a',
     name: 'demo-a',
@@ -383,7 +383,7 @@ describe('SkillDetail 分类依据与体检摘要', () => {
     };
     vi.spyOn(api, 'getSkill').mockResolvedValue({ skill: stale, rawContent: '# demo-a' });
     renderDetail(stale);
-    expect(await screen.findByText(/体检结果已过期/)).toBeInTheDocument();
+    expect(await screen.findByText(/诊断结果已过期/)).toBeInTheDocument();
   });
 });
 

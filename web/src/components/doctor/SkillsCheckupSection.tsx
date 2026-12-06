@@ -1,5 +1,5 @@
 /**
- * SkillsCheckupSection 技能页批量体检入口（add-asset-doctor F5）
+ * SkillsCheckupSection 技能页批量诊断入口（add-asset-doctor F5）
  *
  * 容器职责：发起前组装清单——仅库内技能（inLibrary）且物理路径在 Hub 内的条目
  * （医生只服务资产侧，与 asset-first-view 口径一致）。编排全在 BatchCheckup。

@@ -68,13 +68,13 @@ function renderFlow(kind: 'skill' | 'identity' = 'skill'): void {
 /** 推进到草案就绪视图 */
 async function toDraft(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: /生成修复草案/ }));
-  await waitFor(() => expect(screen.getByRole('button', { name: /应用并同步/ })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: /应用并分发/ })).toBeEnabled());
 }
 
 /** 推进到一屏确认视图 */
 async function toConfirm(): Promise<void> {
   await toDraft();
-  fireEvent.click(screen.getByRole('button', { name: /应用并同步/ }));
+  fireEvent.click(screen.getByRole('button', { name: /应用并分发/ }));
   await waitFor(() => expect(screen.getByText(/旧版本将存入备份区/)).toBeInTheDocument());
 }
 
@@ -169,7 +169,7 @@ describe('FixFlow 一屏确认（Scenario 2/6 + identity 警示）', () => {
     await toConfirm();
     fireEvent.click(screen.getByRole('checkbox', { name: /TRAE/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Qoder/ }));
-    fireEvent.click(screen.getByRole('button', { name: /确认应用并同步|确认应用（只改库）/ }));
+    fireEvent.click(screen.getByRole('button', { name: /确认应用并分发|确认应用（只改库）/ }));
     await waitFor(() =>
       expect(api.doctorApply).toHaveBeenCalledWith(
         expect.objectContaining({ distribute: false, finalContent: draftResponse.draftContent }),
@@ -182,7 +182,7 @@ describe('FixFlow 一屏确认（Scenario 2/6 + identity 警示）', () => {
     await toConfirm();
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '用户改过的草案\n' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /Qoder/ }));
-    fireEvent.click(screen.getByRole('button', { name: /确认应用并同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /确认应用并分发/ }));
     await waitFor(() =>
       expect(api.doctorApply).toHaveBeenCalledWith(
         expect.objectContaining({ distribute: true, targets: ['trae'], finalContent: '用户改过的草案\n' }),
@@ -197,7 +197,7 @@ describe('FixFlow 一屏确认（Scenario 2/6 + identity 警示）', () => {
   });
 });
 
-describe('FixFlow 结果与撤销（Scenario 3/4）', () => {  it('逐工具结果如实展示，提供撤销本次修复入口并可点回滚同步', async () => {
+describe('FixFlow 结果与撤销（Scenario 3/4）', () => {  it('逐工具结果如实展示，提供撤销本次修复入口并可点回滚分发', async () => {
     vi.mocked(api.doctorApply).mockResolvedValue({
       saved: true,
       backupRef: 'backup-1',
@@ -209,7 +209,7 @@ describe('FixFlow 结果与撤销（Scenario 3/4）', () => {  it('逐工具结�
     });
     renderFlow();
     await toConfirm();
-    fireEvent.click(screen.getByRole('button', { name: /确认应用并同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /确认应用并分发/ }));
     await waitFor(() => expect(screen.getByText(/已写入并校验/)).toBeInTheDocument());
     expect(screen.getByText(/目标目录已变化/)).toBeInTheDocument();
 
@@ -217,7 +217,7 @@ describe('FixFlow 结果与撤销（Scenario 3/4）', () => {  it('逐工具结�
     await waitFor(() => expect(api.doctorUndo).toHaveBeenCalledWith('backup-1'));
 
     vi.mocked(api.rollbackRemediation).mockResolvedValue({ swapId: 'write-1', restored: 1, removed: 0, success: true });
-    fireEvent.click(screen.getByRole('button', { name: /回滚同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /回滚分发/ }));
     await waitFor(() => expect(api.rollbackRemediation).toHaveBeenCalledWith('write-1'));
   });
 });
@@ -250,7 +250,7 @@ describe('FixFlow 自动复检（refactor-asset-pipeline T9）', () => {
     const onRecheck = vi.fn().mockResolvedValue({ ...report, issues: [report.issues[2]] });
     renderWithRecheck(onRecheck);
     await toConfirm();
-    fireEvent.click(screen.getByRole('button', { name: /确认应用并同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /确认应用并分发/ }));
     await waitFor(() => expect(onRecheck).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('已修复 2 项，剩余 1 项')).toBeInTheDocument();
   });
@@ -259,7 +259,7 @@ describe('FixFlow 自动复检（refactor-asset-pipeline T9）', () => {
     const onRecheck = vi.fn().mockRejectedValue(new Error('模型超时'));
     renderWithRecheck(onRecheck);
     await toConfirm();
-    fireEvent.click(screen.getByRole('button', { name: /确认应用并同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /确认应用并分发/ }));
     await waitFor(() => expect(screen.getByText(/复检失败：模型超时/)).toBeInTheDocument());
     // 写库结果区仍在：撤销入口可见
     expect(screen.getByRole('button', { name: /撤销本次修复/ })).toBeInTheDocument();
@@ -270,7 +270,7 @@ describe('FixFlow 自动复检（refactor-asset-pipeline T9）', () => {
     const onRecheck = vi.fn().mockResolvedValue(report);
     renderWithRecheck(onRecheck, { autoRecheck: false });
     await toConfirm();
-    fireEvent.click(screen.getByRole('button', { name: /确认应用并同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /确认应用并分发/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: /撤销本次修复/ })).toBeInTheDocument());
     expect(onRecheck).not.toHaveBeenCalled();
   });
@@ -280,7 +280,7 @@ describe('FixFlow 自动复检（refactor-asset-pipeline T9）', () => {
     const onUndone = vi.fn();
     renderWithRecheck(onRecheck, { autoRecheck: false, onUndone });
     await toConfirm();
-    fireEvent.click(screen.getByRole('button', { name: /确认应用并同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /确认应用并分发/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: /撤销本次修复/ })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /撤销本次修复/ }));
     await waitFor(() => expect(onUndone).toHaveBeenCalledTimes(1));

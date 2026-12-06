@@ -49,7 +49,7 @@ export const CRITERION_CATEGORY_OPTIONS: Array<{ code: CriterionAppliesTo; label
   { code: 'rule', label: '规则' },
   { code: 'mcp', label: 'MCP' },
   { code: 'command', label: '命令' },
-  { code: 'agent', label: '智能体' },
+  { code: 'agent', label: '子代理' },
   { code: 'memory', label: '记忆' },
 ];
 

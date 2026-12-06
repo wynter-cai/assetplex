@@ -1,5 +1,5 @@
 /**
- * 同步影响范围与主操作派生测试（fix-trust-and-consistency I5）
+ * 分发影响范围与主操作派生测试（fix-trust-and-consistency I5）
  *
  * spec: product-surface-hygiene Scenario 3 / 4 / 5
  */

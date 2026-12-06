@@ -1,5 +1,5 @@
 /**
- * 体检问题分组（add-zero-config-onboarding 走查）
+ * 诊断问题分组（add-zero-config-onboarding 走查）
  *
  * 治理接口按维度返回问题，同一类问题（如 frontmatter 缺 name）会重复出现。
  * 展示层按「标题 + 资产类型」聚合成一类，避免用户看到一屏同样的描述。

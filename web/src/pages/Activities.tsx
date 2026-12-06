@@ -1,7 +1,7 @@
 /**
  * 活动页（add-activity-log）
  *
- * 时间线：同步 / 导入 / 编辑 / 新建四类操作，支持类型筛选与游标翻页。
+ * 时间线：分发 / 导入 / 编辑 / 新建四类操作，支持类型筛选与游标翻页。
  * spec: 设计文档/changes/add-activity-log/specs/activity-feed.spec.md Scenario 6
  */
 
@@ -19,7 +19,7 @@ type FilterValue = 'all' | ActivityType;
 
 const FILTERS: Array<{ value: FilterValue; label: string }> = [
   { value: 'all', label: '全部' },
-  { value: 'sync', label: '同步' },
+  { value: 'sync', label: '分发' },
   { value: 'import', label: '导入' },
   { value: 'edit', label: '编辑' },
   { value: 'create', label: '新建' },
@@ -27,7 +27,7 @@ const FILTERS: Array<{ value: FilterValue; label: string }> = [
 
 const TYPE_META = {
   import: { icon: Download, className: 'bg-info-soft text-info', label: '导入' },
-  sync: { icon: RefreshCw, className: 'bg-success-soft text-success', label: '同步' },
+  sync: { icon: RefreshCw, className: 'bg-success-soft text-success', label: '分发' },
   edit: { icon: Edit, className: 'bg-warning-soft text-warning', label: '编辑' },
   create: { icon: Plus, className: 'bg-primary/10 text-primary', label: '新建' },
 } as const;
@@ -88,7 +88,7 @@ export function Activities(): JSX.Element {
       <div className="space-y-1">
         <h1 className="text-lg font-semibold">活动</h1>
         <p className="text-sm text-muted-foreground">
-          同步、导入、编辑与新建操作的本地时间线，只保留最近 6 个月。
+          分发、导入、编辑与新建操作的本地时间线，只保留最近 6 个月。
         </p>
       </div>
 
@@ -120,7 +120,7 @@ export function Activities(): JSX.Element {
             </div>
           ) : items.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              还没有活动记录。同步、导入或编辑资产后，这里会出现时间线。
+              还没有活动记录。分发、导入或编辑资产后，这里会出现时间线。
             </p>
           ) : (
             <ul className="space-y-3">

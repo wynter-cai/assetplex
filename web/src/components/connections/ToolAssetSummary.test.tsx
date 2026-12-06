@@ -2,8 +2,8 @@
  * 连接页工具详情·三口径摘要测试（fix-trust-and-consistency I4）
  *
  * spec: asset-center-consistency
- * - Scenario 2 计数一致：数字必须带口径名（我的库 / 已同步 / 可收藏）
- * - Scenario 3 已同步来自真实状态：未安装工具不出现「已同步」数字
+ * - Scenario 2 计数一致：数字必须带口径名（我的库 / 已分发 / 可收藏）
+ * - Scenario 3 已分发来自真实状态：未安装工具不出现「已分发」数字
  * - Scenario 6（asset-distribution-truth）：项目级工具按项目表达，不冒充单资产状态
  * - product-surface-hygiene Scenario 1：本组件不得出现禁用词
  */
@@ -34,13 +34,13 @@ function renderSummary(
 }
 
 describe('ToolAssetSummary 三口径', () => {
-  it('逐类显示「已同步 N / 我的库 M」，口径名紧随数字', () => {
+  it('逐类显示「已分发 N / 我的库 M」，口径名紧随数字', () => {
     renderSummary({
       counts: makeToolAssetCounts({ skill: makeToolCounts({ library: 100, synced: 96 }) }),
     });
     const row = screen.getByTestId('count-row-skill');
     expect(row).toHaveTextContent('技能');
-    expect(row).toHaveTextContent('已同步 96');
+    expect(row).toHaveTextContent('已分发 96');
     expect(row).toHaveTextContent('我的库 100');
   });
 
@@ -55,29 +55,29 @@ describe('ToolAssetSummary 三口径', () => {
     expect(screen.queryByTestId('count-row-mcp')).toBeNull();
   });
 
-  it('未安装工具不出现任何「已同步」数字', () => {
+  it('未安装工具不出现任何「已分发」数字', () => {
     const { container } = renderSummary({
       installed: false,
       counts: makeToolAssetCounts({ skill: makeToolCounts({ library: 32, synced: 30 }) }),
     });
     expect(screen.getByText(/工具未安装/)).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/已同步/);
+    expect(container.textContent).not.toMatch(/已分发/);
   });
 
   it('计数拿不到时说明暂不可用，绝不编数字', () => {
     const { container } = renderSummary({ counts: null });
-    expect(screen.getByText(/同步状态暂不可用/)).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/已同步 \d/);
+    expect(screen.getByText(/分发状态暂不可用/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/已分发 \d/);
   });
 
-  it('项目级工具按项目同步，不产出逐类已同步行（D3）', () => {
+  it('项目级工具按项目分发，不产出逐类已分发行（D3）', () => {
     renderSummary({
       counts: makeToolAssetCounts(
         { skill: makeToolCounts({ library: 32, synced: 0 }) },
         { projectCount: 3 },
       ),
     });
-    expect(screen.getByText(/按项目同步/)).toBeInTheDocument();
+    expect(screen.getByText(/按项目分发/)).toBeInTheDocument();
     expect(screen.getByText(/已接入 3 个项目/)).toBeInTheDocument();
     expect(screen.queryByTestId('count-row-skill')).toBeNull();
   });
@@ -86,7 +86,7 @@ describe('ToolAssetSummary 三口径', () => {
     renderSummary({
       counts: makeToolAssetCounts({}, { projectCount: 0 }),
     });
-    expect(screen.getByText(/按项目同步/)).toBeInTheDocument();
+    expect(screen.getByText(/按项目分发/)).toBeInTheDocument();
     expect(screen.getByText(/尚未选择项目/)).toBeInTheDocument();
   });
 
@@ -144,7 +144,7 @@ describe('ToolAssetSummary 三口径', () => {
   });
 
   it('本组件文案不含禁用词', () => {
-    const FORBIDDEN = ['Hub', '入库', '未分发', '分发', '保险箱', '沉淀', '投放'];
+    const FORBIDDEN = ['Hub', '入库', '未同步', '同步', '保险箱', '沉淀', '投放'];
     const cases: Array<Partial<ComponentProps<typeof ToolAssetSummary>>> = [
       { counts: makeToolAssetCounts({ skill: makeToolCounts({ library: 2, synced: 1, pendingImport: 1 }) }) },
       { installed: false },

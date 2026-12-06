@@ -11,7 +11,7 @@ import type { Asset, AssetDistributionInfo, AssetWriteCategorySupport, AssetWrit
  * 分发管理弹窗的状态来源
  *
  * spec: asset-distribution-truth Scenario 1/3/8（状态来自分发索引；缺失条目不编造状态；
- *   `pending` 全站统一叫「待同步」）
+ *   `pending` 全站统一叫「待分发」）
  * 关联: fix-trust-and-consistency tasks I2
  *   + add-memory-category T12（不支持记忆的工具显示原因并禁用，memory-visible Scenario 6）
  */
@@ -90,18 +90,18 @@ describe('DistributionDialog 状态来源', () => {
       makeDistributionEntry({ toolId: 'codex', toolName: 'Codex', status: 'pending' }),
     ]);
 
-    expect(await screen.findByText('已同步')).toBeInTheDocument();
-    // pending 统一叫「待同步」，不再出现旧文案「待更新」
-    expect(screen.getByText('待同步')).toBeInTheDocument();
+    expect(await screen.findByText('已分发')).toBeInTheDocument();
+    // pending 统一叫「待分发」，不再出现旧文案「待更新」
+    expect(screen.getByText('待分发')).toBeInTheDocument();
     expect(screen.queryByText('待更新')).not.toBeInTheDocument();
   });
 
-  it('索引里没有条目的工具不编造状态，也不写「未同步」', async () => {
+  it('索引里没有条目的工具不编造状态，也不写「未分发」', async () => {
     renderDialog([makeDistributionEntry({ toolId: 'trae-cn', status: 'synced' })]);
 
-    await screen.findByText('已同步');
+    await screen.findByText('已分发');
     expect(screen.getByText('状态未知')).toBeInTheDocument();
-    expect(screen.queryByText('未同步')).not.toBeInTheDocument();
+    expect(screen.queryByText('未分发')).not.toBeInTheDocument();
   });
 
   it('未安装的工具照实说明，不靠索引', async () => {
@@ -113,7 +113,7 @@ describe('DistributionDialog 状态来源', () => {
 });
 
 /**
- * spec: memory-visible Scenario 6（同步能力如实呈现）
+ * spec: memory-visible Scenario 6（分发能力如实呈现）
  * 关联: add-memory-category tasks T12
  */
 describe('DistributionDialog 类别支持矩阵', () => {
@@ -134,7 +134,7 @@ describe('DistributionDialog 类别支持矩阵', () => {
       ],
     });
 
-    expect(await screen.findByText('此工具不支持记忆类别，无法同步')).toBeInTheDocument();
+    expect(await screen.findByText('此工具不支持记忆类别，无法分发')).toBeInTheDocument();
     const switches = screen.getAllByRole('switch');
     // 行序 = tools 接口顺序（trae-cn / codex / ghost）
     expect(switches[0]).not.toBeDisabled();
@@ -153,11 +153,11 @@ describe('DistributionDialog 类别支持矩阵', () => {
 });
 
 /**
- * 「立即同步」真正执行分发（B9 ②）
+ * 「立即分发」真正执行分发（B9 ②）
  *
  * 旧实现只关闭弹窗，开关状态与文案都停在原始工具 code 上。
  */
-describe('DistributionDialog 立即同步', () => {
+describe('DistributionDialog 立即分发', () => {
   it('工具名用中文显示，未收录的保留原始 id', async () => {
     renderDialog([]);
 
@@ -177,7 +177,7 @@ describe('DistributionDialog 立即同步', () => {
       [
         makeDistributionEntry({ toolId: 'trae-cn', status: 'synced' }),
         makeDistributionEntry({ toolId: 'codex', status: 'synced' }),
-        // 未安装的工具即便索引说已同步也不能进目标
+        // 未安装的工具即便索引说已分发也不能进目标
         makeDistributionEntry({ toolId: 'ghost', status: 'synced' }),
       ],
       { onSync },
@@ -186,7 +186,7 @@ describe('DistributionDialog 立即同步', () => {
 
     // 工具行落地后再点：加载中目标未知，按钮按设计是禁用的
     await screen.findByText('TRAE 中国版');
-    fireEvent.click(screen.getByRole('button', { name: /立即同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即分发/ }));
 
     await waitFor(() =>
       expect(runSync).toHaveBeenCalledWith(['trae-cn', 'codex'], false, { backup: true }),
@@ -199,7 +199,7 @@ describe('DistributionDialog 立即同步', () => {
 
     const toast = useToastStore.getState().toasts[0];
     expect(toast?.variant).toBe('success');
-    expect(toast?.title).toBe('同步完成');
+    expect(toast?.title).toBe('分发完成');
     expect(toast?.description).toContain('2');
   });
 
@@ -223,7 +223,7 @@ describe('DistributionDialog 立即同步', () => {
     ]);
 
     await screen.findByText('TRAE 中国版');
-    fireEvent.click(screen.getByRole('button', { name: /立即同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即分发/ }));
 
     expect(await screen.findByText(/失败：目标目录不可写/)).toBeInTheDocument();
     expect(screen.getByText(/已写入 1 项/)).toBeInTheDocument();
@@ -236,7 +236,7 @@ describe('DistributionDialog 立即同步', () => {
     expect(screen.queryByRole('button', { name: /重试失败项/ })).not.toBeInTheDocument();
   });
 
-  it('类别不支持的工具不进同步目标', async () => {    const runSync = vi.spyOn(api, 'runSync').mockResolvedValue({ results: [] });
+  it('类别不支持的工具不进分发目标', async () => {    const runSync = vi.spyOn(api, 'runSync').mockResolvedValue({ results: [] });
     renderDialog(
       [
         makeDistributionEntry({ toolId: 'trae-cn', status: 'synced' }),
@@ -252,31 +252,31 @@ describe('DistributionDialog 立即同步', () => {
     );
 
     await screen.findByText('TRAE 中国版');
-    fireEvent.click(screen.getByRole('button', { name: /立即同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即分发/ }));
 
     await waitFor(() =>
       expect(runSync).toHaveBeenCalledWith(['trae-cn'], false, { backup: true }),
     );
   });
 
-  it('没有可同步目标时禁用按钮，不发空请求', async () => {
+  it('没有可分发目标时禁用按钮，不发空请求', async () => {
     const runSync = vi.spyOn(api, 'runSync').mockResolvedValue({ results: [] });
     renderDialog([]);
 
-    expect(await screen.findByText(/没有可同步的工具/)).toBeInTheDocument();
-    const button = screen.getByRole('button', { name: /立即同步/ });
+    expect(await screen.findByText(/没有可分发的工具/)).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: /立即分发/ });
     expect(button).toBeDisabled();
 
     fireEvent.click(button);
     expect(runSync).not.toHaveBeenCalled();
   });
 
-  it('同步失败时提示具体原因', async () => {
+  it('分发失败时提示具体原因', async () => {
     vi.spyOn(api, 'runSync').mockRejectedValue(new Error('写入失败：目标目录不可写'));
     renderDialog([makeDistributionEntry({ toolId: 'trae-cn', status: 'synced' })]);
 
     await screen.findByText('TRAE 中国版');
-    fireEvent.click(screen.getByRole('button', { name: /立即同步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即分发/ }));
 
     await waitFor(() => expect(useToastStore.getState().toasts[0]?.variant).toBe('error'));
     expect(useToastStore.getState().toasts[0]?.description).toContain('目标目录不可写');

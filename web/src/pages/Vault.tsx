@@ -71,7 +71,7 @@ export default function Vault(): JSX.Element {
   const assets = useMemo(() => data?.items ?? [], [data]);
   // 查询被禁用（等清单落地 / 外部类别）时 data 还是空的，不能据此报「库是空的」
   const listLoading = isLoading || categoryPending || (!data && !error);
-  // 列表落地才允许判定深链命中：加载中不是「不存在」
+  // 列表落地才允许判定链接命中：加载中不是「不存在」
   const listReady = data !== undefined && !isLoading && !categoryPending && !error;
 
   const handleAssetMissing = useCallback((path: string): void => {
@@ -198,7 +198,7 @@ export default function Vault(): JSX.Element {
       {/* 类别导航单轨化（spec refactor-design-system navigation-consolidation）：
           Vault 内类别栏已撤，切换类别唯一途径是全局侧栏，当前类别由页头 H1 标识 */}
 
-      {/* 右侧内容区；外部类别页（技能/智能体/裁决准则）用 self-start：高度随内容自然增长，
+      {/* 右侧内容区；外部类别页（技能/子代理/裁决准则）用 self-start：高度随内容自然增长，
           不锁 h-full —— 锁高会把右侧详情面板的 sticky 可粘滞空间压成 0（详情会随列表滚出视口） */}
       {isExternalCategory ? (
         <div data-testid="external-view-host" className="flex min-w-0 flex-1 self-start">

@@ -185,7 +185,7 @@ export function CriteriaView(): JSX.Element {
           <h3 className="text-lg font-medium mb-1">还没有准则</h3>
           <p className="text-sm text-muted-foreground mb-4">
             准则是裁决模型仲裁冲突时的偏好依据。注意：准则不新增诊断规则编号，也不计入健康分——
-            资产体检的结论只来自诊断规则集。可从页头新建，或导入业内精选准则包快速起步
+            资产诊断的结论只来自诊断规则集。可从页头新建，或导入业内精选准则包快速起步
           </p>
         </div>
       )}

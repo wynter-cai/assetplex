@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 interface PageHeaderProps {
   title: string;
   subtitle?: ReactNode;
-  /** 该页主操作（新建/导入/同步等），渲染在页头右侧 */
+  /** 该页主操作（新建/导入/分发等），渲染在页头右侧 */
   actions?: ReactNode;
 }
 

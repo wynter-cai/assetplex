@@ -568,7 +568,7 @@ export const api = {
     }),
   getGovernanceSuggestions: () => request<GovernanceSuggestionsResponse>('/governance/suggestions'),
 
-  /** 首页行动面板聚合（只读；refresh=true 绕过服务端 30s 缓存，「重新体检」用） */
+  /** 首页行动面板聚合（只读；refresh=true 绕过服务端 30s 缓存，「重新诊断」用） */
   getHomeDashboard: (params?: { issuesLimit?: number; refresh?: boolean }) => {
     const qs = new URLSearchParams();
     if (params?.issuesLimit !== undefined) qs.set('issuesLimit', String(params.issuesLimit));

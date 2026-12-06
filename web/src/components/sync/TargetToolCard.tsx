@@ -1,5 +1,5 @@
 /**
- * 同步目标工具卡片（可勾选）
+ * 分发目标工具卡片（可勾选）
  *
  * spec Scenario 6：未安装工具呈禁用态、点不动、给出「安装后重新扫描即可启用」
  */
@@ -66,7 +66,7 @@ export function TargetToolCard({ name, installed, enabled, selected, onToggle, p
           {plan && installed && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
               {actionable > 0 ? (
-                <span className="font-medium text-primary">{actionable} 项待同步</span>
+                <span className="font-medium text-primary">{actionable} 项待分发</span>
               ) : (
                 <span className="text-muted-foreground">已是最新</span>
               )}

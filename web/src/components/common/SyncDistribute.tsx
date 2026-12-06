@@ -1,5 +1,5 @@
 /**
- * 「同步分发」按钮 + 工具选择对话框（技能/智能体详情共用）
+ * 「分发分发」按钮 + 工具选择对话框（技能/子代理详情共用）
  *
  * 调用既有 POST /api/sync/run（支持 ?tool=a&tool=b 指定目标工具），
  * 完成后展示每个目标工具的成功/失败结果。
@@ -35,11 +35,11 @@ function displayToolName(tool: string): string {
 }
 
 interface SyncDistributeProps {
-  /** 同步完成后回调（父组件可用于刷新列表） */
+  /** 分发完成后回调（父组件可用于刷新列表） */
   onSynced?: () => void;
 }
 
-/** 单个工具的同步结果行 */
+/** 单个工具的分发结果行 */
 function SyncResultRow({ result }: { result: SyncResult }): JSX.Element {
   return (
     <div className="flex items-start gap-2 text-xs">
@@ -47,7 +47,7 @@ function SyncResultRow({ result }: { result: SyncResult }): JSX.Element {
         {`${displayToolName(result.tool)} ${result.success ? '成功' : '失败'}`}
       </span>
       {result.success && (
-        <span className="text-muted-foreground">同步 {result.itemCount} 项</span>
+        <span className="text-muted-foreground">分发 {result.itemCount} 项</span>
       )}
       {result.errors.map((e, i) => (
         <span key={i} className="text-destructive">{e}</span>
@@ -90,8 +90,8 @@ function ToolPicker({
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>同步到工具</DialogTitle>
-        <DialogDescription>选择要把当前资产同步到的目标工具</DialogDescription>
+        <DialogTitle>分发到工具</DialogTitle>
+        <DialogDescription>选择要把当前资产分发到的目标工具</DialogDescription>
       </DialogHeader>
 
       <div className="space-y-1.5">
@@ -102,7 +102,7 @@ function ToolPicker({
           >
             <input
               type="checkbox"
-              aria-label={`选择同步目标 ${t.name}`}
+              aria-label={`选择分发目标 ${t.name}`}
               checked={selected.has(t.name)}
               onChange={() => toggle(t.name)}
               disabled={!t.installed}
@@ -121,7 +121,7 @@ function ToolPicker({
 
       {results.length > 0 && (
         <div className="space-y-1.5 rounded-md border p-2.5">
-          <h3 className="text-xs font-medium">同步结果</h3>
+          <h3 className="text-xs font-medium">分发结果</h3>
           {results.map((r) => (
             <SyncResultRow key={r.tool} result={r} />
           ))}
@@ -137,14 +137,14 @@ function ToolPicker({
           onClick={() => runMutation.mutate()}
           disabled={selected.size === 0 || runMutation.isPending}
         >
-          {runMutation.isPending ? '同步中…' : '开始同步'}
+          {runMutation.isPending ? '分发中…' : '开始分发'}
         </Button>
       </DialogFooter>
     </DialogContent>
   );
 }
 
-/** 同步分发入口按钮（含工具选择对话框） */
+/** 分发分发入口按钮（含工具选择对话框） */
 export function SyncDistribute({ onSynced }: SyncDistributeProps): JSX.Element {
   const [open, setOpen] = useState(false);
 
@@ -157,7 +157,7 @@ export function SyncDistribute({ onSynced }: SyncDistributeProps): JSX.Element {
         onClick={() => setOpen(true)}
       >
         <Share2 className="h-3.5 w-3.5 mr-1" />
-        同步到工具
+        分发到工具
       </Button>
       {open && <ToolPicker onOpenChange={setOpen} onSynced={onSynced} />}
     </Dialog>

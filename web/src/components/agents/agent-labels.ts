@@ -1,5 +1,5 @@
 /**
- * 智能体视图共享标签映射与工具排序（AgentsView / AgentDetail 共用）
+ * 子代理视图共享标签映射与工具排序（AgentsView / AgentDetail 共用）
  */
 
 import type { AgentKind, AgentTool } from '@/types/api';
@@ -8,7 +8,7 @@ export const KIND_LABELS: Record<AgentKind, string> = {
   'custom-subagent': '自建子代理',
   expert: 'CodeBuddy 专家',
   'builtin-persona': '内置 Persona',
-  'plugin-agent': '插件智能体',
+  'plugin-agent': '插件子代理',
 };
 
 /** hub = 我的库（主本） */

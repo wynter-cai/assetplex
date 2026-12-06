@@ -21,7 +21,7 @@ function viewFromSearch(params: URLSearchParams): AssetView {
   // 旧版资产库已下线：旧链接一律落到清单，不再提供入口
   if (requested === 'legacy') return 'list';
   if (requested === 'assembly' || requested === 'list') return requested;
-  // 旧类别/搜索/详情深链继续进入原列表，不让 T9 改变既有行为。
+  // 旧类别/搜索/详情链接继续进入原列表，不让 T9 改变既有行为。
   return params.has('category') || params.has('q') || params.has('asset') ? 'list' : 'assembly';
 }
 
@@ -40,7 +40,7 @@ export default function Assets(): JSX.Element {
   const assemblyEnabled = view === 'assembly';
   const { categories } = useAssetCategories();
   const categoryParam = searchParams.get('category');
-  // 外部类别（技能/智能体/裁决准则）仍走各自专用视图，能力不因清单迁移而丢失（D7）
+  // 外部类别（技能/子代理/裁决准则）仍走各自专用视图，能力不因清单迁移而丢失（D7）
   const externalCategory =
     categoryParam !== null && pickCategory(categories, categoryParam)?.external === true;
 

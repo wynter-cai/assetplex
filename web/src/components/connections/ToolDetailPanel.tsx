@@ -70,9 +70,9 @@ export default function ToolDetailPanel({ toolName }: { toolName: string }): JSX
             checked={switchChecked}
             disabled={!tool.installed || toggle.isPending}
             onCheckedChange={(checked) => toggle.mutate(checked)}
-            aria-label={`开启或关闭「${displayName}」同步`}
+            aria-label={`开启或关闭「${displayName}」分发`}
           />
-          <span className="text-sm">启用同步</span>
+          <span className="text-sm">启用分发</span>
           <Button
             variant="ghost"
             size="sm"
@@ -86,7 +86,7 @@ export default function ToolDetailPanel({ toolName }: { toolName: string }): JSX
         </div>
       </div>
 
-      {/* 三口径：同步情况 + 可收藏的新文件 */}
+      {/* 三口径：分发情况 + 可收藏的新文件 */}
       <ToolAssetSummary
         installed={tool.installed}
         counts={detail.assetCounts ?? null}

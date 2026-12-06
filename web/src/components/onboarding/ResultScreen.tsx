@@ -38,7 +38,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   skill: '技能',
   rule: '规则',
   mcp: 'MCP 服务器',
-  agent: '智能体',
+  agent: '子代理',
   memory: '记忆',
 };
 

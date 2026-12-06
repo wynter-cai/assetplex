@@ -212,13 +212,13 @@ describe('Diagnosis 一次跑全（spec 03）', () => {
     expect(screen.getAllByRole('link', { name: '去修复' })).toHaveLength(3);
     expect(screen.getAllByRole('button', { name: '忽略' })).toHaveLength(3);
 
-    // 分区容器与重复回显已删除
+    // 分区容器与重复展示已删除
     expect(screen.queryByTestId('section-overview')).toBeNull();
     expect(screen.queryByTestId('section-identity')).toBeNull();
     expect(screen.queryByTestId('section-catalog')).toBeNull();
-    expect(screen.queryByText(/聚合视图/)).toBeNull();
-    expect(screen.queryByText(/按问题类型聚类/)).toBeNull();
-    expect(screen.queryByText(/结果在本区回显/)).toBeNull();
+    expect(screen.queryByText(/问题汇总/)).toBeNull();
+    expect(screen.queryByText(/按问题类型查看/)).toBeNull();
+    expect(screen.queryByText(/结果在本区展示/)).toBeNull();
     expect(screen.queryByText(/暂无诊断通道/)).toBeNull();
   });
 

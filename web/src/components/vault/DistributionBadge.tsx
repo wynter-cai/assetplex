@@ -8,11 +8,11 @@ interface DistributionBadgeProps {
 /**
  * 状态五值闭集：圆点配色、文字配色与文案的唯一映射
  *
- * 卡片圆点与分发管理弹窗共用这一份，避免两处对 `pending` 一个写「待同步」一个写「待更新」。
+ * 卡片圆点与分发管理弹窗共用这一份，避免两处对 `pending` 一个写「待分发」一个写「待更新」。
  */
 export const DISTRIBUTION_STATUS: Record<AssetSyncStatus, { dot: string; text: string; label: string }> = {
-  synced: { dot: 'bg-success', text: 'text-success', label: '已同步' },
-  pending: { dot: 'bg-warning', text: 'text-warning', label: '待同步' },
+  synced: { dot: 'bg-success', text: 'text-success', label: '已分发' },
+  pending: { dot: 'bg-warning', text: 'text-warning', label: '待分发' },
   conflict: { dot: 'bg-destructive', text: 'text-destructive', label: '冲突' },
   not_enabled: { dot: 'bg-slate-300', text: 'text-slate-400', label: '未启用' },
   not_installed: { dot: 'bg-slate-200', text: 'text-slate-400', label: '未安装' },
@@ -59,7 +59,7 @@ export function DistributionBadge({ distributions }: DistributionBadgeProps): JS
 const LEGEND_STATUSES: AssetSyncStatus[] = ['synced', 'pending', 'conflict', 'not_enabled'];
 
 /**
- * 同步状态图例（BUG 走查补充 ③）
+ * 分发状态图例（BUG 走查补充 ③）
  *
  * 卡片圆点只有 hover 提示，一眼看不出红绿含义；在列表里常驻一行文字图例。
  */
@@ -67,7 +67,7 @@ export function DistributionLegend(): JSX.Element {
   return (
     <div
       className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
-      aria-label="同步状态图例"
+      aria-label="分发状态图例"
     >
       <span className="shrink-0">圆点含义：</span>
       {LEGEND_STATUSES.map((status) => (

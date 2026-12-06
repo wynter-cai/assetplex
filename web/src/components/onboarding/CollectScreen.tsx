@@ -96,7 +96,7 @@ export function CollectScreen({
 
   const primary = done ? (
     <Button className={ONB_PRIMARY} onClick={onNext} data-testid="onboarding-collect-next">
-      下一步：体检
+      下一步：诊断
     </Button>
   ) : (
     <Button

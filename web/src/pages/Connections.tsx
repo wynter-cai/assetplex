@@ -18,7 +18,7 @@ export default function Connections(): JSX.Element {
   const { isLoading, refetch, isFetching } = toolsQuery;
 
   const tools = toolsQuery.data?.tools ?? [];
-  // ?tool=<name> 深链；名字无效（已卸载/拼错）时回退第一个
+  // ?tool=<name> 链接；名字无效（已卸载/拼错）时回退第一个
   const currentTool = selectedTool
     ? tools.find((t) => t.name === selectedTool) ?? tools[0]
     : tools[0];
@@ -30,7 +30,7 @@ export default function Connections(): JSX.Element {
   return (
     <div className="flex h-full flex-col gap-4">
       {/* 页头（spec refactor-design-system page-headers；出血清理在 T7） */}
-      <PageHeader title="连接" subtitle="管理各 AI 工具的连接与同步状态" />
+      <PageHeader title="连接" subtitle="管理各 AI 工具的连接与分发状态" />
       <div className="flex min-h-0 flex-1">
         {/* 左侧工具列表（随视口自适应宽度，不写死单一像素宽） */}
         <div className="w-44 shrink-0 border-r bg-muted/20 flex flex-col sm:w-52 lg:w-56">

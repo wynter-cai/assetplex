@@ -50,7 +50,7 @@ describe('RecentChanges — 最近变化', () => {
       'recent-change-e',
     ]);
     expect(within(rows[0]).getByText('新建')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('同步')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('分发')).toBeInTheDocument();
     expect(within(rows[1]).getByText('记录 b')).toBeInTheDocument();
     expect(rows[0].textContent).toMatch(/2026/);
     expect(screen.queryByText('加载更多')).not.toBeInTheDocument();

@@ -1,7 +1,7 @@
 /**
- * 分发同步页（redesign-asset-lifecycle T13-2，spec H1）
+ * 分发分发页（redesign-asset-lifecycle T13-2，spec H1）
  *
- * 上半回答「连了哪些工具、各自同步到什么程度、能接哪些类别」，
+ * 上半回答「连了哪些工具、各自分发到什么程度、能接哪些类别」，
  * 下半回答「这次会写什么、要不要写」。工具连接管理仍在 /distribution/tools。
  */
 

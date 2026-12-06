@@ -1,8 +1,8 @@
 /**
  * 连接页测试（fix-ui-trust-gaps T7 + fix-trust-and-consistency I4）
  *
- * spec: connections-controls.spec.md / asset-center-consistency（Scenario 3 已同步来自真实状态）
- * 启用开关接线 toggle（失败回退+toast）、重新检测、重新扫描、?tool 深链、导入走 SPA 路由；
+ * spec: connections-controls.spec.md / asset-center-consistency（Scenario 3 已分发来自真实状态）
+ * 启用开关接线 toggle（失败回退+toast）、重新检测、重新扫描、?tool 链接、导入走 SPA 路由；
  * 三口径数字一律来自接口，页面不得为了计数而请求资产清单。
  */
 
@@ -83,7 +83,7 @@ beforeEach(() => {
 });
 
 describe('Connections 页面', () => {
-  it('?tool=codex 深链直接选中对应工具', async () => {
+  it('?tool=codex 链接直接选中对应工具', async () => {
     renderConnections('/connections?tool=codex');
     // 等待右侧详情面板加载完成（重新检测按钮仅详情面板有）
     expect(await screen.findByRole('button', { name: /重新检测/ })).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('Connections 页面', () => {
   });
 
   it('点击启用开关调用 toggle，成功后 toast 确认', async () => {
-    // workbuddy 当前 enabled=true；点击关闭同步
+    // workbuddy 当前 enabled=true；点击关闭分发
     renderConnections('/connections?tool=workbuddy');
     await screen.findByRole('button', { name: /重新检测/ });
     const sw = screen.getByRole('switch');
@@ -203,12 +203,12 @@ describe('Connections 三口径（I4）', () => {
     );
     renderConnections('/connections?tool=trae-cn');
     const row = await screen.findByTestId('count-row-skill');
-    expect(row).toHaveTextContent('已同步 96');
+    expect(row).toHaveTextContent('已分发 96');
     expect(row).toHaveTextContent('我的库 100');
     expect(api.listAssets).not.toHaveBeenCalled();
   });
 
-  it('未安装工具不显示任何已同步数字', async () => {
+  it('未安装工具不显示任何已分发数字', async () => {
     const codex = TOOLS[2];
     vi.mocked(api.getToolDetail).mockImplementation(() =>
       Promise.resolve({
@@ -219,7 +219,7 @@ describe('Connections 三口径（I4）', () => {
     );
     const { container } = renderConnections('/connections?tool=codex');
     await screen.findByRole('button', { name: /重新检测/ });
-    expect(container.textContent).not.toMatch(/已同步/);
+    expect(container.textContent).not.toMatch(/已分发/);
   });
 
   it('计数读不到时当面说暂不可用', async () => {
@@ -230,7 +230,7 @@ describe('Connections 三口径（I4）', () => {
       }),
     );
     renderConnections('/connections?tool=workbuddy');
-    expect(await screen.findByText(/同步状态暂不可用/)).toBeInTheDocument();
+    expect(await screen.findByText(/分发状态暂不可用/)).toBeInTheDocument();
   });
 });
 

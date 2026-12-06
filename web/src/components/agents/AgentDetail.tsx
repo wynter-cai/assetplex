@@ -1,9 +1,9 @@
 /**
- * 智能体详情面板：元信息 + 定义文件内容
+ * 子代理详情面板：元信息 + 定义文件内容
  * 权限矩阵（spec: add-skill-agent-write-management）：
- * - tool=hub（我的库）→ 编辑/删除/同步分发
+ * - tool=hub（我的库）→ 编辑/删除/分发分发
  * - 内置 Persona → 只读，无任何操作
- * - 插件/Expert/工具目录自建 → 只读，仅同步分发
+ * - 插件/Expert/工具目录自建 → 只读，仅分发分发
  */
 
 import { useState } from 'react';
@@ -52,9 +52,9 @@ function DeleteConfirmDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>删除智能体「{agent.name}」</DialogTitle>
+          <DialogTitle>删除子代理「{agent.name}」</DialogTitle>
           <DialogDescription>
-            将从我的库及所有已同步工具中删除该智能体，此操作不可撤销。
+            将从我的库及所有已分发工具中删除该子代理，此操作不可撤销。
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -98,7 +98,7 @@ export function AgentDetail({ agent, onClose }: AgentDetailProps): JSX.Element {
         refresh();
       })
       .catch((err: unknown) => {
-        // 404（智能体已不存在）等错误：提示并刷新列表
+        // 404（子代理已不存在）等错误：提示并刷新列表
         toast.error('保存失败', { description: errorMessage(err) });
         refresh();
       });
@@ -170,8 +170,8 @@ export function AgentDetail({ agent, onClose }: AgentDetailProps): JSX.Element {
             {!isHub && (
               <p className="text-xs text-muted-foreground">
                 {isBuiltinPersona
-                  ? '内置 Persona 为只读盘点，不支持编辑、删除或同步。'
-                  : '该智能体为只读盘点，不支持编辑或删除。'}
+                  ? '内置 Persona 为只读盘点，不支持编辑、删除或分发。'
+                  : '该子代理为只读盘点，不支持编辑或删除。'}
               </p>
             )}
           </div>
@@ -183,7 +183,7 @@ export function AgentDetail({ agent, onClose }: AgentDetailProps): JSX.Element {
           <p className="text-xs text-muted-foreground mt-1">最后修改：{formatTime(agent.lastModifiedAt)}</p>
         </div>
 
-        {/* 资产医生：库内（hub 工具）智能体才提供体检入口 */}
+        {/* 资产医生：库内（hub 工具）子代理才提供诊断入口 */}
         {isHub && <DiagnosisPanel kind="agent" absolutePath={agent.sourcePath} />}
 
         {agent.extra && Object.keys(agent.extra).length > 0 && (

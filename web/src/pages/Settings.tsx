@@ -153,7 +153,7 @@ export default function Settings(): JSX.Element {
             />
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">资产体检</CardTitle>
+                <CardTitle className="text-base">资产诊断</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center justify-between gap-4">
                 <div>

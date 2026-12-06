@@ -4,7 +4,7 @@
  * 结构：资产概览 + 一行来源 chips + 单列用途行。
  * - chips：我的库 / 个人目录（筛库状态）、工作区 / 本机环境（展开底部折叠区）
  * - 用途：只展示有技能的分组，单列紧凑行；「其他」默认收起，行内不放动作
- * - 折叠行只显示名称/数量/最近更新/非零体检状态；诊断与分发入口在展开区
+ * - 折叠行只显示名称/数量/最近更新/非零诊断状态；诊断与分发入口在展开区
  *
  * spec: 设计文档/changes/refactor-skill-overview/specs/skill-overview.spec.md（Scenario 4-7）
  */
@@ -54,7 +54,7 @@ function groupSkills(items: SkillInfo[], key: string): SkillInfo[] {
     .sort((a, b) => (b.lastModifiedAt ?? '').localeCompare(a.lastModifiedAt ?? ''));
 }
 
-/** 体检分布文案：只显示非零状态，全部未体检时不输出四个 0 */
+/** 诊断分布文案：只显示非零状态，全部未诊断时不输出四个 0 */
 function diagnosisDistribution(group: SkillCatalogGroup, unavailable: boolean): string {
   if (unavailable) return '诊断分布统计暂不可用';
   const d = group.diagnosis;
@@ -63,7 +63,7 @@ function diagnosisDistribution(group: SkillCatalogGroup, unavailable: boolean): 
   if (d.needsAttention > 0) parts.push(`需关注 ${d.needsAttention}`);
   if (d.healthy > 0) parts.push(`健康 ${d.healthy}`);
   if (d.stale > 0) parts.push(`已过期 ${d.stale}`);
-  if (d.unchecked > 0) parts.push(`未体检 ${d.unchecked}`);
+  if (d.unchecked > 0) parts.push(`未诊断 ${d.unchecked}`);
   return parts.join(' · ');
 }
 
@@ -246,7 +246,7 @@ export function SkillCatalogBoard(props: SkillCatalogBoardProps): JSX.Element {
         <h2 className="text-sm font-semibold">技能全貌</h2>
         <span className="text-xs text-muted-foreground">资产技能 {overview.total} 个</span>
         <span className="text-xs text-muted-foreground">
-          待体检 {overview.diagnosis.unchecked} · 未过期摘要 {overview.diagnosis.checked}
+          待诊断 {overview.diagnosis.unchecked} · 未过期摘要 {overview.diagnosis.checked}
           {overview.diagnosis.stale > 0 ? ` · 已过期 ${overview.diagnosis.stale}` : ''}
         </span>
       </div>

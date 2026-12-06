@@ -1,5 +1,5 @@
 /**
- * 分发同步页 · 单个工具的待同步条目（redesign-asset-lifecycle T13-2，spec H1 下半）
+ * 分发分发页 · 单个工具的待分发条目（redesign-asset-lifecycle T13-2，spec H1 下半）
  *
  * 勾选框决定该工具是否进入本次分发；条目明细复用分发页的 ToolPlanDetail，
  * 保证同一动作在两处叫法与配色一致。skip 项属于「不用动」，不进待分发清单。

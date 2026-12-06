@@ -162,7 +162,7 @@ export default function QualityBatch(): JSX.Element {
           <div className="space-y-2">
             <p className="text-sm font-medium">按问题类型（与类别取交集）</p>
             {clusters.length === 0 ? (
-              <p className="text-xs text-muted-foreground">当前体检没有发现问题类型，可不选直接按类别复检。</p>
+              <p className="text-xs text-muted-foreground">当前诊断没有发现问题类型，可不选直接按类别复检。</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {clusters.map((cluster) => (

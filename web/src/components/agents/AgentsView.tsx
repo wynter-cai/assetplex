@@ -14,7 +14,7 @@ import { AgentCreateDialog } from './AgentCreateDialog';
 import { KIND_LABELS, TOOL_LABELS, ALL_KINDS, ALL_TOOLS } from './agent-labels';
 import type { AgentInfo, AgentKind, AgentTool } from '@/types/api';
 
-/** 单张智能体卡片（只读） */
+/** 单张子代理卡片（只读） */
 function AgentCard({ agent, active, onSelect }: { agent: AgentInfo; active: boolean; onSelect: (a: AgentInfo) => void }): JSX.Element {
   return (
     <button
@@ -46,9 +46,9 @@ function AgentCard({ agent, active, onSelect }: { agent: AgentInfo; active: bool
   );
 }
 
-/** 详情面板改为独立组件（AgentDetail.tsx）：我的库智能体支持编辑/删除/同步分发 */
+/** 详情面板改为独立组件（AgentDetail.tsx）：我的库子代理支持编辑/删除/分发分发 */
 
-/** 智能体盘点主视图（在资产库 /vault/agent 下渲染） */
+/** 子代理盘点主视图（在资产库 /vault/agent 下渲染） */
 export function AgentsView(): JSX.Element {
   const [kindFilter, setKindFilter] = useState<AgentKind | null>(null);
   const [toolFilter, setToolFilter] = useState<AgentTool | null>(null);
@@ -56,7 +56,7 @@ export function AgentsView(): JSX.Element {
   const [selected, setSelected] = useState<AgentInfo | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
-  /** 新建成功后打开新智能体详情 */
+  /** 新建成功后打开新子代理详情 */
   const handleCreated = (agent: AgentInfo): void => setSelected(agent);
 
   const { data, isLoading, error } = useQuery({
@@ -74,12 +74,12 @@ export function AgentsView(): JSX.Element {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* 页头（spec refactor-design-system page-headers：类别 H1 + 主操作） */}
         <PageHeader
-          title="智能体"
-          subtitle="盘点各工具中的子智能体配置"
+          title="子代理"
+          subtitle="盘点各工具中的子子代理配置"
           actions={
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Bot className="h-3.5 w-3.5 mr-1.5" />
-              新建智能体
+              新建子代理
             </Button>
           }
         />
@@ -119,7 +119,7 @@ export function AgentsView(): JSX.Element {
           <div className="relative max-w-sm flex-1">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="搜索智能体名称或描述..."
+              placeholder="搜索子代理名称或描述..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-8 h-9"
@@ -143,11 +143,11 @@ export function AgentsView(): JSX.Element {
 
         {!isLoading && data && (
           <>
-            <p className="text-xs text-muted-foreground mb-2">共 {data.total} 个智能体</p>
+            <p className="text-xs text-muted-foreground mb-2">共 {data.total} 个子代理</p>
             {data.items.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <Bot className="h-12 w-12 text-muted-foreground mb-4" />
-                <h3 className="text-lg font-medium mb-1">未发现匹配的智能体</h3>
+                <h3 className="text-lg font-medium mb-1">未发现匹配的子代理</h3>
                 <p className="text-sm text-muted-foreground">试试调整筛选条件或关键字</p>
               </div>
             ) : (
@@ -166,7 +166,7 @@ export function AgentsView(): JSX.Element {
         )}
       </div>
 
-      {/* key 绑定选中 id：换智能体时重建面板，内部滚动位置随新对象回到顶部 */}
+      {/* key 绑定选中 id：换子代理时重建面板，内部滚动位置随新对象回到顶部 */}
       {selected && <AgentDetail key={selected.id} agent={selected} onClose={() => setSelected(null)} />}
 
       <AgentCreateDialog

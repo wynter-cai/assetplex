@@ -84,9 +84,9 @@ describe('VersionRollbackCard 版本与回退（I2）', () => {
       });
 
     renderCard();
-    const select = await screen.findByLabelText('选择资产');
-    await screen.findByRole('option', { name: '示例规则' });
-    await userEvent.selectOptions(select, 'rules/demo.md');
+    const picker = await screen.findByLabelText('选择资产');
+    await userEvent.click(picker);
+    await userEvent.click(await screen.findByRole('option', { name: '示例规则' }));
 
     const list = await screen.findByTestId('asset-version-list');
     expect(within(list).getByText('v2')).toBeInTheDocument();

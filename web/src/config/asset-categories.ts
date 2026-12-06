@@ -56,10 +56,10 @@ export const NAV_HIDDEN_CATEGORY_CODES: ReadonlySet<string> = new Set(['criteria
  */
 export const FALLBACK_ASSET_CATEGORIES: AssetCategoryConfig[] = [
   { code: 'identity', label: '身份', description: '你的人设、背景与身份资料', hubDir: 'identity', syncable: true, doctorSupported: true, order: 10, external: false, icon: User },
-  { code: 'skill', label: '技能', description: '盘点各工具安装的技能，收藏到我的库后统一同步到各工具', hubDir: 'skills', syncable: true, doctorSupported: true, order: 20, external: true, icon: Sparkles },
+  { code: 'skill', label: '技能', description: '盘点各工具安装的技能，收藏到我的库后统一分发到各工具', hubDir: 'skills', syncable: true, doctorSupported: true, order: 20, external: true, icon: Sparkles },
   { code: 'rule', label: '规则', description: '约束 AI 行为的规则与约定', hubDir: 'rules', syncable: true, doctorSupported: true, order: 30, external: false, icon: BookOpen },
   { code: 'mcp', label: 'MCP', description: 'MCP 服务器配置资产', hubDir: 'mcp', syncable: true, doctorSupported: false, order: 40, external: false, icon: Server },
-  { code: 'agent', label: '智能体', description: '盘点各工具中的子智能体配置', hubDir: 'agents', syncable: true, doctorSupported: true, order: 50, external: true, icon: Bot },
+  { code: 'agent', label: '子代理', description: '盘点各工具中的子子代理配置', hubDir: 'agents', syncable: true, doctorSupported: true, order: 50, external: true, icon: Bot },
   { code: 'memory', label: '记忆', description: '跨会话保留的事实、决定与偏好', hubDir: 'memory', syncable: true, doctorSupported: true, order: 55, external: false, icon: Brain, legacyHubDirs: ['preferences'] },
   { code: 'criteria', label: '裁决准则', description: '冲突仲裁与资产诊断依据的最佳实践准则——准则本身也是资产', hubDir: 'criteria', syncable: false, doctorSupported: false, order: 60, external: true, icon: Scale },
 ];

@@ -50,7 +50,7 @@ export default function Tools() {
                   </div>
                 )}
                 <div className="flex items-center justify-between">
-                  <span className="text-sm">启用同步</span>
+                  <span className="text-sm">启用分发</span>
                   <Switch
                     checked={tool.enabled}
                     onCheckedChange={() =>

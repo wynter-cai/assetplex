@@ -54,23 +54,23 @@ function renderView(): ReturnType<typeof render> {
   );
 }
 
-describe('AgentsView 智能体只读视图', () => {
+describe('AgentsView 子代理只读视图', () => {
   beforeEach(() => {
     vi.spyOn(api, 'listAgents').mockResolvedValue(listResult);
     vi.spyOn(api, 'getAgent').mockResolvedValue(detailResult);
   });
 
-  it('渲染智能体卡片与计数', async () => {
+  it('渲染子代理卡片与计数', async () => {
     renderView();
     expect(await screen.findByText('reviewer')).toBeInTheDocument();
     expect(screen.getByText('hebe')).toBeInTheDocument();
-    expect(screen.getByText(/共 2 个智能体/)).toBeInTheDocument();
+    expect(screen.getByText(/共 2 个子代理/)).toBeInTheDocument();
     // 类型计数
     expect(screen.getByText(/自建子代理 1/)).toBeInTheDocument();
     expect(screen.getByText(/内置 Persona 1/)).toBeInTheDocument();
   });
 
-  it('自建智能体显示自建标记', async () => {
+  it('自建子代理显示自建标记', async () => {
     renderView();
     await screen.findByText('reviewer');
     expect(screen.getByText('自建')).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe('AgentsView 智能体只读视图', () => {
     renderView();
     fireEvent.click(await screen.findByText('reviewer'));
     expect(await screen.findByText('定义位置')).toBeInTheDocument();
-    const searchBox = screen.getByPlaceholderText('搜索智能体名称或描述...');
+    const searchBox = screen.getByPlaceholderText('搜索子代理名称或描述...');
     fireEvent.keyDown(searchBox, { key: 'Escape' });
     expect(screen.getByText('定义位置')).toBeInTheDocument();
   });
@@ -132,7 +132,7 @@ describe('AgentsView 我的库写管理', () => {
   const pluginAgent: AgentInfo = {
     id: 'trae:plugin-agent:搜索助手',
     name: '搜索助手',
-    description: '插件提供的智能体',
+    description: '插件提供的子代理',
     tool: 'trae',
     kind: 'plugin-agent',
     sourcePath: '/u/.trae-cn/plugins/search/agent.md',
@@ -166,11 +166,11 @@ describe('AgentsView 我的库写管理', () => {
     mockWriteApis();
   });
 
-  it('工具栏新建智能体：填写名称/描述/提示词提交后调用创建接口并关闭表单', async () => {
+  it('工具栏新建子代理：填写名称/描述/提示词提交后调用创建接口并关闭表单', async () => {
     renderView();
-    fireEvent.click(await screen.findByRole('button', { name: '新建智能体' }));
-    fireEvent.change(screen.getByLabelText('智能体名称'), { target: { value: '测试专家' } });
-    fireEvent.change(screen.getByLabelText('智能体描述'), { target: { value: '负责生成测试用例' } });
+    fireEvent.click(await screen.findByRole('button', { name: '新建子代理' }));
+    fireEvent.change(screen.getByLabelText('子代理名称'), { target: { value: '测试专家' } });
+    fireEvent.change(screen.getByLabelText('子代理描述'), { target: { value: '负责生成测试用例' } });
     fireEvent.change(screen.getByLabelText('系统提示词'), { target: { value: '你是测试专家' } });
     fireEvent.click(screen.getByRole('button', { name: '创建' }));
     await waitFor(() => {
@@ -181,31 +181,31 @@ describe('AgentsView 我的库写管理', () => {
       });
     });
     await waitFor(() => {
-      expect(screen.queryByLabelText('智能体名称')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('子代理名称')).not.toBeInTheDocument();
     });
   });
 
-  it('我的库智能体详情提供编辑/删除/同步到工具', async () => {
+  it('我的库子代理详情提供编辑/删除/分发到工具', async () => {
     renderView();
     fireEvent.click(await screen.findByText('测试专家'));
     expect(await screen.findByRole('button', { name: '编辑' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '删除' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '同步到工具' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '分发到工具' })).toBeInTheDocument();
   });
 
-  it('内置 Persona 详情不提供编辑/删除/同步到工具', async () => {
+  it('内置 Persona 详情不提供编辑/删除/分发到工具', async () => {
     renderView();
     fireEvent.click(await screen.findByText('hebe'));
     expect(await screen.findByText(/只读盘点/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '编辑' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '删除' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '同步到工具' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '分发到工具' })).not.toBeInTheDocument();
   });
 
-  it('插件智能体详情只提供同步到工具，保持只读', async () => {
+  it('插件子代理详情只提供分发到工具，保持只读', async () => {
     renderView();
     fireEvent.click(await screen.findByText('搜索助手'));
-    expect(await screen.findByRole('button', { name: '同步到工具' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '分发到工具' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '编辑' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '删除' })).not.toBeInTheDocument();
   });
@@ -223,15 +223,15 @@ describe('AgentsView 我的库写管理', () => {
     });
   });
 
-  it('保存时智能体不存在则提示错误并刷新列表', async () => {
-    vi.spyOn(api, 'updateAgent').mockRejectedValue(new Error('智能体不存在：hub:custom-subagent:测试专家'));
+  it('保存时子代理不存在则提示错误并刷新列表', async () => {
+    vi.spyOn(api, 'updateAgent').mockRejectedValue(new Error('子代理不存在：hub:custom-subagent:测试专家'));
     renderView();
     fireEvent.click(await screen.findByText('测试专家'));
     fireEvent.click(await screen.findByRole('button', { name: '编辑' }));
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
     await waitFor(() => {
       expect(screen.getByText('保存失败')).toBeInTheDocument();
-      expect(screen.getByText('智能体不存在：hub:custom-subagent:测试专家')).toBeInTheDocument();
+      expect(screen.getByText('子代理不存在：hub:custom-subagent:测试专家')).toBeInTheDocument();
     });
     await waitFor(() => {
       expect(api.listAgents).toHaveBeenCalledTimes(2);
@@ -242,14 +242,14 @@ describe('AgentsView 我的库写管理', () => {
     renderView();
     fireEvent.click(await screen.findByText('测试专家'));
     fireEvent.click(await screen.findByRole('button', { name: '删除' }));
-    expect(await screen.findByText(/将从我的库及所有已同步工具中删除/)).toBeInTheDocument();
+    expect(await screen.findByText(/将从我的库及所有已分发工具中删除/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '确认删除' }));
     await waitFor(() => {
       expect(api.deleteAgent).toHaveBeenCalledWith('hub:custom-subagent:测试专家');
     });
   });
 
-  it('同步到工具：选择目标工具执行后展示各工具成功/失败结果', async () => {
+  it('分发到工具：选择目标工具执行后展示各工具成功/失败结果', async () => {
     vi.spyOn(api, 'runSync').mockResolvedValue({
       results: [
         { tool: 'claude-code', success: true, itemCount: 2, skippedCount: 0, errors: [], warnings: [], durationMs: 8 },
@@ -258,11 +258,11 @@ describe('AgentsView 我的库写管理', () => {
     });
     renderView();
     fireEvent.click(await screen.findByText('测试专家'));
-    fireEvent.click(await screen.findByRole('button', { name: '同步到工具' }));
-    fireEvent.click(await screen.findByLabelText('选择同步目标 trae'));
-    fireEvent.click(screen.getByLabelText('选择同步目标 claude-code'));
-    fireEvent.click(screen.getByRole('button', { name: '开始同步' }));
-    expect(await screen.findByText('同步结果')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: '分发到工具' }));
+    fireEvent.click(await screen.findByLabelText('选择分发目标 trae'));
+    fireEvent.click(screen.getByLabelText('选择分发目标 claude-code'));
+    fireEvent.click(screen.getByRole('button', { name: '开始分发' }));
+    expect(await screen.findByText('分发结果')).toBeInTheDocument();
     expect(screen.getByText('Claude Code 成功')).toBeInTheDocument();
     expect(screen.getByText('TRAE 失败')).toBeInTheDocument();
     expect(screen.getByText('目录不可写')).toBeInTheDocument();
@@ -278,8 +278,8 @@ describe('AgentsView 页头（spec refactor-design-system page-headers）', () =
     vi.spyOn(api, 'getAgent').mockResolvedValue(detailResult);
   });
 
-  it('呈现类别 H1「智能体」', async () => {
+  it('呈现类别 H1「子代理」', async () => {
     renderView();
-    expect(await screen.findByRole('heading', { level: 1, name: '智能体' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: '子代理' })).toBeInTheDocument();
   });
 });

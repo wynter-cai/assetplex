@@ -35,7 +35,7 @@ function renderBar(props: {
 }
 
 describe('StatusBar — 状态条', () => {
-  it('Scenario 1.1：一行渲染健康分 / 待治理 / 未同步 / 上次备份', () => {
+  it('Scenario 1.1：一行渲染健康分 / 待治理 / 未分发 / 上次备份', () => {
     renderBar({ status: status(), pendingCount: 12 });
     expect(screen.getByTestId('status-health-score')).toHaveTextContent('78');
     expect(screen.getByText('状态良好')).toBeInTheDocument();
@@ -46,11 +46,11 @@ describe('StatusBar — 状态条', () => {
     expect(screen.queryByText(/资产总数/)).not.toBeInTheDocument();
   });
 
-  it('Scenario 1.2：健康分与待治理下钻 /quality，未同步下钻 /sync', () => {
+  it('Scenario 1.2：健康分与待治理下钻 /quality，未分发下钻 /sync', () => {
     renderBar({ status: status(), pendingCount: 12 });
     expect(screen.getByRole('link', { name: /健康分/ })).toHaveAttribute('href', '/quality');
     expect(screen.getByRole('link', { name: /待治理/ })).toHaveAttribute('href', '/quality');
-    expect(screen.getByRole('link', { name: /未同步/ })).toHaveAttribute('href', '/sync');
+    expect(screen.getByRole('link', { name: /未分发/ })).toHaveAttribute('href', '/sync');
   });
 
   it('Scenario 1.2：上次备份是只读文本，不渲染成链接', () => {

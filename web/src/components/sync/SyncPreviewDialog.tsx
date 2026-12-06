@@ -33,7 +33,7 @@ export function SyncPreviewDialog({ open, plans, pending, onConfirm, onCancel }:
     <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
       <DialogContent data-testid="sync-preview-dialog" className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>确认执行同步</DialogTitle>
+          <DialogTitle>确认执行分发</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
           本次将写入以下内容，确认前不会改动任何文件。

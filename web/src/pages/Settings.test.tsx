@@ -99,8 +99,8 @@ describe('设置页版本号（I6）', () => {
   });
 });
 
-describe('设置页同步策略中文枚举（I6）', () => {
-  it('默认同步策略显示中文「混合」而非内部值「hybrid」', async () => {
+describe('设置页分发策略中文枚举（I6）', () => {
+  it('默认分发策略显示中文「混合」而非内部值「hybrid」', async () => {
     renderPage();
     const select = await screen.findByLabelText('默认分发策略');
     expect(select).toHaveValue('hybrid');

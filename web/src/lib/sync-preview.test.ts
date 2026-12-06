@@ -31,10 +31,10 @@ describe('classifyPlanItem（单条分类）', () => {
   it('带覆盖预警 → 覆盖，原因取预警原文，不加工', () => {
     const entry = classifyPlanItem(
       'trae-cn',
-      planItem({ warning: '目标路径已有非 symlink 文件，同步后将覆盖' }),
+      planItem({ warning: '目标路径已有非 symlink 文件，分发后将覆盖' }),
     );
     expect(entry.kind).toBe('overwrite');
-    expect(entry.reason).toBe('目标路径已有非 symlink 文件，同步后将覆盖');
+    expect(entry.reason).toBe('目标路径已有非 symlink 文件，分发后将覆盖');
   });
 
   it('action=skip → 跳过，原因取计划原文', () => {
@@ -61,7 +61,7 @@ describe('buildSyncPreview（整批清单）', () => {
         planItem({
           item: { type: 'rule', relativePath: 'rules/r.md', absolutePath: 'hub/r.md' },
           action: 'copy',
-          warning: '目标路径已有非 symlink 文件，同步后将覆盖',
+          warning: '目标路径已有非 symlink 文件，分发后将覆盖',
         } as Partial<SyncPlanItem> as SyncPlanItem),
       ]),
     ]);

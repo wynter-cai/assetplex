@@ -2,7 +2,7 @@
  * 质量中心首页：全局体检报告（refactor-governance-center T3）
  *
  * 只回答「整体怎么样、先改哪一类」：四维分数 + 按影响面排序的问题聚类。
- * 聚类展开只给资产库深链，不内嵌诊断面板、不提供任何修复动作。
+ * 聚类展开只给资产库链接，不内嵌诊断面板、不提供任何修复动作。
  *
  * spec: 设计文档/changes/refactor-governance-center/specs/governance-center.spec.md Requirement 2 / 7
  */
@@ -68,9 +68,9 @@ export default function QualityCenter(): JSX.Element {
         <Card data-testid="quality-empty-assets">
           <CardContent className="space-y-3 p-8 text-center">
             <Boxes className="mx-auto h-10 w-10 text-primary" />
-            <h2 className="text-xl font-semibold">先把资产收进库再体检</h2>
+            <h2 className="text-xl font-semibold">先把资产收进库再诊断</h2>
             <p className="text-sm text-muted-foreground">
-              库里还没有资产，暂时没有可体检的内容。先导入或创建资产，再回来看全局报告。
+              库里还没有资产，暂时没有可诊断的内容。先导入或创建资产，再回来看全局报告。
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild>
@@ -97,7 +97,7 @@ export default function QualityCenter(): JSX.Element {
             data-testid="quality-report-details"
             className="rounded-lg border bg-card px-4 py-3 text-xs text-muted-foreground"
           >
-            <summary className="cursor-pointer select-none">本次体检详情</summary>
+            <summary className="cursor-pointer select-none">本次诊断详情</summary>
             <ul className="mt-2 space-y-1">
               {overview.health.dimensions.map((dimension) => (
                 <li key={dimension.id}>

@@ -152,7 +152,7 @@ export default function IdentityWorkbench(): JSX.Element {
     saveLastDiagnosis(next);
     setLastDiagnosis(next);
     toast.success(`诊断完成 · 当前 v${doc.currentVersion} 已保存在资产箱`, {
-      description: '同步到 AI 工具请点「去分发」',
+      description: '分发到 AI 工具请点「去分发」',
       action: {
         label: '去分发',
         onClick: () => {

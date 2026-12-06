@@ -1,9 +1,9 @@
 /**
- * 分发同步合并页测试（redesign-asset-lifecycle T13-2）
+ * 分发分发合并页测试（redesign-asset-lifecycle T13-2）
  *
  * spec: specs/asset-lifecycle.spec.md Scenario H1
- * 断言重点：上半已连接工具卡（连接状态 / 各类别同步数 / 能力支持），
- * 下半待同步清单与一键同步入口，工具连接管理入口在 /distribution/tools。
+ * 断言重点：上半已连接工具卡（连接状态 / 各类别分发数 / 能力支持），
+ * 下半待分发清单与一键分发入口，工具连接管理入口在 /distribution/tools。
  * 数字一律取接口，未连接与读不到时不编数字（spec 不变量 5）。
  */
 
@@ -119,7 +119,7 @@ beforeEach(() => {
   vi.mocked(api.runSync).mockResolvedValue({ results: [] } as never);
 });
 
-describe('分发同步页 · 已连接工具卡（spec H1 上半）', () => {
+describe('分发分发页 · 已连接工具卡（spec H1 上半）', () => {
   it('已连接工具成卡展示连接状态，未连接工具不进卡区并如实计数', async () => {
     renderPage();
     expect(await screen.findByTestId('distribution-tool-card-trae-cn')).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe('分发同步页 · 已连接工具卡（spec H1 上半）', () => {
     expect(within(screen.getByTestId('distribution-tool-card-trae-cn')).getByText('已连接')).toBeInTheDocument();
   });
 
-  it('卡内各类别同步数取接口数字，并给出待同步项数', async () => {
+  it('卡内各类别分发数取接口数字，并给出待分发项数', async () => {
     renderPage();
     const card = await screen.findByTestId('distribution-tool-card-trae-cn');
     expect(await within(card).findByTestId('tool-sync-skill')).toHaveTextContent('技能 已分发 6 / 我的库 8');
@@ -164,17 +164,17 @@ describe('分发同步页 · 已连接工具卡（spec H1 上半）', () => {
   });
 });
 
-describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）', () => {
-  it('待同步清单渲染逐工具条目与动作说明', async () => {
+describe('分发分发页 · 待分发清单与一键分发（spec H1 下半）', () => {
+  it('待分发清单渲染逐工具条目与动作说明', async () => {
     renderPage();
     const section = await screen.findByTestId('distribution-pending');
     expect(await within(section).findByText('skills/demo-skill/SKILL.md')).toBeInTheDocument();
     expect(within(section).getByText('目标已存在，将被覆盖')).toBeInTheDocument();
-    // skip 项不进入待同步清单
+    // skip 项不进入待分发清单
     expect(within(section).queryByText('identity/profile.md')).toBeNull();
   });
 
-  it('一键同步先弹影响预览，确认后才调用同步接口', async () => {
+  it('一键分发先弹影响预览，确认后才调用分发接口', async () => {
     renderPage();
     const button = await screen.findByRole('button', { name: /确认分发/ });
     await waitFor(() => expect(button).toBeEnabled());
@@ -186,7 +186,7 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
     await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], false, { backup: true }));
   });
 
-  it('取消影响预览后不执行同步', async () => {
+  it('取消影响预览后不执行分发', async () => {
     renderPage();
     const button = await screen.findByRole('button', { name: /确认分发/ });
     await waitFor(() => expect(button).toBeEnabled());
@@ -198,7 +198,7 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
     );
   });
 
-  it('预览开关打开后一键同步走 dryRun，不弹确认框', async () => {
+  it('预览开关打开后一键分发走 dryRun，不弹确认框', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('switch', { name: '预览模式' }));
     const button = await screen.findByRole('button', { name: /只看差异/ });
@@ -208,13 +208,13 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
     await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], true, { backup: true }));
   });
 
-  it('没有待同步内容时给出最新态说明并禁用一键同步', async () => {
+  it('没有待分发内容时给出最新态说明并禁用一键分发', async () => {
     renderPage([{ tool: 'workbuddy', toolInstalled: true, items: [] }]);
     expect(await screen.findByText('所有已连接工具均已是最新状态')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /确认分发/ })).toBeDisabled();
   });
 
-  it('默认全部有待同步项的工具被勾选，取消勾选后只推剩余工具', async () => {
+  it('默认全部有待分发项的工具被勾选，取消勾选后只推剩余工具', async () => {
     renderPage([
       { tool: 'trae-cn', toolInstalled: true, items: [planItem('skill', 'skills/demo-skill/SKILL.md', 'symlink')] },
       { tool: 'workbuddy', toolInstalled: true, items: [planItem('rule', 'rules/other.md', 'copy')] },
@@ -229,7 +229,7 @@ describe('分发同步页 · 待同步清单与一键同步（spec H1 下半）'
     await waitFor(() => expect(api.runSync).toHaveBeenCalledWith(['trae-cn'], false, { backup: true }));
   });
 
-  it('影响范围逐字显示，与同步页同一口径', async () => {
+  it('影响范围逐字显示，与分发页同一口径', async () => {
     renderPage();
     expect(await screen.findByText('2 项待分发 · 1 处冲突')).toBeInTheDocument();
   });
@@ -250,7 +250,7 @@ describe('分发影响预览（redesign-asset-lifecycle T19，spec H2）', () =>
     expect(within(dialog).getByText('skills/demo-skill/SKILL.md')).toBeInTheDocument();
     // 覆盖条目带预警原文
     expect(within(dialog).getByText('目标已存在，将被覆盖')).toBeInTheDocument();
-    // 跳过条目带原因（待同步清单里不出现，预览里如实列出）
+    // 跳过条目带原因（待分发清单里不出现，预览里如实列出）
     expect(within(dialog).getByText('identity/profile.md')).toBeInTheDocument();
     // 摘要计数
     expect(within(dialog).getByTestId('sync-preview-summary')).toHaveTextContent(
@@ -267,7 +267,7 @@ describe('分发影响预览（redesign-asset-lifecycle T19，spec H2）', () =>
     expect(api.runSync).not.toHaveBeenCalled();
   });
 
-  it('同步后逐项回显 written/skipped/failed 状态', async () => {
+  it('分发后逐项展示 written/skipped/failed 状态', async () => {
     vi.mocked(api.runSync).mockResolvedValue({
       results: [
         {
@@ -341,7 +341,7 @@ describe('分发口径与文案（refine-ux-p0-p2 T6）', () => {
     expect(screen.getByText('只看差异，不写入文件')).toBeInTheDocument();
   });
 
-  it('底部人话说明备份与不回传，页面不再出现「待同步」「执行同步」', async () => {
+  it('底部人话说明备份与不回传，页面不再出现「待分发」「执行分发」', async () => {
     renderPage();
     expect(
       await screen.findByText(/分发只会写本地文件，不会上传任何内容/),
@@ -351,7 +351,7 @@ describe('分发口径与文案（refine-ux-p0-p2 T6）', () => {
   });
 });
 
-describe('分发同步页 · 工具连接管理入口（spec H1）', () => {
+describe('分发分发页 · 工具连接管理入口（spec H1）', () => {
   it('连接管理入口指向 /distribution/tools，页面自身不再占一级导航', async () => {
     renderPage();
     const link = await screen.findByRole('link', { name: /工具连接管理/ });

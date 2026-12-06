@@ -58,7 +58,7 @@ const CATEGORY_LABEL: Record<DiscoveredCategory, string> = {
   skill: '技能',
   rule: '规则',
   mcp: 'MCP',
-  agent: '智能体',
+  agent: '子代理',
   memory: '记忆',
   preference: '偏好',
 };

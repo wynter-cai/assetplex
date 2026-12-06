@@ -296,7 +296,7 @@ export function Duplicates(): JSX.Element {
             )}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={distribute} onChange={(event) => setDistribute(event.target.checked)} />
-              写库后同时同步到已启用的工具（默认只改库）
+              写库后同时分发到已启用的工具（默认只改库）
             </label>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={busy || draft.content.trim() === ''} onClick={() => void confirmApply()}>
@@ -327,7 +327,7 @@ export function Duplicates(): JSX.Element {
             </ul>
             {applied.dispatch.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                同步结果：{applied.dispatch.map((item) => `${item.tool}(${item.action})`).join('、')}
+                分发结果：{applied.dispatch.map((item) => `${item.tool}(${item.action})`).join('、')}
               </p>
             )}
             {applied.rollbackAvailable && (

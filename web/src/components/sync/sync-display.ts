@@ -1,5 +1,5 @@
 /**
- * 同步页的共用显示数据（工具显示名 + 动作徽章）
+ * 分发页的共用显示数据（工具显示名 + 动作徽章）
  *
  * 左栏卡片、右栏详情、结果卡都从这里取，避免同一个动作在三处叫三个名字。
  */
@@ -37,7 +37,7 @@ export const FALLBACK_ACTION_META: { label: string; variant: BadgeVariant; icon:
   icon: Layers,
 };
 
-/** 待同步条目：跳过项属于「不用动」，不计入待同步（唯一口径） */
+/** 待分发条目：跳过项属于「不用动」，不计入待分发（唯一口径） */
 export function pendingItems(plan: SyncPlan): SyncPlanItem[] {
   return plan.items.filter((entry) => entry.action !== 'skip');
 }

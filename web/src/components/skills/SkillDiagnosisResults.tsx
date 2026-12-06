@@ -148,7 +148,7 @@ export function SkillDiagnosisResults(props: SkillDiagnosisResultsProps): JSX.El
                   </span>
                 )}
                 {row.report !== null && (
-                  <span className="text-muted-foreground">体检 {formatTime(row.report.generatedAt)}</span>
+                  <span className="text-muted-foreground">诊断 {formatTime(row.report.generatedAt)}</span>
                 )}
                 {row.error !== null && <span className="min-w-0 flex-1 truncate text-destructive">{row.error}</span>}
                 {row.report !== null && props.onOpenFix !== undefined && (

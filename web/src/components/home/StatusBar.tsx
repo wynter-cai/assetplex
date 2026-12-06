@@ -97,8 +97,8 @@ export function StatusBar({ status, pendingCount }: StatusBarProps): JSX.Element
           </Link>
         </Cell>
 
-        <Cell label="未同步">
-          <Link to="/sync" className={LINK_CLASS} aria-label="未同步">
+        <Cell label="未分发">
+          <Link to="/sync" className={LINK_CLASS} aria-label="未分发">
             <NumberValue
               testId="status-unsynced"
               value={status.unsyncedCount === null ? UNAVAILABLE : String(status.unsyncedCount)}

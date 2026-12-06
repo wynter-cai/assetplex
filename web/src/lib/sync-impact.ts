@@ -1,5 +1,5 @@
 /**
- * 同步页的影响范围与主操作派生（纯逻辑，无 React 依赖）
+ * 分发页的影响范围与主操作派生（纯逻辑，无 React 依赖）
  *
  * spec: product-surface-hygiene
  * - Scenario 3 未选目标不可执行（proposal D7：隐式「不选=全部已启用」下线）

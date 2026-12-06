@@ -12,7 +12,7 @@ import type { HomeDashboardResponse } from '@/types/api';
 /**
  * Sidebar 组件测试（redesign-asset-lifecycle T4，spec A1/A4）
  *
- * 主区四项单链接：资产收纳 / 资产查看 / 资产诊断 / 分发同步。
+ * 主区四项单链接：资产收纳 / 资产查看 / 资产诊断 / 分发分发。
  * 底部：新手引导 / 系统设置 / 版本号。旧一级名不得再出现。
  */
 
@@ -61,11 +61,11 @@ afterEach(() => {
 });
 
 describe('Sidebar — 四项一级导航（spec A1）', () => {
-  it('主区自上而下为 资产收纳 / 资产查看 / 资产诊断 / 分发同步', () => {
+  it('主区自上而下为 资产收纳 / 资产查看 / 资产诊断 / 分发分发', () => {
     renderSidebar();
     const nav = screen.getByRole('navigation', { name: '主导航' });
     const text = nav.textContent ?? '';
-    const order = ['资产收纳', '资产查看', '资产诊断', '分发同步'].map((label) =>
+    const order = ['资产收纳', '资产查看', '资产诊断', '分发分发'].map((label) =>
       text.indexOf(label),
     );
     order.forEach((index) => expect(index).toBeGreaterThanOrEqual(0));
@@ -78,7 +78,7 @@ describe('Sidebar — 四项一级导航（spec A1）', () => {
       ['资产收纳', '/intake'],
       ['资产查看', '/assets'],
       ['资产诊断', '/diagnosis'],
-      ['分发同步', '/distribution'],
+      ['分发分发', '/distribution'],
     ];
     for (const [label, to] of expected) {
       expect(screen.getByRole('link', { name: new RegExp(label) })).toHaveAttribute('href', to);
@@ -87,9 +87,9 @@ describe('Sidebar — 四项一级导航（spec A1）', () => {
     expect(screen.getByRole('navigation', { name: '主导航' }).querySelector('button')).toBeNull();
   });
 
-  it('旧一级名（总览 / 资产库 / 质量中心 / 连接与同步 / 活动）不再出现', () => {
+  it('旧一级名（总览 / 资产库 / 质量中心 / 连接与分发 / 活动）不再出现', () => {
     renderSidebar('/assets');
-    for (const oldName of ['总览', '资产库', '质量中心', '连接与同步', '活动']) {
+    for (const oldName of ['总览', '资产库', '质量中心', '连接与分发', '活动']) {
       expect(screen.queryByText(oldName)).not.toBeInTheDocument();
     }
     expect(screen.queryByRole('link', { name: '活动' })).not.toBeInTheDocument();
@@ -102,7 +102,7 @@ describe('Sidebar — 四项一级导航（spec A1）', () => {
     renderSidebar('/assets');
     expect(screen.queryByRole('navigation', { name: '资产类别' })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: '质量中心子项' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: '连接与同步子项' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: '连接与分发子项' })).not.toBeInTheDocument();
     expect(categoriesSpy).not.toHaveBeenCalled();
   });
 
@@ -120,14 +120,14 @@ describe('Sidebar — 当前页高亮（spec A1/A4）', () => {
     ['/intake', '资产收纳'],
     ['/assets', '资产查看'],
     ['/diagnosis/rules', '资产诊断'],
-    ['/distribution/tools', '分发同步'],
+    ['/distribution/tools', '分发分发'],
   ])('%s 高亮其一级项「%s」', (path, label) => {
     renderSidebar(path);
     expect(screen.getByRole('link', { name: new RegExp(label) })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    const others = ['资产收纳', '资产查看', '资产诊断', '分发同步'].filter(
+    const others = ['资产收纳', '资产查看', '资产诊断', '分发分发'].filter(
       (item) => item !== label,
     );
     for (const other of others) {
@@ -178,7 +178,7 @@ describe('Sidebar — 窄屏摘要（spec A4）', () => {
     expect(resolveNavSummary('/intake')).toBe('资产收纳');
     expect(resolveNavSummary('/assets')).toBe('资产查看');
     expect(resolveNavSummary('/diagnosis/rules')).toBe('资产诊断');
-    expect(resolveNavSummary('/distribution/tools')).toBe('分发同步');
+    expect(resolveNavSummary('/distribution/tools')).toBe('分发分发');
     expect(resolveNavSummary('/settings/activity')).toBe('系统设置');
     expect(resolveNavSummary('/no-such-page')).toBe('资产收纳');
   });

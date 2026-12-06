@@ -105,7 +105,7 @@ function PaginationRow({
 /**
  * 资产列表区：筛选、分页、空态与失败态
  *
- * spec: asset-center-consistency Scenario 6（类别 + 同步状态筛选、50 项/页、切换筛选回第 1 页）
+ * spec: asset-center-consistency Scenario 6（类别 + 分发状态筛选、50 项/页、切换筛选回第 1 页）
  *   + Scenario 8（空态一个主动作；失败态给重试，不给「共 0 项」）
  */
 export function AssetListPanel({
@@ -227,7 +227,7 @@ export function AssetListPanel({
 
       {paged.items.length === 0 ? (
         <StateBlock icon={<Search className="h-12 w-12" />} title="没有符合筛选条件的资产">
-          <p className="text-sm text-muted-foreground mb-4">换个类别或换个同步状态试试</p>
+          <p className="text-sm text-muted-foreground mb-4">换个类别或换个分发状态试试</p>
           <Button variant="outline" size="sm" onClick={() => setFilter(DEFAULT_ASSET_FILTER)}>
             清除筛选
           </Button>

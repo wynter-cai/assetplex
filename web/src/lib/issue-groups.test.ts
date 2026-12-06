@@ -16,7 +16,7 @@ function issue(overrides: Partial<IssueWithDimension> = {}): IssueWithDimension 
   };
 }
 
-describe('体检问题分组', () => {
+describe('诊断问题分组', () => {
   it('同类问题聚合成一组，保留全部资产与最高严重度', () => {
     const groups = groupHealthIssues([
       issue({ id: 'a', assetName: 'research', severity: 'medium' }),

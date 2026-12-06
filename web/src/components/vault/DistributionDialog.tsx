@@ -19,7 +19,7 @@ interface DistributionDialogProps {
    * 分发索引里该资产的条目（真值，同资产卡）
    *
    * spec asset-distribution-truth：`asset.distributions` 已不再供数，继续读它会把
-   * 每一个已安装工具都说成「未同步」。
+   * 每一个已安装工具都说成「未分发」。
    */
   distributions?: AssetDistributionInfo[];
   onOpenChange: (open: boolean) => void;
@@ -64,14 +64,14 @@ export function DistributionDialog({
     return map;
   }, [distributionToolsData]);
 
-  // 本地维护哪些工具启用了同步（Phase 1 不持久化，Phase 2 实现）
+  // 本地维护哪些工具启用了分发（Phase 1 不持久化，Phase 2 实现）
   const [enabledTools, setEnabledTools] = useState<Record<string, boolean>>({});
   const [syncing, setSyncing] = useState(false);
   // 就地结果 + 失败重试（refactor-asset-pipeline T10）：结果留在对话框里，不只靠 toast
   const [results, setResults] = useState<SyncResult[]>([]);
   const queryClient = useQueryClient();
 
-  // 每个工具一行：状态/开关/类别支持算一次，渲染与同步目标共用，避免两处判断漂移
+  // 每个工具一行：状态/开关/类别支持算一次，渲染与分发目标共用，避免两处判断漂移
   const rows = useMemo(() => {
     const entries = distributions ?? asset?.distributions ?? [];
     return (toolsData?.tools ?? []).map((tool) => {
@@ -97,12 +97,12 @@ export function DistributionDialog({
       });
       const failed = result.results.filter((r) => !r.success);
       if (failed.length > 0) {
-        toast.error('同步未全部成功', {
+        toast.error('分发未全部成功', {
           details: failed.map((r) => `${TOOL_DISPLAY_NAME[r.tool] ?? r.tool}：${r.errors[0] ?? '未知原因'}`),
         });
       } else {
         const written = result.results.reduce((sum, r) => sum + r.itemCount, 0);
-        toast.success('同步完成', {
+        toast.success('分发完成', {
           description: `${result.results.length} 个工具，写入 ${written} 个文件`,
         });
       }
@@ -110,7 +110,7 @@ export function DistributionDialog({
       await queryClient.invalidateQueries({ queryKey: ['assets'] });
       onSync?.();
     } catch (err) {
-      toast.error('同步失败', { description: err instanceof Error ? err.message : String(err) });
+      toast.error('分发失败', { description: err instanceof Error ? err.message : String(err) });
     } finally {
       setSyncing(false);
     }
@@ -125,7 +125,7 @@ export function DistributionDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            同步管理: <span className="font-mono text-sm">{asset.name}</span>
+            分发管理: <span className="font-mono text-sm">{asset.name}</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -148,7 +148,7 @@ export function DistributionDialog({
                   </div>
                   <div className={`text-xs ${unsupported ? 'text-warning' : status?.text ?? 'text-muted-foreground'}`}>
                     {unsupported
-                      ? `此工具不支持${categoryLabel}类别，无法同步`
+                      ? `此工具不支持${categoryLabel}类别，无法分发`
                       : tool.installed
                         ? status?.label ?? '状态未知'
                         : '未安装'}
@@ -202,7 +202,7 @@ export function DistributionDialog({
         <div className="flex items-center justify-end gap-2 pt-2">
           {!isLoading && targets.length === 0 && (
             <span className="mr-auto text-xs text-muted-foreground">
-              没有可同步的工具：需已安装、类别支持且开关已开启
+              没有可分发的工具：需已安装、类别支持且开关已开启
             </span>
           )}
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
@@ -216,7 +216,7 @@ export function DistributionDialog({
             }}
           >
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-            {syncing ? '同步中…' : '立即同步'}
+            {syncing ? '分发中…' : '立即分发'}
           </Button>
         </div>
       </DialogContent>

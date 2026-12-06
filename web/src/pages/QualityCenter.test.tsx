@@ -2,7 +2,7 @@
  * 质量中心「全局体检报告」页测试（refactor-governance-center T3）
  *
  * spec: governance-center.spec.md Scenario 2.1–2.6 / 7.1–7.2
- * 断言重点：四维分数与构成、聚类计数与样例、展开只影响本条、深链、
+ * 断言重点：四维分数与构成、聚类计数与样例、展开只影响本条、链接、
  * 五种空态与覆盖度披露、接口失败重试、页面零诊断/零修复入口。
  */
 
@@ -206,7 +206,7 @@ describe('QualityCenter 全局体检报告', () => {
     expect(screen.getByTestId('dimension-uniqueness')).toHaveTextContent('唯一性');
   });
 
-  it('聚类显示影响资产数、命中次数、严重度、可修复性与聚合依据', async () => {
+  it('聚类显示影响资产数、命中次数、严重度、可修复性与归并依据', async () => {
     renderPage();
     expect(await screen.findByText('技能缺 description')).toBeInTheDocument();
     expect(screen.getByText(/影响 9 个资产 · 命中 12 次/)).toBeInTheDocument();
@@ -217,11 +217,11 @@ describe('QualityCenter 全局体检报告', () => {
     expect(screen.getByTestId('cluster-fixable-title:identity-boundary')).toHaveTextContent(
       '需人工判断',
     );
-    expect(screen.getByText('按规则编号聚合')).toBeInTheDocument();
-    expect(screen.getByText('按规则标题聚合')).toBeInTheDocument();
+    expect(screen.getByText('按规则编号归并')).toBeInTheDocument();
+    expect(screen.getByText('按规则标题归并')).toBeInTheDocument();
   });
 
-  it('样例最多 3 条，提供资产名、类别与深链', async () => {
+  it('样例最多 3 条，提供资产名、类别与链接', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByTestId('cluster-toggle-rule:skill-missing-description'));
@@ -292,13 +292,13 @@ describe('QualityCenter 全局体检报告', () => {
     );
     renderPage();
     expect(await screen.findByTestId('quality-empty-assets')).toBeInTheDocument();
-    expect(screen.getByText('先把资产收进库再体检')).toBeInTheDocument();
+    expect(screen.getByText('先把资产收进库再诊断')).toBeInTheDocument();
     expect(screen.queryByTestId('health-score')).toBeNull();
     expect(screen.getByRole('link', { name: '去资产库' })).toHaveAttribute('href', '/vault');
     expect(screen.getByRole('link', { name: '去新手引导' })).toHaveAttribute('href', '/onboarding');
   });
 
-  it('全部健康空态：给出规则集版本与最近一次体检时间', async () => {
+  it('全部健康空态：给出规则集版本与最近一次诊断时间', async () => {
     vi.spyOn(api, 'getQualityOverview').mockResolvedValue(
       overview({ clusters: [], pendingTotal: 0 }),
     );
@@ -306,7 +306,7 @@ describe('QualityCenter 全局体检报告', () => {
     const empty = await screen.findByTestId('empty-healthy');
     expect(empty).toHaveTextContent('未发现违反规则集的问题');
     expect(empty).toHaveTextContent('规则集版本 v2026.11.0');
-    expect(empty).toHaveTextContent('最近一次体检');
+    expect(empty).toHaveTextContent('最近一次诊断');
   });
 
   it('覆盖度披露：语义未评估时如实标注', async () => {
@@ -347,7 +347,7 @@ describe('QualityCenter 全局体检报告', () => {
     );
     renderPage();
     expect(await screen.findByText('语义未评估')).toBeInTheDocument();
-    expect(screen.getByText(/在资产详情运行一次体检即可补充语义检查/)).toBeInTheDocument();
+    expect(screen.getByText(/在资产详情运行一次诊断即可补充语义检查/)).toBeInTheDocument();
     expect(screen.queryByText(/配置 AI 端点后可补充语义检查/)).toBeNull();
   });
 
@@ -441,7 +441,7 @@ describe('QualityCenter 全局体检报告', () => {
 
     expect(screen.queryByText('应用修复')).toBeNull();
     expect(screen.queryByText('重新诊断')).toBeNull();
-    expect(screen.queryByRole('button', { name: /应用修复|重新诊断|重新体检|一键整改|批量修复/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /应用修复|重新诊断|重新诊断|一键整改|批量修复/ })).toBeNull();
     expect(screen.queryByRole('region', { name: '体检报告' })).toBeNull();
 
     const panel = screen.getByTestId('cluster-panel-rule:skill-missing-description');

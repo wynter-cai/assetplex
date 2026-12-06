@@ -25,7 +25,7 @@ export type NavLinkItem = { to: string; label: string; icon: LucideIcon };
 /**
  * 四项一级导航（redesign-asset-lifecycle T4，spec A1）
  *
- * 顺序即侧栏渲染顺序：资产收纳 → 资产查看 → 资产诊断 → 分发同步。
+ * 顺序即侧栏渲染顺序：资产收纳 → 资产查看 → 资产诊断 → 分发分发。
  * 四项都是单链接；「系统设置」不走分组，固定在最底部（SETTINGS_NAV）。
  */
 export const NAV_GROUPS: NavGroup[] = [
@@ -51,7 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'distribution',
     to: '/distribution',
-    label: '分发同步',
+    label: '分发分发',
     icon: RefreshCw,
   },
 ];

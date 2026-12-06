@@ -71,7 +71,7 @@ function cardCount(): number {
 }
 
 describe('AssetListPanel 筛选', () => {
-  it('类别筛选后数量实时可见，卡片同步收敛', () => {
+  it('类别筛选后数量实时可见，卡片分发收敛', () => {
     renderPanel();
 
     expect(screen.getByText('共 3 项资产')).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe('AssetListPanel 筛选', () => {
     expect(screen.queryByText('我的人设')).not.toBeInTheDocument();
   });
 
-  it('同步状态筛选按分发索引判定，没有条目的资产不入选', () => {
+  it('分发状态筛选按分发索引判定，没有条目的资产不入选', () => {
     renderPanel({
       distributions: distIndex([
         { id: 'rules/a.md', toolId: 'trae-cn', status: 'synced' },
@@ -92,7 +92,7 @@ describe('AssetListPanel 筛选', () => {
       ]),
     });
 
-    fireEvent.change(screen.getByLabelText('按同步状态筛选'), { target: { value: 'synced' } });
+    fireEvent.change(screen.getByLabelText('按分发状态筛选'), { target: { value: 'synced' } });
 
     expect(screen.getByText('共 1 项资产')).toBeInTheDocument();
     expect(screen.getByText('规则A')).toBeInTheDocument();
@@ -103,13 +103,13 @@ describe('AssetListPanel 筛选', () => {
     renderPanel({ lockedCategory: 'rule' });
 
     expect(screen.queryByLabelText('按类别筛选')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('按同步状态筛选')).toBeInTheDocument();
+    expect(screen.getByLabelText('按分发状态筛选')).toBeInTheDocument();
   });
 
   it('筛选后一条不剩时说明原因并给出清除筛选，不谎称库是空的', () => {
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText('按同步状态筛选'), { target: { value: 'conflict' } });
+    fireEvent.change(screen.getByLabelText('按分发状态筛选'), { target: { value: 'conflict' } });
 
     expect(screen.getByText('没有符合筛选条件的资产')).toBeInTheDocument();
     expect(screen.queryByText('还没有资产')).not.toBeInTheDocument();

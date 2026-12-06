@@ -171,7 +171,7 @@ describe('Assets 装配视图与工具切换', () => {
     expect(screen.queryByRole('table', { name: '资产清单表格' })).not.toBeInTheDocument();
   });
 
-  it('旧类别深链仍进入资产清单，并按类别过滤', async () => {
+  it('旧类别链接仍进入资产清单，并按类别过滤', async () => {
     vi.mocked(api.listAssetsDetailed).mockResolvedValue({
       items: [
         listItem('rules/a.md', '规则A', { category: 'rule' }),
@@ -243,7 +243,7 @@ describe('资产清单表格与筛选（D1/D3/D4/D5/D7）', () => {
     expect(within(skillRow).getAllByRole('cell')[6]).toHaveTextContent('正常');
   });
 
-  it('搜索与类别筛选叠加生效，计数同步变化（D4）', async () => {
+  it('搜索与类别筛选叠加生效，计数分发变化（D4）', async () => {
     vi.mocked(api.listAssetsDetailed).mockResolvedValue({
       items: [
         listItem('rules/report.md', '写周报规则'),
@@ -322,7 +322,7 @@ describe('资产清单表格与筛选（D1/D3/D4/D5/D7）', () => {
     expect(link).toHaveAttribute('href', '/distribution');
   });
 
-  it('点击行写入 ?asset= 深链（D6 前半）', async () => {
+  it('点击行写入 ?asset= 链接（D6 前半）', async () => {
     vi.mocked(api.listAssetsDetailed).mockResolvedValue({
       items: [listItem('rules/demo.md', '示例规则')],
       total: 1,
@@ -336,8 +336,8 @@ describe('资产清单表格与筛选（D1/D3/D4/D5/D7）', () => {
   });
 });
 
-describe('资产详情抽屉与深链（D6/E1/E3）', () => {
-  it('带 asset 深链直接打开抽屉，刷新后仍恢复同一资产', async () => {
+describe('资产详情抽屉与链接（D6/E1/E3）', () => {
+  it('带 asset 链接直接打开抽屉，刷新后仍恢复同一资产', async () => {
     vi.mocked(api.listAssetsDetailed).mockResolvedValue({
       items: [listItem('rules/demo.md', '示例规则')],
       total: 1,

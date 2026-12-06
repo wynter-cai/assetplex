@@ -32,7 +32,7 @@ export const LIBRARY_STATUS_LABELS: Record<LibraryStatus | 'all', string> = {
   out: '未收藏',
 };
 
-/** 来源三分组标签（看板聚合视图；条目的出处仍显示五值细分标签） */
+/** 来源三分组标签（看板问题汇总；条目的出处仍显示五值细分标签） */
 export const PROVENANCE_GROUP_LABELS: Record<SkillProvenanceGroup, string> = {
   self: '自建',
   platform: '平台自带',

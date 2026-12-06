@@ -22,7 +22,7 @@ function styled(Tag: string, className: string) {
 }
 
 /**
- * 技能/智能体文档通用样式（spec refactor-design-system markdown-typography）：
+ * 技能/子代理文档通用样式（spec refactor-design-system markdown-typography）：
  * H1 18px bold / H2 16px semibold / H3-H4 14px semibold / 正文与列表 14px、行高 1.6（text-14 自带 1.4rem），
  * 字号+字重双通道区分标题层级，适配详情面板阅读场景
  */

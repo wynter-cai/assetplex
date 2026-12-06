@@ -1,9 +1,9 @@
 /**
- * 首页工具与同步矩阵测试（refactor-home-action-panel T8）
+ * 首页工具与分发矩阵测试（refactor-home-action-panel T8）
  *
  * spec: specs/home-dashboard.spec.md Requirement 4
- * 断言重点：五种状态文案、不一致处数与说明、未安装不可点、深链 /connections?tool=、
- * 无同步记录不冒充分数、一个工具都没有时的空态。
+ * 断言重点：五种状态文案、不一致处数与说明、未安装不可点、链接 /connections?tool=、
+ * 无分发记录不冒充分数、一个工具都没有时的空态。
  */
 
 import { describe, it, expect } from 'vitest';
@@ -30,7 +30,7 @@ function renderMatrix(tools: HomeToolRow[]): ReturnType<typeof render> {
   );
 }
 
-describe('ToolSyncMatrix — 工具与同步', () => {
+describe('ToolSyncMatrix — 工具与分发', () => {
   it('Scenario 4.1：五种状态各显示真实取值，不一致行带「N 处」与说明', () => {
     renderMatrix([
       row({ toolId: 'a', toolName: '工具甲', state: 'synced' }),
@@ -41,13 +41,13 @@ describe('ToolSyncMatrix — 工具与同步', () => {
     ]);
 
     const syncedRow = screen.getByTestId('tool-row-a');
-    expect(within(syncedRow).getByText('已同步')).toBeInTheDocument();
+    expect(within(syncedRow).getByText('已分发')).toBeInTheDocument();
 
     const driftRow = screen.getByTestId('tool-row-b');
     expect(within(driftRow).getByText('与资产库不一致')).toBeInTheDocument();
     expect(within(driftRow).getByText('3 处')).toBeInTheDocument();
     expect(
-      screen.getByText('工具里的版本被手动改过或缺失，重新同步会用资产库版本覆盖'),
+      screen.getByText('工具里的版本被手动改过或缺失，重新分发会用资产库版本覆盖'),
     ).toBeInTheDocument();
 
     expect(within(screen.getByTestId('tool-row-c')).getByText('未连接')).toBeInTheDocument();
@@ -59,14 +59,14 @@ describe('ToolSyncMatrix — 工具与同步', () => {
     expect(screen.getByText('部分工具状态暂不可用')).toBeInTheDocument();
   });
 
-  it('Scenario 4.2：最近同步时间取真实记录，从未同步显示「尚无同步记录」', () => {
+  it('Scenario 4.2：最近分发时间取真实记录，从未分发显示「尚无分发记录」', () => {
     renderMatrix([
       row({ toolId: 'a', toolName: '工具甲', lastSyncedAt: '2026-11-13T09:20:00.000Z' }),
       row({ toolId: 'b', toolName: '工具乙', lastSyncedAt: null }),
     ]);
 
     expect(within(screen.getByTestId('tool-row-a')).getByText(/2026/)).toBeInTheDocument();
-    expect(within(screen.getByTestId('tool-row-b')).getByText('尚无同步记录')).toBeInTheDocument();
+    expect(within(screen.getByTestId('tool-row-b')).getByText('尚无分发记录')).toBeInTheDocument();
   });
 
   it('Scenario 4.3：已安装行是链接，未安装行不可点', () => {

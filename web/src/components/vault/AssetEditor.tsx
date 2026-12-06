@@ -28,7 +28,7 @@ interface AssetEditorProps {
   onClose: () => void;
   onSave: (data: { name: string; category: string; content: string }) => Promise<void>;
   onSwitchToEdit?: () => void;
-  /** 详情内分发：复用资产库既有的同步管理对话框（refactor-asset-pipeline T10） */
+  /** 详情内分发：复用资产库既有的分发管理对话框（refactor-asset-pipeline T10） */
   onDistribute?: (asset: Asset) => void;
   /** 抽屉复用只读正文时隐藏自身标题栏（默认显示，保持旧行为） */
   showHeader?: boolean;
@@ -82,7 +82,7 @@ export function AssetEditor({
   const absoluteAssetPath =
     vaultRoot !== undefined && vaultRoot !== '' && asset ? joinDisplayPath(vaultRoot, asset.hubPath) : null;
 
-  // 医生入口（add-asset-doctor G3 走查缺口）：只读视图的 rule/identity 类提供体检
+  // 医生入口（add-asset-doctor G3 走查缺口）：只读视图的 rule/identity 类提供诊断
   const doctorKind = isReadOnly && asset ? doctorKindOf(asset.category) : null;
 
   const handleSave = async (): Promise<void> => {

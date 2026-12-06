@@ -17,7 +17,7 @@ const SYNC_ENTRY: ActivityEntry = {
   at: '2026-11-11T10:00:00.000Z',
   type: 'sync',
   actor: 'web',
-  summary: '同步完成：1 个工具成功、3 个条目已分发',
+  summary: '分发完成：1 个工具成功、3 个条目已分发',
 };
 
 const IMPORT_ENTRY: ActivityEntry = {
@@ -50,9 +50,9 @@ describe('活动页', () => {
 
   it('渲染时间线摘要与类型标签', async () => {
     renderPage();
-    expect(await screen.findByText('同步完成：1 个工具成功、3 个条目已分发')).toBeInTheDocument();
+    expect(await screen.findByText('分发完成：1 个工具成功、3 个条目已分发')).toBeInTheDocument();
     expect(screen.getByText('导入完成：新建 2、合并 0、覆盖 0、跳过 1')).toBeInTheDocument();
-    expect(screen.getByText(/同步 · /)).toBeInTheDocument();
+    expect(screen.getByText(/分发 · /)).toBeInTheDocument();
   });
 
   it('空日志展示空态文案，不伪造数据', async () => {

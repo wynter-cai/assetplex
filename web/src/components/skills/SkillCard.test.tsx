@@ -89,17 +89,17 @@ describe('SkillCard 卡面徽章减负（spec skill-card-badges）', () => {
   });
 });
 
-/** spec refactor-skill-catalog T9/R1.2：问题数 / 未体检 / 已过期状态标记 */
-describe('SkillCard 体检状态标记', () => {
+/** spec refactor-skill-catalog T9/R1.2：问题数 / 未诊断 / 已过期状态标记 */
+describe('SkillCard 诊断状态标记', () => {
   const catalogBase: Partial<SkillInfo> = {
     provenanceGroup: 'self',
     provenanceBasis: 'directory',
     functionBasis: 'keyword',
   };
 
-  it('从未体检显示「未体检」，不显示 0 个问题', () => {
+  it('从未诊断显示「未诊断」，不显示 0 个问题', () => {
     renderCard(skill(catalogBase));
-    expect(screen.getByTestId('skill-diagnosis-marker')).toHaveTextContent('未体检');
+    expect(screen.getByTestId('skill-diagnosis-marker')).toHaveTextContent('未诊断');
     expect(screen.queryByText(/0 个问题/)).not.toBeInTheDocument();
   });
 

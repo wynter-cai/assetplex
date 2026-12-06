@@ -361,7 +361,7 @@ export function DistributeScreen({
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 text-13 leading-relaxed text-muted-foreground">
-            <p>分发会用资产库里的版本替换目标文件。这是切换工具后的正常同步行为。</p>
+            <p>分发会用资产库里的版本替换目标文件。这是切换工具后的正常分发行为。</p>
             {summary.counts.conflict > 0 && (
               <p className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-12 text-warning">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

@@ -1,5 +1,5 @@
 /**
- * SkillsCheckupSection 技能页批量体检容器测试（add-asset-doctor F5）
+ * SkillsCheckupSection 技能页批量诊断容器测试（add-asset-doctor F5）
  *
  * 容器职责：把「库内技能 × Hub 相对路径」组装成批量清单（环境条目/Hub 外路径不进批量——
  * 医生只服务资产侧），交给 BatchCheckup 做 estimate→并发诊断。组件内部行为在
@@ -68,7 +68,7 @@ beforeEach(() => {
 });
 
 describe('SkillsCheckupSection', () => {
-  it('点「全部体检」组装清单：仅库内技能、仅 Hub 内路径，estimate 随后发起', async () => {
+  it('点「全部诊断」组装清单：仅库内技能、仅 Hub 内路径，estimate 随后发起', async () => {
     vi.mocked(api.getHubHealth).mockResolvedValue({
       hubRoot: 'C:/hub',
       hubExists: true,
@@ -85,7 +85,7 @@ describe('SkillsCheckupSection', () => {
     );
     vi.mocked(api.doctorEstimate).mockResolvedValue({ category: 'skill', total: 1, cacheHits: 0, willCall: 1 });
     renderSection();
-    fireEvent.click(screen.getByRole('button', { name: '全部体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部诊断' }));
     expect(await screen.findByText(/将调用 1 次模型/)).toBeInTheDocument();
     expect(api.listSkills).toHaveBeenCalledWith(expect.objectContaining({ scope: 'asset' }));
     expect(api.doctorEstimate).toHaveBeenCalledWith('skill');
@@ -94,7 +94,7 @@ describe('SkillsCheckupSection', () => {
   it('Hub 健康读取失败：错误文案透出且不发起 estimate', async () => {
     vi.mocked(api.getHubHealth).mockRejectedValue(new Error('Hub 不可用'));
     renderSection();
-    fireEvent.click(screen.getByRole('button', { name: '全部体检' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部诊断' }));
     expect(await screen.findByText(/Hub 不可用/)).toBeInTheDocument();
     expect(api.doctorEstimate).not.toHaveBeenCalled();
   });

@@ -16,7 +16,7 @@ interface MobileTopBarProps {
  * <lg 显示汉堡 + 当前页摘要；≥lg 完全隐藏，侧栏改为常驻。
  *
  * 摘要按导航组映射（refactor-home-action-panel navigation Scenario 5.3）：
- * `/sync` 显示「连接与同步」而非某个子项或「总览」。
+ * `/sync` 显示「连接与分发」而非某个子项或「总览」。
  */
 export function MobileTopBar({ navOpen, onOpen, buttonRef }: MobileTopBarProps): JSX.Element {
   const { pathname } = useLocation();

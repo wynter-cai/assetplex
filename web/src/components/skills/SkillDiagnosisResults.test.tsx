@@ -71,10 +71,10 @@ describe('SkillDiagnosisResults 排序（R5.1）', () => {
     ]);
   });
 
-  it('行内展示高/中/低问题数与体检时间，失败行显示原因原文', () => {
+  it('行内展示高/中/低问题数与诊断时间，失败行显示原因原文', () => {
     render(<SkillDiagnosisResults rows={rows} />);
     expect(screen.getByText('高 1 · 中 1 · 低 1')).toBeInTheDocument();
-    expect(screen.getAllByText('体检 2026-11-17 10:30')).toHaveLength(3);
+    expect(screen.getAllByText('诊断 2026-11-17 10:30')).toHaveLength(3);
     expect(screen.getByText('输出无法解析为 JSON')).toBeInTheDocument();
   });
 

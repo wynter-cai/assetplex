@@ -93,7 +93,7 @@ describe('Discover 页', () => {
     const arg = github.curate.mock.calls[0][0] as { items: { skillPath: string; name: string; action?: string }[] };
     expect(arg.items[0]).toEqual({ skillPath: 'skills/foo/SKILL.md', name: 'foo', action: 'skip' });
     await screen.findByText('收藏结果');
-    expect(screen.getByText('立即体检')).toBeInTheDocument();
+    expect(screen.getByText('立即诊断')).toBeInTheDocument();
   });
 
   it('未配置 AI：智能打标按钮置灰', async () => {

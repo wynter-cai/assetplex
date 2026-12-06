@@ -1,12 +1,12 @@
 /**
  * 「全部资产」的筛选与分页口径（纯函数，无 React 依赖）
  *
- * spec: asset-center-consistency Scenario 6 —— 类别筛选 + 同步状态筛选 + 50 项/页，
+ * spec: asset-center-consistency Scenario 6 —— 类别筛选 + 分发状态筛选 + 50 项/页，
  * 切换筛选后回到第 1 页。
  * 关联: fix-trust-and-consistency tasks I3
  *
  * 状态维度只认分发索引（GET /api/distributions）：索引里没有条目的资产不参与任何
- * 状态筛选结果的匹配——「状态未知」不是「未同步」，不能被任意一档筛选项捞进来。
+ * 状态筛选结果的匹配——「状态未知」不是「未分发」，不能被任意一档筛选项捞进来。
  */
 
 import type { Asset, AssetDistributionInfo, AssetSyncStatus } from '@/types/api';
@@ -20,7 +20,7 @@ export const ALL_FILTER_VALUE = 'all';
 export interface AssetFilter {
   /** 类别代码，`all` 表示不限 */
   category: string;
-  /** 同步状态，`all` 表示不限 */
+  /** 分发状态，`all` 表示不限 */
   status: AssetSyncStatus | typeof ALL_FILTER_VALUE;
 }
 
