@@ -1,12 +1,12 @@
 /**
- * 资产诊断页「四类对象」测试（redesign-asset-lifecycle T16，spec G2）
+ * 资产诊断页测试（refine-ux-p0-p2 T5，spec 03）
  *
  * 断言重点：
- * 1. 未点击「开始诊断」前零调用（不估预算、不诊断、不列技能）
- * 2. 四类分区渲染：整体一致性 / 身份 / 能力目录 / 技能，页面右上「开始诊断」
- * 3. 前三类整批诊断：估预算 → 发起 → 逐资产诊断 → 结果按分区回显
- * 4. 超过确认门槛先二次确认
- * 5. 技能走单条流程：搜索选择 → 诊断（复用 DiagnosisPanel）→ 分发入口
+ * 1. 未点击「开始诊断」前零调用，且页面只有一个主按钮
+ * 2. 一个按钮跑完全部整批对象，结果只出现一次，按严重度排序
+ * 3. 工程话术不在主文案，预算细节收进「本次诊断详情」
+ * 4. 超门槛弹一次确认；失败可只重试失败项；问题可忽略
+ * 5. 技能仍走单条流程
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -146,6 +146,15 @@ beforeEach(() => {
   vi.spyOn(api, 'doctorDiagnose').mockImplementation(({ kind, hubRelativePath }) =>
     Promise.resolve(reportFor(kind, hubRelativePath)),
   );
+  vi.spyOn(api, 'ignoreDiagnosisFinding').mockResolvedValue({
+    ignored: {
+      ruleId: 'DEMO-001',
+      hubRelativePath: 'identity/profile.md',
+      contentHash: 'demo-hash',
+      ignoredAt: '2026-12-01T00:00:00.000Z',
+    },
+    remainingForRule: 0,
+  });
   vi.spyOn(api, 'listSkills').mockResolvedValue({
     total: 1,
     items: [librarySkill],
@@ -170,31 +179,19 @@ beforeEach(() => {
 
 // ---------- 测试 ----------
 
-describe('Diagnosis 四类对象分区（spec G2）', () => {
-  it('未点击「开始诊断」前零调用：不估预算、不诊断、不列技能、不读摘要', async () => {
+describe('Diagnosis 一次跑全（spec 03）', () => {
+  it('未点击前零调用，页面只有一个主按钮「开始诊断」', async () => {
     renderPage();
     await screen.findByRole('heading', { name: '资产诊断' });
-    await waitFor(() => {
-      expect(screen.getByTestId('section-overview')).toBeInTheDocument();
-    });
+
+    expect(screen.getByTestId('start-diagnosis')).toHaveTextContent('开始诊断');
+    expect(screen.queryByTestId('launch-batch')).toBeNull();
     expect(api.estimateBatchDiagnosis).not.toHaveBeenCalled();
     expect(api.doctorDiagnose).not.toHaveBeenCalled();
-    expect(api.doctorEstimate).not.toHaveBeenCalled();
     expect(api.listSkills).not.toHaveBeenCalled();
-    expect(api.getDoctorSummary).not.toHaveBeenCalled();
   });
 
-  it('四类分区渲染：整体一致性 / 身份 / 能力目录 / 技能，右上「开始诊断」按钮', async () => {
-    renderPage();
-    expect(await screen.findByRole('heading', { name: '资产诊断' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '整体一致性' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '身份' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '能力目录' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '技能' })).toBeInTheDocument();
-    expect(screen.getByTestId('start-diagnosis')).toHaveTextContent('开始诊断');
-  });
-
-  it('前三类整批诊断：估预算 → 发起 → 逐资产诊断 → 结果按分区回显', async () => {
+  it('一个按钮跑完全部整批对象，结果只出现一次并按严重度排序', async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByRole('heading', { name: '资产诊断' });
@@ -203,36 +200,43 @@ describe('Diagnosis 四类对象分区（spec G2）', () => {
     expect(api.estimateBatchDiagnosis).toHaveBeenCalledWith({
       kinds: ['identity', 'rule', 'agent', 'command', 'memory'],
     });
-    expect(await screen.findByText(/将调用 2 次/)).toBeInTheDocument();
 
-    await user.click(screen.getByTestId('launch-batch'));
-    await waitFor(() => {
-      expect(api.doctorDiagnose).toHaveBeenCalledTimes(3);
-    });
-    expect(api.doctorDiagnose).toHaveBeenCalledWith({ kind: 'identity', hubRelativePath: 'identity/profile.md' });
-    expect(api.doctorDiagnose).toHaveBeenCalledWith({ kind: 'rule', hubRelativePath: 'rules/lint-rule.md' });
-    expect(api.doctorDiagnose).toHaveBeenCalledWith({ kind: 'memory', hubRelativePath: 'memory/pitfalls.md' });
+    await waitFor(() => expect(api.doctorDiagnose).toHaveBeenCalledTimes(3));
+    expect(await screen.findByTestId('diagnosis-results')).toBeInTheDocument();
+    expect(screen.getByText('检查了 3 类')).toBeInTheDocument();
+    expect(screen.getByText('完成 3 / 共 3 个资产')).toBeInTheDocument();
+    expect(screen.getByText('0 严重 · 3 建议')).toBeInTheDocument();
+    expect(screen.getByText(/诊断完成：3 类检查，3 个问题/)).toBeInTheDocument();
+    expect(screen.getAllByText('缺少描述字段')).toHaveLength(3);
+    expect(screen.getAllByText(/不改会怎样：/)).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: '去修复' })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: '忽略' })).toHaveLength(3);
 
-    // 整体一致性：聚合结果（问题类型 → 资产）
-    const overview = screen.getByTestId('section-overview');
-    expect(await within(overview).findByTestId('batch-diagnosis-results')).toBeInTheDocument();
-    expect(within(overview).getAllByText('在资产库中打开').length).toBe(3);
+    // 分区容器与重复回显已删除
+    expect(screen.queryByTestId('section-overview')).toBeNull();
+    expect(screen.queryByTestId('section-identity')).toBeNull();
+    expect(screen.queryByTestId('section-catalog')).toBeNull();
+    expect(screen.queryByText(/聚合视图/)).toBeNull();
+    expect(screen.queryByText(/按问题类型聚类/)).toBeNull();
+    expect(screen.queryByText(/结果在本区回显/)).toBeNull();
+    expect(screen.queryByText(/暂无诊断通道/)).toBeNull();
+  });
 
-    // 身份分区只回显身份资产
-    const identity = screen.getByTestId('section-identity');
-    expect(within(identity).getByText('identity/profile.md')).toBeInTheDocument();
-    expect(within(identity).queryByText('rules/lint-rule.md')).toBeNull();
+  it('预算与规则集细节收进「本次诊断详情」，不作为主文案', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('heading', { name: '资产诊断' });
+    await user.click(screen.getByTestId('start-diagnosis'));
+    await screen.findByTestId('diagnosis-results');
 
-    // 能力目录分区回显规则与记忆资产
-    const catalog = screen.getByTestId('section-catalog');
-    expect(within(catalog).getByText('rules/lint-rule.md')).toBeInTheDocument();
-    expect(within(catalog).getByText('memory/pitfalls.md')).toBeInTheDocument();
-    expect(within(catalog).queryByText('identity/profile.md')).toBeNull();
+    const detail = screen.getByText(/将调用 2 次/);
+    expect(detail.closest('details')).not.toBeNull();
+    expect(screen.getByText('本次诊断详情')).toBeInTheDocument();
   });
 
   it('预估无资产时提示且不发起诊断', async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'estimateBatchDiagnosis').mockResolvedValue(
+    vi.mocked(api.estimateBatchDiagnosis).mockResolvedValue(
       estimate({ totalAssets: 0, willCall: 0, targets: [] }),
     );
     renderPage();
@@ -240,32 +244,69 @@ describe('Diagnosis 四类对象分区（spec G2）', () => {
 
     await user.click(screen.getByTestId('start-diagnosis'));
     expect(await screen.findByText('当前没有可整批诊断的资产')).toBeInTheDocument();
-    expect(screen.queryByTestId('launch-batch')).toBeNull();
     expect(api.doctorDiagnose).not.toHaveBeenCalled();
   });
 
-  it('超过确认门槛先二次确认，确认后才逐资产诊断', async () => {
+  it('超过确认门槛自动弹一次确认，确认后一次跑完', async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'estimateBatchDiagnosis').mockResolvedValue(
-      estimate({ willCall: 60 }),
-    );
+    vi.mocked(api.estimateBatchDiagnosis).mockResolvedValue(estimate({ willCall: 60 }));
     renderPage();
     await screen.findByRole('heading', { name: '资产诊断' });
 
     await user.click(screen.getByTestId('start-diagnosis'));
-    await user.click(await screen.findByTestId('launch-batch'));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/预计调用模型 60 次/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/这轮检查需要 60 次模型调用/)).toBeInTheDocument();
     expect(api.doctorDiagnose).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole('button', { name: '确认发起' }));
-    await waitFor(() => {
-      expect(api.doctorDiagnose).toHaveBeenCalledTimes(3);
-    });
+    await waitFor(() => expect(api.doctorDiagnose).toHaveBeenCalledTimes(3));
   });
 
-  it('技能走单条流程：搜索选择 → 出现单资产诊断面板，仍不自动诊断', async () => {
+  it('部分失败时显示失败数，可只重试失败项', async () => {
+    const user = userEvent.setup();
+    let failedOnce = false;
+    vi.mocked(api.doctorDiagnose).mockImplementation(({ kind, hubRelativePath }) => {
+      if (hubRelativePath === 'rules/lint-rule.md' && !failedOnce) {
+        failedOnce = true;
+        return Promise.reject(new Error('超时'));
+      }
+      return Promise.resolve(reportFor(kind, hubRelativePath));
+    });
+    renderPage();
+    await screen.findByRole('heading', { name: '资产诊断' });
+
+    await user.click(screen.getByTestId('start-diagnosis'));
+    expect(await screen.findByText(/失败 1/)).toBeInTheDocument();
+    expect(screen.getByText(/超时/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '重试失败的 1 项' }));
+    await waitFor(() => expect(api.doctorDiagnose).toHaveBeenCalledTimes(4));
+    await waitFor(() => {
+      expect(screen.getByText('完成 3 / 共 3 个资产')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/失败 1/)).toBeNull();
+  });
+
+  it('忽略一条问题后从列表移除并调用忽略接口', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('heading', { name: '资产诊断' });
+
+    await user.click(screen.getByTestId('start-diagnosis'));
+    await screen.findByTestId('diagnosis-results');
+    expect(screen.getAllByRole('button', { name: '忽略' })).toHaveLength(3);
+
+    await user.click(screen.getAllByRole('button', { name: '忽略' })[0]);
+    await waitFor(() => expect(api.ignoreDiagnosisFinding).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(screen.getAllByRole('button', { name: '忽略' })).toHaveLength(2);
+    });
+  });
+});
+
+describe('Diagnosis 技能单条流程', () => {
+  it('搜索选择 → 出现单资产诊断面板，仍不自动诊断', async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByRole('heading', { name: '资产诊断' });
@@ -286,11 +327,11 @@ describe('Diagnosis 四类对象分区（spec G2）', () => {
 
   it('技能诊断通过后提供分发入口，打开分发对话框', async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'getDoctorSummary').mockResolvedValue({
+    vi.mocked(api.getDoctorSummary).mockResolvedValue({
       ...summaryNever(),
       aiConfigured: true,
     });
-    vi.spyOn(api, 'doctorDiagnose').mockResolvedValue({
+    vi.mocked(api.doctorDiagnose).mockResolvedValue({
       ...reportFor('skill', 'skills/demo-skill/SKILL.md'),
       overall: 'healthy',
       findings: [],
@@ -307,7 +348,10 @@ describe('Diagnosis 四类对象分区（spec G2）', () => {
     await user.click(within(panel).getByRole('button', { name: '开始诊断' }));
 
     await waitFor(() => {
-      expect(api.doctorDiagnose).toHaveBeenCalledWith({ kind: 'skill', hubRelativePath: 'skills/demo-skill/SKILL.md' });
+      expect(api.doctorDiagnose).toHaveBeenCalledWith({
+        kind: 'skill',
+        hubRelativePath: 'skills/demo-skill/SKILL.md',
+      });
     });
     await user.click(await within(skillSection).findByRole('button', { name: '分发到工具' }));
     expect(await screen.findByText('分发选中 1 个技能')).toBeInTheDocument();
