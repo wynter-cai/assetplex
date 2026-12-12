@@ -239,6 +239,10 @@ export interface ImportResultItem {
   message?: string;
   /** 跳过原因（refine-skill-cards-wizard T13）：当前仅二进制请求合并时给出 */
   skipReason?: 'binary-merge';
+  /** 覆盖已有文件前留下的旧版快照（refine-intake-v2 T3）；未留底时缺省 */
+  snapshot?: { version: number };
+  /** 快照失败时的可读警告，写入照常完成（refine-intake-v2 T3） */
+  snapshotWarning?: string;
 }
 
 /** 导入结果 */
@@ -469,8 +473,8 @@ export interface IdentityVersionDetail extends IdentityVersion {
 
 // ========== 资产版本（redesign-asset-lifecycle T18，spec G3/I2） ==========
 
-/** 版本来源闭集：诊断应用前自动留版 / 回退留当前版 / 手动 */
-export type AssetVersionOrigin = 'diagnosis-apply' | 'restore' | 'manual';
+/** 版本来源闭集：诊断应用前自动留版 / 回退留当前版 / 手动 / 入库覆盖前自动留版 */
+export type AssetVersionOrigin = 'diagnosis-apply' | 'restore' | 'manual' | 'import';
 
 /** 一个资产的整文件快照元信息（正文在版本目录的 content 文件里） */
 export interface AssetVersion {

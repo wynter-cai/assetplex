@@ -453,8 +453,8 @@ export interface AssetListItem extends Asset {
 
 // ========== 资产版本与回退（redesign-asset-lifecycle T18，spec G3/I2） ==========
 
-/** 版本来源闭集：诊断应用前自动留版 / 回退留当前版 / 手动 */
-export type AssetVersionOrigin = 'diagnosis-apply' | 'restore' | 'manual';
+/** 版本来源闭集：诊断应用前自动留版 / 回退留当前版 / 手动 / 入库覆盖前自动留版 */
+export type AssetVersionOrigin = 'diagnosis-apply' | 'restore' | 'manual' | 'import';
 
 /** 一个资产的整文件快照元信息 */
 export interface AssetVersion {

@@ -19,6 +19,7 @@ export const ASSET_VERSION_ORIGIN_LABELS: Record<AssetVersionOrigin, string> = {
   'diagnosis-apply': '诊断留版',
   restore: '回退留版',
   manual: '手动',
+  import: '收纳留版',
 };
 
 function formatTime(iso: string): string {

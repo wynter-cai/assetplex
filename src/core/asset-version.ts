@@ -17,7 +17,7 @@ export const ASSET_VERSION_RETAIN = 10;
 /** 版本号上限：防止损坏目录名把版本号推到不可控范围 */
 const MAX_VERSION = 1_000_000;
 
-const ORIGINS: readonly AssetVersionOrigin[] = ['diagnosis-apply', 'restore', 'manual'];
+const ORIGINS: readonly AssetVersionOrigin[] = ['diagnosis-apply', 'restore', 'manual', 'import'];
 
 /** 版本存储的文件系统抽象：路径相对版本根目录，统一用 `/` 分隔 */
 export interface AssetVersionFs {

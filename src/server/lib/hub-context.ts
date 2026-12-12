@@ -7,6 +7,8 @@ import {
   getAdapter,
 } from '../../core/adapters/registry.js';
 import type { ToolAdapter } from '../../core/adapters/base.js';
+import { snapshotAssetVersion } from '../../core/asset-version.js';
+import { nodeAssetVersionFs } from './node-asset-version-store.js';
 
 /**
  * Hub 应用上下文（单例）
@@ -40,7 +42,15 @@ class HubContext {
   /** 获取 SyncEngine 实例（懒加载） */
   getEngine(): SyncEngine {
     if (!this.engine) {
-      this.engine = new SyncEngine(this.getConfig(), this.getAllAdapters());
+      this.engine = new SyncEngine(this.getConfig(), this.getAllAdapters(), (input) =>
+        snapshotAssetVersion(nodeAssetVersionFs, {
+          hubRelativePath: input.hubTargetPath,
+          content: input.content,
+          origin: 'import',
+          summary: '收纳覆盖前自动留版',
+          now: new Date().toISOString(),
+        }),
+      );
     }
     return this.engine;
   }

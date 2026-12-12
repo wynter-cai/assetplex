@@ -27,6 +27,7 @@ import type {
   ToolInventory,
   ImportRequest,
   ImportResult,
+  ImportResultItem,
 } from './types.js';
 import type { HubConfig } from './config.js';
 import type { ToolAdapter } from './adapters/base.js';
@@ -44,10 +45,23 @@ import { upsertGuidanceBlock } from './guidance.js';
 /** 哨兵：工具被过滤条件排除时返回，plan() 会跳过该工具 */
 const FILTERED_OUT = Symbol('FILTERED_OUT');
 
+/** 覆盖已有文件前的快照入参（refine-intake-v2 T3） */
+export interface ImportSnapshotInput {
+  hubTargetPath: string;
+  content: string;
+}
+
+/**
+ * 快照能力注入点：由调用方（server 层）接到资产版本存储；
+ * core 不认识版本存储实现，未注入时入库就是「不留底」的旧行为。
+ */
+export type ImportSnapshotter = (input: ImportSnapshotInput) => { version: number };
+
 export class SyncEngine {
   constructor(
     private hubConfig: HubConfig,
     private adapters: ToolAdapter[] = getAllAdapters(),
+    private snapshotter?: ImportSnapshotter,
   ) {}
 
   /**
@@ -371,6 +385,9 @@ export class SyncEngine {
       items: [],
     };
 
+    // 同批次同一路径只留一次旧版快照，保留最初内容（refine-intake-v2 T3）
+    const snapshotted = new Set<string>();
+
     for (const item of request.items) {
       try {
         // 二进制资产（图标、字体等）走字节写入：一律 utf-8 会把字节读坏
@@ -414,12 +431,14 @@ export class SyncEngine {
           });
           result.created++;
         } else if (item.strategy === 'overwrite') {
-          // 覆盖
+          // 覆盖前先留旧版：写完就找不回来了（refine-intake-v2 T3）
+          const snapshotFields = this.snapshotBeforeOverwrite(item.hubTargetPath, existing.content, snapshotted);
           writeHubFile(item.hubTargetPath, contentToWrite);
           result.items.push({
             tool: item.tool,
             hubTargetPath: item.hubTargetPath,
             status: 'overwritten',
+            ...snapshotFields,
           });
           result.overwritten++;
         } else if (item.strategy === 'merge') {
@@ -428,11 +447,13 @@ export class SyncEngine {
           const merged = draft !== undefined && draft.trim() !== ''
             ? { content: draft }
             : mergeFile(item.hubTargetPath, contentToWrite, existing.content, item.tool);
+          const snapshotFields = this.snapshotBeforeOverwrite(item.hubTargetPath, existing.content, snapshotted);
           writeHubFile(item.hubTargetPath, merged.content);
           result.items.push({
             tool: item.tool,
             hubTargetPath: item.hubTargetPath,
             status: 'merged',
+            ...snapshotFields,
           });
           result.merged++;
         } else {
@@ -457,6 +478,29 @@ export class SyncEngine {
     }
 
     return result;
+  }
+
+  /**
+   * 覆盖已有文件前留一次旧版快照（refine-intake-v2 T3）
+   *
+   * 同批次同一路径只留一次，保留最初旧版；快照失败只记警告，不阻断写入（spec 04 S2）。
+   */
+  private snapshotBeforeOverwrite(
+    hubTargetPath: string,
+    currentContent: string,
+    seen: Set<string>,
+  ): Pick<ImportResultItem, 'snapshot' | 'snapshotWarning'> {
+    if (this.snapshotter === undefined) return {};
+    if (seen.has(hubTargetPath)) return {};
+    seen.add(hubTargetPath);
+    try {
+      const saved = this.snapshotter({ hubTargetPath, content: currentContent });
+      return { snapshot: { version: saved.version } };
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      log.warn(`入库覆盖前留版失败（${hubTargetPath}）：${reason}`);
+      return { snapshotWarning: `旧版快照未保存：${reason}` };
+    }
   }
 
   /**
