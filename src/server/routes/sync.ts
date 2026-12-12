@@ -10,6 +10,7 @@ import { buildScanInventoryResponse } from '../../core/onboarding-insights.js';
 import { backupSyncTargets } from '../../core/sync-backup.js';
 import { getHubRoot } from '../../utils/paths.js';
 import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import type { ImportRequest, ImportResult, SyncResult } from '../../core/types.js';
 
 export const syncRoutes = new Hono();
@@ -197,6 +198,75 @@ syncRoutes.get('/diff', async (c) => {
     hubContent,
     sourcePath,
     hubTargetPath,
+  });
+});
+
+/** 单侧最大对比行数，超出只返回前 N 行并标记截断 */
+const DIFF_PAIR_MAX_LINES = 800;
+
+interface DiffPairSide {
+  content: string;
+  truncated: boolean;
+}
+
+/** 只读读取一侧内容；不存在的路径由调用方先行校验 */
+function readDiffPairSide(filePath: string): DiffPairSide | null {
+  try {
+    const lines = readFileSync(filePath, 'utf-8').split('\n');
+    if (lines.length <= DIFF_PAIR_MAX_LINES) {
+      return { content: lines.join('\n'), truncated: false };
+    }
+    return { content: lines.slice(0, DIFF_PAIR_MAX_LINES).join('\n'), truncated: true };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 只读对比两个绝对路径的文件（重名决策台：两个工具各有一版，refine-intake-v2 T2）
+ *
+ * 两个路径都必须是用户目录下的绝对路径，越界 403；任一不存在 404；全程不写盘。
+ */
+syncRoutes.get('/diff-pair', async (c) => {
+  const leftPath = c.req.query('leftPath');
+  const rightPath = c.req.query('rightPath');
+  if (!leftPath || !rightPath) {
+    return c.json({ error: '缺少 leftPath 或 rightPath 参数' }, 400);
+  }
+
+  const { existsSync } = await import('node:fs');
+  const { homedir } = await import('node:os');
+  const { resolve, isAbsolute, sep } = await import('node:path');
+
+  if (!isAbsolute(leftPath) || !isAbsolute(rightPath)) {
+    return c.json({ error: '路径必须是绝对路径' }, 403);
+  }
+
+  const home = resolve(homedir());
+  const inHome = (target: string): boolean =>
+    target === home || target.startsWith(home.endsWith(sep) ? home : `${home}${sep}`);
+
+  const left = resolve(leftPath);
+  const right = resolve(rightPath);
+  if (!inHome(left) || !inHome(right)) {
+    return c.json({ error: '路径必须在用户目录范围内' }, 403);
+  }
+  if (!existsSync(left) || !existsSync(right)) {
+    return c.json({ error: '对比文件不存在' }, 404);
+  }
+
+  const leftSide = readDiffPairSide(left);
+  const rightSide = readDiffPairSide(right);
+  if (leftSide === null || rightSide === null) {
+    return c.json({ error: '无法读取对比文件内容' }, 500);
+  }
+
+  return c.json({
+    leftPath: left,
+    rightPath: right,
+    leftContent: leftSide.content,
+    rightContent: rightSide.content,
+    truncated: { left: leftSide.truncated, right: rightSide.truncated },
   });
 });
 
