@@ -129,7 +129,8 @@ describe('Assets 装配视图与工具切换', () => {
     expect(await screen.findByTestId('assembly-view')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: '资产查看' })).toBeInTheDocument();
     expect(api.getAssembly).toHaveBeenCalledWith('vault');
-    const switcher = within(screen.getByRole('group', { name: '查看工具' }));
+    expect(screen.getByText('我的资产箱 = 完整来源；某个工具 = 它启动时实际读到的顺序')).toBeInTheDocument();
+    const switcher = within(screen.getByRole('group', { name: '装配视角' }));
     expect(switcher.getByRole('button', { name: '我的资产箱' })).toHaveAttribute('aria-pressed', 'true');
     expect(switcher.getByRole('button', { name: 'demo-tool' })).toBeInTheDocument();
     expect(switcher.queryByRole('button', { name: 'disabled-tool' })).not.toBeInTheDocument();
@@ -150,7 +151,7 @@ describe('Assets 装配视图与工具切换', () => {
     renderAssets();
     await screen.findByTestId('assembly-view');
 
-    const switcher = within(screen.getByRole('group', { name: '查看工具' }));
+    const switcher = within(screen.getByRole('group', { name: '装配视角' }));
     expect(switcher.getAllByRole('button')).toHaveLength(1);
     expect(screen.getByText('连接工具后可看到各工具的实际装载顺序')).toBeInTheDocument();
   });

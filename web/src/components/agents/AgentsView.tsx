@@ -46,7 +46,7 @@ function AgentCard({ agent, active, onSelect }: { agent: AgentInfo; active: bool
   );
 }
 
-/** 详情面板改为独立组件（AgentDetail.tsx）：我的库子代理支持编辑/删除/分发分发 */
+/** 详情面板改为独立组件（AgentDetail.tsx）：我的库子代理支持编辑/删除/分发同步 */
 
 /** 子代理盘点主视图（在资产库 /vault/agent 下渲染） */
 export function AgentsView(): JSX.Element {

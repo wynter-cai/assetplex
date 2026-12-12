@@ -1,9 +1,9 @@
 /**
  * 子代理详情面板：元信息 + 定义文件内容
  * 权限矩阵（spec: add-skill-agent-write-management）：
- * - tool=hub（我的库）→ 编辑/删除/分发分发
+ * - tool=hub（我的库）→ 编辑/删除/分发同步
  * - 内置 Persona → 只读，无任何操作
- * - 插件/Expert/工具目录自建 → 只读，仅分发分发
+ * - 插件/Expert/工具目录自建 → 只读，仅分发同步
  */
 
 import { useState } from 'react';

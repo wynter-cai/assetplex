@@ -38,7 +38,7 @@ function useGovernancePending(): number | null {
 /**
  * 侧栏（redesign-asset-lifecycle T4，spec A1）
  *
- * 主区只剩四项单链接：资产收纳 / 资产查看 / 资产诊断 / 分发分发。
+ * 主区只剩四项单链接：资产收纳 / 资产查看 / 资产诊断 / 分发同步。
  * 类别筛选已下沉到资产查看页内，侧栏不再有动态类别子项。
  */
 export function Sidebar({ drawerOpen = false, onClose }: SidebarProps = {}): JSX.Element {

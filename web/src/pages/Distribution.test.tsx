@@ -1,5 +1,5 @@
 /**
- * 分发分发合并页测试（redesign-asset-lifecycle T13-2）
+ * 分发同步合并页测试（redesign-asset-lifecycle T13-2）
  *
  * spec: specs/asset-lifecycle.spec.md Scenario H1
  * 断言重点：上半已连接工具卡（连接状态 / 各类别分发数 / 能力支持），
@@ -119,7 +119,7 @@ beforeEach(() => {
   vi.mocked(api.runSync).mockResolvedValue({ results: [] } as never);
 });
 
-describe('分发分发页 · 已连接工具卡（spec H1 上半）', () => {
+describe('分发同步页 · 已连接工具卡（spec H1 上半）', () => {
   it('已连接工具成卡展示连接状态，未连接工具不进卡区并如实计数', async () => {
     renderPage();
     expect(await screen.findByTestId('distribution-tool-card-trae-cn')).toBeInTheDocument();
@@ -164,7 +164,7 @@ describe('分发分发页 · 已连接工具卡（spec H1 上半）', () => {
   });
 });
 
-describe('分发分发页 · 待分发清单与一键分发（spec H1 下半）', () => {
+describe('分发同步页 · 待分发清单与一键分发（spec H1 下半）', () => {
   it('待分发清单渲染逐工具条目与动作说明', async () => {
     renderPage();
     const section = await screen.findByTestId('distribution-pending');
@@ -351,7 +351,7 @@ describe('分发口径与文案（refine-ux-p0-p2 T6）', () => {
   });
 });
 
-describe('分发分发页 · 工具连接管理入口（spec H1）', () => {
+describe('分发同步页 · 工具连接管理入口（spec H1）', () => {
   it('连接管理入口指向 /distribution/tools，页面自身不再占一级导航', async () => {
     renderPage();
     const link = await screen.findByRole('link', { name: /工具连接管理/ });

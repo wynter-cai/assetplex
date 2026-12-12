@@ -1,6 +1,6 @@
 /**
  * 技能详情面板：元信息 + 副本位置 + SKILL.md 原文
- * 我的库（inLibrary=true）技能提供 编辑/删除/分发分发；未入库技能只读、仅分发分发并提供收藏入口。
+ * 我的库（inLibrary=true）技能提供 编辑/删除/分发同步；未入库技能只读、仅分发同步并提供收藏入口。
  * spec: add-skill-agent-write-management / refactor-skill-origin-taxonomy
  */
 

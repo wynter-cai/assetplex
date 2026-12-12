@@ -1,5 +1,5 @@
 /**
- * 「分发分发」按钮 + 工具选择对话框（技能/子代理详情共用）
+ * 「分发同步」按钮 + 工具选择对话框（技能/子代理详情共用）
  *
  * 调用既有 POST /api/sync/run（支持 ?tool=a&tool=b 指定目标工具），
  * 完成后展示每个目标工具的成功/失败结果。
@@ -144,7 +144,7 @@ function ToolPicker({
   );
 }
 
-/** 分发分发入口按钮（含工具选择对话框） */
+/** 分发同步入口按钮（含工具选择对话框） */
 export function SyncDistribute({ onSynced }: SyncDistributeProps): JSX.Element {
   const [open, setOpen] = useState(false);
 

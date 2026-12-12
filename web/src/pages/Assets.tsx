@@ -171,8 +171,8 @@ export default function Assets(): JSX.Element {
         >
           <section aria-label="工具切换" className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-medium text-muted-foreground">查看工具</span>
-              <div role="group" aria-label="查看工具" className="flex flex-wrap gap-2">
+              <span className="mr-1 text-xs font-medium text-muted-foreground">装配视角</span>
+              <div role="group" aria-label="装配视角" className="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   size="sm"
@@ -185,6 +185,9 @@ export default function Assets(): JSX.Element {
                 {toolOptions}
               </div>
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              我的资产箱 = 完整来源；某个工具 = 它启动时实际读到的顺序
+            </p>
             {toolsQuery.isLoading && <p role="status" className="mt-2 text-xs text-muted-foreground">正在读取工具列表…</p>}
             {tools !== undefined && connectedTools.length === 0 && (
               <p className="mt-2 text-xs text-muted-foreground">连接工具后可看到各工具的实际装载顺序</p>

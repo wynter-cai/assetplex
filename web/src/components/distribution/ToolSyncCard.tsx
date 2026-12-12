@@ -1,5 +1,5 @@
 /**
- * 分发分发页 · 已连接工具卡（redesign-asset-lifecycle T13-2，spec H1 上半）
+ * 分发同步页 · 已连接工具卡（redesign-asset-lifecycle T13-2，spec H1 上半）
  *
  * 三块信息都取服务端口径：连接状态来自 /tools，各类别分发数来自 /tools/:name/detail
  * 的三口径计数，能力支持来自 /distributions/tools 的类别矩阵。读不到就明说，不用 0 冒充。
