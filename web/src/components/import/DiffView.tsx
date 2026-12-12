@@ -1,11 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle, RotateCcw } from 'lucide-react';
 
-interface Props {
+/** 工具侧 vs 资产箱（原用法）：hubTargetPath 为库内相对路径 */
+interface HubModeProps {
   sourcePath: string;
   hubTargetPath: string;
+  leftPath?: never;
+  rightPath?: never;
+  leftLabel?: string;
+  rightLabel?: string;
 }
+
+/** 两个绝对路径对比（收纳重名决策台：两个工具各有一版） */
+interface PairModeProps {
+  leftPath: string;
+  rightPath: string;
+  sourcePath?: never;
+  hubTargetPath?: never;
+  leftLabel?: string;
+  rightLabel?: string;
+}
+
+type Props = HubModeProps | PairModeProps;
 
 interface DiffLine {
   type: 'same' | 'added' | 'removed' | 'modified-old' | 'modified-new';
@@ -146,12 +163,29 @@ function lineNumClass(type: DiffLine['type']): string {
   }
 }
 
-export function DiffView({ sourcePath, hubTargetPath }: Props) {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['diff', sourcePath, hubTargetPath],
-    queryFn: () => api.getDiff(sourcePath, hubTargetPath),
+export function DiffView(props: Props) {
+  const pair = 'leftPath' in props && props.leftPath !== undefined;
+  const hubProps = props as HubModeProps;
+  const pairProps = props as PairModeProps;
+  const leftLabel = props.leftLabel ?? (pair ? 'A 版' : '工具文件（新内容）');
+  const rightLabel = props.rightLabel ?? (pair ? 'B 版' : '库内文件（当前内容）');
+
+  const hubQuery = useQuery({
+    queryKey: ['diff', hubProps.sourcePath, hubProps.hubTargetPath],
+    queryFn: () => api.getDiff(hubProps.sourcePath, hubProps.hubTargetPath),
+    enabled: !pair,
     staleTime: 60_000,
   });
+  const pairQuery = useQuery({
+    queryKey: ['diff-pair', pairProps.leftPath, pairProps.rightPath],
+    queryFn: () => api.getDiffPair(pairProps.leftPath, pairProps.rightPath),
+    enabled: pair,
+    staleTime: 60_000,
+  });
+
+  const isLoading = pair ? pairQuery.isLoading : hubQuery.isLoading;
+  const error = pair ? pairQuery.error : hubQuery.error;
+  const refetch = pair ? pairQuery.refetch : hubQuery.refetch;
 
   if (isLoading) {
     return (
@@ -164,17 +198,36 @@ export function DiffView({ sourcePath, hubTargetPath }: Props) {
 
   if (error) {
     return (
-      <div className="flex items-center gap-2 text-destructive py-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-destructive py-2 text-sm">
         <AlertCircle className="h-4 w-4" />
-        加载失败: {(error as Error).message}
+        <span>差异读取失败：{error instanceof Error ? error.message : String(error)}</span>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 rounded-sm text-xs underline underline-offset-4"
+          onClick={() => void refetch()}
+        >
+          <RotateCcw className="h-3 w-3" />
+          重试
+        </button>
       </div>
     );
   }
 
-  if (!data) return null;
+  if (pair ? pairQuery.data === undefined : hubQuery.data === undefined) return null;
 
-  const sourceLines = data.sourceContent.split('\n');
-  const hubLines = data.hubContent ? data.hubContent.split('\n') : [];
+  const leftContent = pair
+    ? (pairQuery.data?.leftContent ?? '')
+    : (hubQuery.data?.sourceContent ?? '');
+  const rightContent = pair
+    ? (pairQuery.data?.rightContent ?? '')
+    : (hubQuery.data?.hubContent ?? '');
+  const truncated =
+    pair && pairQuery.data !== undefined && (pairQuery.data.truncated.left || pairQuery.data.truncated.right)
+      ? '内容过长，仅显示截断后的内容'
+      : null;
+
+  const sourceLines = leftContent.split('\n');
+  const hubLines = rightContent === '' ? [] : rightContent.split('\n');
   const diffLines = computeDiff(sourceLines, hubLines);
 
   if (diffLines.length === 0) {
@@ -212,13 +265,16 @@ export function DiffView({ sourcePath, hubTargetPath }: Props) {
       <div className="flex bg-muted">
         <div className="flex-1 px-3 py-1.5 text-info font-medium border-r flex items-center gap-1.5">
           <span className="inline-block w-2 h-2 rounded-full bg-info" />
-          工具文件（新内容）
+          {leftLabel}
         </div>
         <div className="flex-1 px-3 py-1.5 text-success font-medium flex items-center gap-1.5">
           <span className="inline-block w-2 h-2 rounded-full bg-success" />
-          库内文件（当前内容）
+          {rightLabel}
         </div>
       </div>
+      {truncated !== null && (
+        <p className="border-b bg-warning-soft px-3 py-1.5 text-[11px] text-warning">{truncated}</p>
+      )}
       {/* 行内容 */}
       <div className="max-h-72 overflow-y-auto">
         {diffLines.map((line, idx) => (

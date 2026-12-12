@@ -113,4 +113,6 @@
 
 - `web/src/components/intake/ConflictDecision.test.tsx` 覆盖上述 7 个 Scenario
 - `src/server/routes/sync.ts` 的 `diff-pair` 有单测：正常对比、越界 403、文件不存在 404
-- 复用 `DiffView` 与 `ArbitrationPanel`，不新写差异渲染与仲裁调用
+- 复用 `DiffView`（扩展 pair 模式）；仲裁沿用 `POST /api/arbitration`（与 `ArbitrationPanel` 同一条调用通道，零写入），
+  决策台不新写差异渲染、不新写仲裁请求逻辑。`ArbitrationPanel` 自带的建议卡不再叠加到决策台，
+  因为合并只能有一个入口（4.2）——两套合并按钮并列会让用户不知道点哪个。

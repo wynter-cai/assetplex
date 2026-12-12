@@ -252,6 +252,15 @@ export interface DiffContent {
   hubTargetPath: string;
 }
 
+/** 两个工具各有一版时的只读对比（GET /api/sync/diff-pair） */
+export interface DiffPairContent {
+  leftPath: string;
+  rightPath: string;
+  leftContent: string;
+  rightContent: string;
+  truncated: { left: boolean; right: boolean };
+}
+
 // ========== 首页 Overview 类型 ==========
 
 export type FrontendCategory = 'identity' | 'skill' | 'rule' | 'mcp';

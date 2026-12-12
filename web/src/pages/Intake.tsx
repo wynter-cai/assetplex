@@ -16,6 +16,7 @@ import { IntakeCollectStep } from '@/components/intake/IntakeCollectStep';
 import { IntakeDoneStep } from '@/components/intake/IntakeDoneStep';
 import { IntakeActionBar } from '@/components/intake/IntakeActionBar';
 import { PendingConflictDialog } from '@/components/intake/PendingConflictDialog';
+import type { DecisionOutcome } from '@/components/intake/ConflictDecision';
 import { api } from '@/lib/api';
 import { friendlyAssetName } from '@/lib/asset-name';
 import {
@@ -36,6 +37,7 @@ import type {
   ImportItem,
   ImportResult,
   IntakeDecision,
+  OnboardingInsightCopy,
   OnboardingInsights,
   OnboardingToolSummary,
   ToolInventory,
@@ -57,6 +59,10 @@ interface IntakeState {
   skipped: Set<string>;
   choices: Map<string, ConflictChoice>;
   kept: Map<string, string>;
+  /** 两版都留的自定义文件名：itemKey -> hubTargetPath */
+  renames: Map<string, string>;
+  /** 已确认的合并草案：groupKey -> 内容 */
+  drafts: Map<string, string>;
   writing: boolean;
   result: ImportResult | null;
   attempted: ImportItem[];
@@ -81,6 +87,8 @@ function emptyState(over: Partial<IntakeState> = {}): IntakeState {
     skipped: new Set<string>(),
     choices: new Map<string, ConflictChoice>(),
     kept: new Map<string, string>(),
+    renames: new Map<string, string>(),
+    drafts: new Map<string, string>(),
     writing: false,
     result: null,
     attempted: [],
@@ -124,8 +132,10 @@ export default function Intake(): JSX.Element {
       skipped: state.skipped,
       choices: state.choices,
       kept: state.kept,
+      renames: state.renames,
+      drafts: state.drafts,
     }),
-    [state.decisions, state.skipped, state.choices, state.kept],
+    [state.decisions, state.skipped, state.choices, state.kept, state.renames, state.drafts],
   );
 
   const runScan = async (): Promise<void> => {
@@ -228,28 +238,52 @@ export default function Intake(): JSX.Element {
     }));
   }, [state.tools, state.inventories]);
 
+  const copiesFor = useMemo(() => {
+    const map = new Map<string, OnboardingInsightCopy[]>();
+    for (const group of state.insights?.duplicateGroups ?? []) {
+      map.set(group.hubTargetPath, group.copies ?? []);
+    }
+    return (group: ConflictGroup): OnboardingInsightCopy[] | undefined => map.get(group.key);
+  }, [state.insights]);
+
   const displayNameOf = (tool: string): string =>
     state.tools.find((entry) => entry.toolId === tool)?.displayName ??
     state.inventories.find((entry) => entry.toolName === tool)?.displayName ??
     tool;
 
-  const resolve = (
-    group: ConflictGroup,
-    choice: ConflictChoice,
-    keptKey?: string,
-  ): void => {
+  const decide = (group: ConflictGroup, outcome: DecisionOutcome): void => {
     setState((prev) => {
       const choices = new Map(prev.choices);
-      choices.set(group.key, choice);
+      choices.set(group.key, outcome.choice);
       const kept = new Map(prev.kept);
+      const drafts = new Map(prev.drafts);
+      const renames = new Map(prev.renames);
       const selected = new Set(prev.selected);
       group.versions.forEach((row) => selected.delete(row.key));
-      if (choice === 'keep' && keptKey !== undefined) {
-        kept.set(group.key, keptKey);
-        selected.add(keptKey);
+
+      if (outcome.keptKey !== undefined) kept.set(group.key, outcome.keptKey);
+      else kept.delete(group.key);
+
+      if (outcome.choice === 'merge') {
+        if (outcome.keptKey !== undefined) selected.add(outcome.keptKey);
+        // 未采纳草案时必须清空：落盘只走机械合并，不落 AI 内容
+        if (outcome.mergeDraft !== undefined) drafts.set(group.key, outcome.mergeDraft);
+        else drafts.delete(group.key);
+      } else {
+        drafts.delete(group.key);
       }
-      if (choice === 'both') group.versions.forEach((row) => selected.add(row.key));
-      return { ...prev, choices, kept, selected };
+
+      if (outcome.choice === 'both') {
+        for (const row of group.versions) {
+          selected.add(row.key);
+          const path = outcome.renames?.get(row.key);
+          if (path !== undefined && path.trim() !== '') renames.set(row.key, path);
+        }
+      } else {
+        group.versions.forEach((row) => renames.delete(row.key));
+      }
+
+      return { ...prev, choices, kept, drafts, renames, selected };
     });
   };
 
@@ -259,9 +293,15 @@ export default function Intake(): JSX.Element {
       choices.delete(group.key);
       const kept = new Map(prev.kept);
       kept.delete(group.key);
+      const drafts = new Map(prev.drafts);
+      drafts.delete(group.key);
+      const renames = new Map(prev.renames);
       const selected = new Set(prev.selected);
-      group.versions.forEach((row) => selected.delete(row.key));
-      return { ...prev, choices, kept, selected };
+      group.versions.forEach((row) => {
+        selected.delete(row.key);
+        renames.delete(row.key);
+      });
+      return { ...prev, choices, kept, drafts, renames, selected };
     });
   };
 
@@ -402,7 +442,7 @@ export default function Intake(): JSX.Element {
   const failures = result === null ? [] : result.items.filter((item) => item.status === 'error');
   const newlyAdded = result === null ? 0 : result.created + result.merged + result.overwritten;
   const decidedGroups = Array.from(state.choices.values()).filter(
-    (choice) => choice === 'keep' || choice === 'both',
+    (choice) => choice === 'keep' || choice === 'both' || choice === 'merge',
   ).length;
   const doneStats = [
     { label: '本次新收进', value: newlyAdded },
@@ -457,11 +497,11 @@ export default function Intake(): JSX.Element {
           alreadyByTool={alreadyByTool}
           choices={state.choices}
           kept={state.kept}
+          drafts={state.drafts}
+          copiesFor={copiesFor}
           displayNameOf={displayNameOf}
           focusKey={focusKey}
-          onKeep={(group, row) => resolve(group, 'keep', row.key)}
-          onBoth={(group) => resolve(group, 'both')}
-          onSkip={(group) => resolve(group, 'skip')}
+          onDecide={decide}
           onReset={resetGroup}
         />
       )}

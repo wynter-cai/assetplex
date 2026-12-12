@@ -9,10 +9,10 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { friendlyAssetName } from '@/lib/asset-name';
-import type { ConflictChoice, ConflictGroup, ItemRow } from '@/lib/intake-plan';
-import type { OnboardingInsightGroup } from '@/types/api';
+import { ConflictDecision, type DecisionOutcome } from './ConflictDecision';
+import type { ConflictChoice, ConflictGroup } from '@/lib/intake-plan';
+import type { OnboardingInsightCopy, OnboardingInsightGroup } from '@/types/api';
 
 /** 一次最多铺开几组差异，其余折叠成一行 */
 const MAX_ROWS = 4;
@@ -56,11 +56,11 @@ export function MultiCopyList({
   alreadyByTool,
   choices,
   kept,
+  drafts,
+  copiesFor,
   displayNameOf,
   focusKey,
-  onKeep,
-  onBoth,
-  onSkip,
+  onDecide,
   onReset,
 }: {
   /** 内容有差异、需要人决定的重名组 */
@@ -73,12 +73,13 @@ export function MultiCopyList({
   alreadyByTool: Array<{ tool: string; count: number }>;
   choices: Map<string, ConflictChoice>;
   kept: Map<string, string>;
+  /** 已确认的合并草案：groupKey -> 内容 */
+  drafts: Map<string, string>;
+  copiesFor: (group: ConflictGroup) => OnboardingInsightCopy[] | undefined;
   displayNameOf: (tool: string) => string;
   /** 由「先处理 N 组重名」「回去先处理」触发：展开并滚到该组 */
   focusKey: string | null;
-  onKeep: (group: ConflictGroup, row: ItemRow) => void;
-  onBoth: (group: ConflictGroup) => void;
-  onSkip: (group: ConflictGroup) => void;
+  onDecide: (group: ConflictGroup, outcome: DecisionOutcome) => void;
   onReset: (group: ConflictGroup) => void;
 }): JSX.Element {
   const [openKeys, setOpenKeys] = useState<string[]>([]);
@@ -98,12 +99,6 @@ export function MultiCopyList({
     setOpenKeys((keys) => (keys.includes(key) ? keys.filter((entry) => entry !== key) : [...keys, key]));
   };
 
-  /** 工具显示名已带「版」时不重复叠加（TRAE 中国版 / WorkBuddy 版） */
-  const keepLabel = (tool: string): string => {
-    const name = displayNameOf(tool);
-    return name.endsWith('版') ? `保留 ${name}` : `保留 ${name} 版`;
-  };
-
   const visible = groups.slice(0, MAX_ROWS);
   const rest = groups.slice(MAX_ROWS);
   const inboxCount = alreadyByTool.reduce((sum, entry) => sum + entry.count, 0);
@@ -116,8 +111,18 @@ export function MultiCopyList({
       const keptTool = group.versions.find((row) => row.key === key)?.item.tool;
       return `已保留 ${keptTool === undefined ? '' : displayNameOf(keptTool)}（覆盖箱内同名，旧版已存快照）`;
     }
+    if (choice === 'merge') {
+      return drafts.has(group.key)
+        ? '已合并：草案已确认，写入 1 项 · 旧版已存快照'
+        : '已合并：本次为程序合并，写入 1 项 · 旧版已存快照';
+    }
     if (choice === 'both') return '两版都留：已分别改名，各自收进一份，旧版不做覆盖';
     return '本次跳过';
+  };
+
+  const decide = (group: ConflictGroup, outcome: DecisionOutcome): void => {
+    onDecide(group, outcome);
+    setOpenKeys((keys) => keys.filter((key) => key !== group.key));
   };
 
   return (
@@ -221,45 +226,15 @@ export function MultiCopyList({
                 )}
 
                 {open && (
-                  <div className="space-y-2 px-4 pb-3">
-                    <ul className="space-y-1">
-                      {group.versions.map((row) => (
-                        <li
-                          key={row.key}
-                          className="flex flex-wrap items-center gap-x-2 text-12 text-muted-foreground"
-                        >
-                          <span className="font-medium text-foreground">
-                            {displayNameOf(row.item.tool)}
-                          </span>
-                          <span className="tabular-nums">{row.item.size} B</span>
-                          <span className="truncate font-mono text-[11px]">
-                            {row.item.relativePath}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {group.versions.map((row) => (
-                        <Button
-                          key={row.key}
-                          size="sm"
-                          variant="outline"
-                          onClick={() => onKeep(group, row)}
-                        >
-                          {keepLabel(row.item.tool)}
-                        </Button>
-                      ))}
-                      <Button size="sm" variant="outline" onClick={() => onBoth(group)}>
-                        两版都留（改名后都收进来）
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => onSkip(group)}>
-                        跳过这组
-                      </Button>
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">
-                      保留某版会覆盖箱内同名文件，旧版先存一份快照，可在系统设置 → 版本与回退里找回。
-                    </p>
-                  </div>
+                  <ConflictDecision
+                    group={group}
+                    displayNameOf={displayNameOf}
+                    copies={copiesFor(group)}
+                    choice={choice}
+                    keptKey={kept.get(group.key)}
+                    draft={drafts.get(group.key)}
+                    onDecide={(outcome) => decide(group, outcome)}
+                  />
                 )}
               </div>
             );

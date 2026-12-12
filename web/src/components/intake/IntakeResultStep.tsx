@@ -8,9 +8,11 @@
 import { CheckCircle2 } from 'lucide-react';
 import { AssetCompositionCard } from './AssetCompositionCard';
 import { MultiCopyList } from './MultiCopyList';
+import type { DecisionOutcome } from './ConflictDecision';
 import { ONB_TITLE } from '@/components/onboarding/ScreenFrame';
-import type { ConflictChoice, ConflictGroup, ItemRow } from '@/lib/intake-plan';
+import type { ConflictChoice, ConflictGroup } from '@/lib/intake-plan';
 import type {
+  OnboardingInsightCopy,
   OnboardingInsightGroup,
   ToolInventory,
 } from '@/types/api';
@@ -24,11 +26,11 @@ export function IntakeResultStep({
   alreadyByTool,
   choices,
   kept,
+  drafts,
+  copiesFor,
   displayNameOf,
   focusKey,
-  onKeep,
-  onBoth,
-  onSkip,
+  onDecide,
   onReset,
 }: {
   inventories: ToolInventory[];
@@ -39,11 +41,11 @@ export function IntakeResultStep({
   alreadyByTool: Array<{ tool: string; count: number }>;
   choices: Map<string, ConflictChoice>;
   kept: Map<string, string>;
+  drafts: Map<string, string>;
+  copiesFor: (group: ConflictGroup) => OnboardingInsightCopy[] | undefined;
   displayNameOf: (tool: string) => string;
   focusKey: string | null;
-  onKeep: (group: ConflictGroup, row: ItemRow) => void;
-  onBoth: (group: ConflictGroup) => void;
-  onSkip: (group: ConflictGroup) => void;
+  onDecide: (group: ConflictGroup, outcome: DecisionOutcome) => void;
   onReset: (group: ConflictGroup) => void;
 }): JSX.Element {
   const installed = inventories.filter((tool) => tool.installed);
@@ -80,11 +82,11 @@ export function IntakeResultStep({
             alreadyByTool={alreadyByTool}
             choices={choices}
             kept={kept}
+            drafts={drafts}
+            copiesFor={copiesFor}
             displayNameOf={displayNameOf}
             focusKey={focusKey}
-            onKeep={onKeep}
-            onBoth={onBoth}
-            onSkip={onSkip}
+            onDecide={onDecide}
             onReset={onReset}
           />
         </div>

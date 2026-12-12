@@ -18,7 +18,8 @@ import type {
 } from '@/types/api';
 
 export type IntakeBucket = 'collect' | 'already' | 'conflict' | 'skip';
-export type ConflictChoice = 'keep' | 'both' | 'skip';
+/** 重名组的四个结论：保留某版 / 合并 / 两版都留 / 跳过 */
+export type ConflictChoice = 'keep' | 'merge' | 'both' | 'skip';
 
 export interface IntakeContext {
   decisions: Map<string, IntakeDecision>;
@@ -26,6 +27,10 @@ export interface IntakeContext {
   choices: Map<string, ConflictChoice>;
   /** 重名组选中的版本：groupKey -> itemKey */
   kept: Map<string, string>;
+  /** 两版都留时的自定义文件名：itemKey -> hubTargetPath */
+  renames: Map<string, string>;
+  /** 用户确认过的合并草案：groupKey -> 内容（未确认时不出现） */
+  drafts: Map<string, string>;
 }
 
 export interface ItemRow {
@@ -45,6 +50,8 @@ export interface CollectPlan {
   collect: boolean;
   path: string;
   strategy?: ConflictStrategy;
+  /** 仅 strategy==='merge' 且用户已确认草案时出现（spec 02 Scenario 7 的信任边界） */
+  mergeDraft?: string;
 }
 
 export function itemKey(item: DiscoveredItem): string {
@@ -61,6 +68,8 @@ export function emptyContext(): IntakeContext {
     skipped: new Set<string>(),
     choices: new Map<string, ConflictChoice>(),
     kept: new Map<string, string>(),
+    renames: new Map<string, string>(),
+    drafts: new Map<string, string>(),
   };
 }
 
@@ -164,7 +173,7 @@ export function suffixedPath(item: DiscoveredItem, taken: Set<string> = new Set(
   return candidate;
 }
 
-/** 单条资产的收进计划：是否收、落到哪、是否覆盖 */
+/** 单条资产的收进计划：是否收、落到哪、是否覆盖 / 合并 */
 export function planFor(item: DiscoveredItem, ctx: IntakeContext): CollectPlan {
   const bucket = bucketFor(item, ctx);
   if (bucket === 'collect') return { collect: true, path: item.hubTargetPath };
@@ -175,13 +184,23 @@ export function planFor(item: DiscoveredItem, ctx: IntakeContext): CollectPlan {
   if (choice === 'keep' && ctx.kept.get(groupKey) === itemKey(item)) {
     return { collect: true, path: item.hubTargetPath, strategy: 'overwrite' };
   }
+  if (choice === 'merge' && ctx.kept.get(groupKey) === itemKey(item)) {
+    const draft = ctx.drafts.get(groupKey);
+    return {
+      collect: true,
+      path: item.hubTargetPath,
+      strategy: 'merge',
+      // 未采纳草案时显式不带 mergeDraft：落盘走机械合并，不落 AI 内容
+      ...(draft !== undefined && draft.trim() !== '' ? { mergeDraft: draft } : {}),
+    };
+  }
   if (choice === 'both') {
-    return { collect: true, path: suffixedPath(item) };
+    return { collect: true, path: ctx.renames.get(itemKey(item)) ?? suffixedPath(item) };
   }
   return { collect: false, path: item.hubTargetPath };
 }
 
-/** 组装入库请求；两版都留时保证同组后缀不撞名 */
+/** 组装入库请求；两版都留时保证同组后缀不撞名，用户改过名时以改后为准 */
 export function buildImportItems(
   items: DiscoveredItem[],
   ctx: IntakeContext,
@@ -194,10 +213,12 @@ export function buildImportItems(
     if (!selected.has(key)) continue;
     const plan = planFor(item, ctx);
     if (!plan.collect) continue;
+    const isRenamed = ctx.renames.has(key);
     const path =
-      bucketFor(item, ctx) === 'conflict' && plan.strategy === undefined
+      bucketFor(item, ctx) === 'conflict' && plan.strategy === undefined && !isRenamed
         ? suffixedPath(item, taken)
         : plan.path;
+    taken.add(path);
     result.push({
       tool: item.tool,
       absolutePath: item.absolutePath,
@@ -206,6 +227,7 @@ export function buildImportItems(
       conflict: item.conflict,
       binary: item.binary,
       ...(plan.strategy !== undefined ? { strategy: plan.strategy } : {}),
+      ...(plan.mergeDraft !== undefined ? { mergeDraft: plan.mergeDraft } : {}),
     });
   }
   return result;

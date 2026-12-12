@@ -13,6 +13,7 @@ import type {
   ImportItem,
   ImportResult,
   DiffContent,
+  DiffPairContent,
   OverviewData,
   ActivityListResponse,
   ActivityType,
@@ -246,6 +247,11 @@ export const api = {
   getDiff: (sourcePath: string, hubTargetPath: string) =>
     request<DiffContent>(
       `/sync/diff?sourcePath=${encodeURIComponent(sourcePath)}&hubTargetPath=${encodeURIComponent(hubTargetPath)}`,
+    ),
+  /** 两个绝对路径只读对比（收纳重名决策台：两个工具各有一版） */
+  getDiffPair: (leftPath: string, rightPath: string) =>
+    request<DiffPairContent>(
+      `/sync/diff-pair?leftPath=${encodeURIComponent(leftPath)}&rightPath=${encodeURIComponent(rightPath)}`,
     ),
 
   // Files
