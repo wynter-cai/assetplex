@@ -242,6 +242,11 @@ describe('资产收纳 · 第 2 步 结果（Scenario 2 / 3 / 4 / 10）', () => 
     expect(screen.getByTestId('composition-skill').textContent).toContain('2');
     expect(screen.getByTestId('composition-memory').textContent).toContain('0');
     expect(screen.getByTestId('composition-agent').textContent).toContain('0');
+
+    // 只读清单：看得见这次到底收哪些，但不提供勾选
+    fireEvent.click(screen.getByRole('button', { name: /查看这次要收进的 3 项/ }));
+    expect(await screen.findByText('identity/profile.md')).toBeDefined();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
   it('多处维护：一致组自动合并、差异组逐行给出、其余与已在箱内折叠', async () => {
@@ -337,7 +342,7 @@ describe('资产收纳 · 第 2 步 结果（Scenario 2 / 3 / 4 / 10）', () => 
     await enterResultStep();
 
     expect(await screen.findByText('同一份资产在多处维护')).toBeDefined();
-    expect(screen.getByText('1 组内容一致，已自动合并（只留一份）')).toBeDefined();
+    expect(screen.getByText('1 组内容一致，箱内已有一份，不重复写入')).toBeDefined();
     expect(screen.getByText('其余 1 组未展开，可在资产库中查看')).toBeDefined();
     expect(screen.getByText('2 项已在箱内（点击查看）')).toBeDefined();
     expect(screen.getAllByText('有差异 · 2 版').length).toBeGreaterThan(0);

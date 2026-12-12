@@ -7,11 +7,13 @@
 
 import { CheckCircle2 } from 'lucide-react';
 import { AssetCompositionCard } from './AssetCompositionCard';
+import { CollectPreview } from './CollectPreview';
 import { MultiCopyList } from './MultiCopyList';
 import type { DecisionOutcome } from './ConflictDecision';
 import { ONB_TITLE } from '@/components/onboarding/ScreenFrame';
 import type { ConflictChoice, ConflictGroup } from '@/lib/intake-plan';
 import type {
+  ImportItem,
   OnboardingInsightCopy,
   OnboardingInsightGroup,
   ToolInventory,
@@ -30,6 +32,7 @@ export function IntakeResultStep({
   copiesFor,
   displayNameOf,
   focusKey,
+  planned,
   onDecide,
   onReset,
 }: {
@@ -45,6 +48,8 @@ export function IntakeResultStep({
   copiesFor: (group: ConflictGroup) => OnboardingInsightCopy[] | undefined;
   displayNameOf: (tool: string) => string;
   focusKey: string | null;
+  /** 本次将要写入的条目（只读展示用） */
+  planned: ImportItem[];
   onDecide: (group: ConflictGroup, outcome: DecisionOutcome) => void;
   onReset: (group: ConflictGroup) => void;
 }): JSX.Element {
@@ -91,6 +96,8 @@ export function IntakeResultStep({
           />
         </div>
       )}
+
+      {total > 0 && <CollectPreview items={planned} />}
 
       {total > 0 && (
         <p className="flex items-start gap-2 text-12 leading-relaxed text-muted-foreground">

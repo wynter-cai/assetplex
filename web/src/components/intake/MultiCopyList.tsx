@@ -154,7 +154,7 @@ export function MultiCopyList({
 
       {consistentGroups.length > 0 && (
         <Fold
-          label={`${consistentGroups.length} 组内容一致，已自动合并（只留一份）`}
+          label={`${consistentGroups.length} 组内容一致，箱内已有一份，不重复写入`}
           open={showConsistent}
           onToggle={() => setShowConsistent((value) => !value)}
         >

@@ -215,6 +215,8 @@ export default function Intake(): JSX.Element {
   const selectedCount = allItems.filter(
     (item) => state.selected.has(itemKey(item)) && planFor(item, ctx).collect,
   ).length;
+  /** 只读清单与真正落盘共用同一份计划，避免「看的」和「写的」不一致 */
+  const planned = buildImportItems(allItems, ctx, state.selected);
   const alreadyCount = rows.filter((row) => row.bucket === 'already').length;
   const installedCount = state.inventories.filter((tool) => tool.installed).length;
   const totalAssets = allItems.length;
@@ -501,6 +503,7 @@ export default function Intake(): JSX.Element {
           copiesFor={copiesFor}
           displayNameOf={displayNameOf}
           focusKey={focusKey}
+          planned={planned}
           onDecide={decide}
           onReset={resetGroup}
         />

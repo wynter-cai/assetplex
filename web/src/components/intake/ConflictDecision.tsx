@@ -77,6 +77,7 @@ export function ConflictDecision({
   const [pair, setPair] = useState<[number, number]>([0, group.versions.length > 1 ? 1 : 0]);
   const [stage, setStage] = useState<MergeStage>('idle');
   const [draftText, setDraftText] = useState('');
+  const [rationale, setRationale] = useState('');
   const [mergeNote, setMergeNote] = useState('');
   const [renames, setRenames] = useState<Map<string, string>>(() => defaultRenames(group));
   const [showBoth, setShowBoth] = useState(false);
@@ -112,6 +113,7 @@ export function ConflictDecision({
       });
       if (result.decision === 'merge' && result.mergedContent !== undefined) {
         setDraftText(result.mergedContent);
+        setRationale(result.rationale);
         setStage('draft');
         return;
       }
@@ -273,6 +275,11 @@ export function ConflictDecision({
           <p className="text-12 text-muted-foreground">
             合并后内容（未落盘）· {mergeKindLabel('ai')}
           </p>
+          {rationale !== '' && (
+            <p className="text-[11px] leading-relaxed text-muted-foreground" data-testid="merge-rationale">
+              模型理由：{rationale}
+            </p>
+          )}
           <Textarea
             aria-label="合并后内容（未落盘）"
             value={draftText}

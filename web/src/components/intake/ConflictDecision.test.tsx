@@ -124,7 +124,7 @@ describe('Scenario 1：内容一致的重名组自动处理', () => {
       />,
     );
 
-    expect(screen.getByText('1 组内容一致，已自动合并（只留一份）')).toBeDefined();
+    expect(screen.getByText('1 组内容一致，箱内已有一份，不重复写入')).toBeDefined();
     expect(screen.queryByRole('button', { name: /查看详情/ })).toBeNull();
     expect(screen.queryByRole('button', { name: '合并' })).toBeNull();
   });
@@ -244,6 +244,7 @@ describe('Scenario 4：五个动作', () => {
     await waitFor(() => expect(api.arbitrate).toHaveBeenCalledTimes(1));
     const textarea = await screen.findByLabelText('合并后内容（未落盘）');
     expect((textarea as HTMLTextAreaElement).value).toContain('line-c');
+    expect(screen.getByTestId('merge-rationale').textContent).toContain('两份内容互补');
     expect(onDecide).not.toHaveBeenCalled();
 
     fireEvent.change(textarea, { target: { value: 'line-a\nline-b' } });

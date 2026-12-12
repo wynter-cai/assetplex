@@ -26,6 +26,7 @@ import { ModelAdvancedCards } from '@/components/settings/ModelAdvancedCards';
 import { SettingsSectionNav, SETTINGS_SECTIONS } from '@/components/settings/SettingsSectionNav';
 import { toast } from '@/lib/toast-store';
 import { errorMessage } from '@/lib/error-message';
+import { settingsSectionFromHash } from '@/lib/settings-hash';
 import { APP_VERSION } from '@/lib/app-version';
 import { STRATEGY_OPTIONS } from '@/lib/sync-strategy-labels';
 import { AUTO_RECHECK_KEY } from '@/components/doctor/DiagnosisPanel';
@@ -123,8 +124,11 @@ export default function Settings(): JSX.Element {
   // 深链：收纳完成页的「回退本次写入」直接落到「版本与回退」分组
   useEffect(() => {
     if (!draft) return;
-    const target = window.location.hash.replace(/^#/, '').replace(/^settings-/, '');
-    if (target === '' || !SETTINGS_SECTIONS.some((section) => section.id === target)) return;
+    const target = settingsSectionFromHash(
+      window.location.hash,
+      SETTINGS_SECTIONS.map((section) => section.id),
+    );
+    if (target === null) return;
     document.getElementById(`settings-${target}`)?.scrollIntoView?.({ block: 'start' });
   }, [draft]);
 
