@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { friendlyAssetName } from '@/lib/asset-name';
 import type { ItemRow, ToolGroup } from '@/lib/intake-plan';
 import type { DiscoveredCategory } from '@/types/api';
 
@@ -57,7 +58,9 @@ export function ToolGroupCard({
 
       {visible.length > 0 && (
         <div className="space-y-1 px-4 pb-2">
-          {visible.map((row) => (
+          {visible.map((row) => {
+            const display = friendlyAssetName(row.item.hubTargetPath, row.item.tool, row.item.category);
+            return (
             <label key={row.key} className="flex flex-wrap items-center gap-3 rounded-md px-1 py-1.5 text-sm hover:bg-muted/50">
               <input
                 type="checkbox"
@@ -65,15 +68,21 @@ export function ToolGroupCard({
                 checked={selected.has(row.key)}
                 onChange={() => onToggle(row)}
               />
-              <span className="font-medium">{row.item.relativePath}</span>
+              <span className="font-medium">{display.title}</span>
               <span className="text-xs text-muted-foreground">
                 {categoryLabel(row.item.category)}
               </span>
+              {display.originalName !== null && (
+                <span className="w-full pl-7 font-mono text-[11px] text-muted-foreground select-text">
+                  {display.originalName}
+                </span>
+              )}
               {reasonFor(row) !== undefined && (
                 <span className="w-full pl-7 text-xs text-muted-foreground">{reasonFor(row)}</span>
               )}
             </label>
-          ))}
+            );
+          })}
         </div>
       )}
 
