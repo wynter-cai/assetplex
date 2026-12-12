@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetPlex · 高保真 v4（资产收纳改版）</title>
+<style>
+  /* ===== token 全部沿用 hifi-v3 ===== */
+  :root {
+    --bg: #F7F8FA;
+    --card: #FFFFFF;
+    --line: #E6E8EE;
+    --line-2: #D3D7E0;
+    --ink: #101828;
+    --ink-2: #475467;
+    --ink-3: #98A2B3;
+    --blue: #2563EB;
+    --blue-dark: #1D4ED8;
+    --blue-soft: #EFF4FF;
+    --green: #067647;
+    --green-soft: #ECFDF3;
+    --amber: #B54708;
+    --amber-soft: #FFFAEB;
+    --red: #B42318;
+    --red-soft: #FEF3F2;
+    --violet: #6941C6;
+    --violet-soft: #F4F0FF;
+    --r: 8px;
+    --r-card: 12px;
+    --font: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
+
+  .app { display: grid; grid-template-columns: 216px minmax(0,1fr); grid-template-rows: 56px minmax(0,1fr); height: 100vh; }
+
+  /* ===== 顶栏 ===== */
+  .top { grid-column: 1/-1; display: flex; align-items: center; gap: 18px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 9px; width: 180px; flex: none; }
+  .bmark { width: 26px; height: 26px; border-radius: 7px; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .bname { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .gsearch { flex: 1; max-width: 480px; height: 34px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 0 11px; color: var(--ink-3); font-size: 13px; }
+  .gsearch:hover { border-color: var(--blue); background: var(--card); }
+  .gsearch .kbd { margin-left: auto; font: 11px var(--mono); border: 1px solid var(--line-2); background: var(--card); border-radius: 4px; padding: 1px 6px; }
+  .avatar { width: 28px; height: 28px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 12px; font-weight: 600; margin-left: auto; }
+
+  /* ===== 侧栏（第四项：分发同步） ===== */
+  .side { background: var(--card); border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; min-height: 0; grid-row: 2 / span 2; }
+  .nav-lab { font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .04em; padding: 14px 10px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r); color: var(--ink-2); font-size: 13px; }
+  .nav-item .ic { width: 15px; height: 15px; flex: none; opacity: .55; }
+  .nav-item:hover { background: var(--bg); }
+  .nav-item.on { background: var(--blue-soft); color: var(--blue); font-weight: 500; }
+  .nav-item.on .ic { opacity: 1; }
+  .nav-badge { margin-left: auto; font-size: 11px; background: var(--red-soft); color: var(--red); border-radius: 999px; padding: 1px 7px; font-weight: 500; }
+  .side-foot { margin-top: auto; }
+  .side-foot .ver { font-size: 11px; color: var(--ink-3); padding: 12px 10px 2px; font-family: var(--mono); letter-spacing: -.01em; }
+
+  /* ===== 主区 ===== */
+  .main { min-width: 0; min-height: 0; overflow-y: auto; padding: 22px 28px 20px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .h1 { font-size: 22px; font-weight: 650; letter-spacing: -.015em; }
+  .sub { font-size: 13px; color: var(--ink-2); margin-top: 5px; }
+
+  .btn { border: 1px solid var(--line-2); border-radius: var(--r); padding: 6px 13px; font-size: 13px; background: var(--card); white-space: nowrap; transition: .12s; }
+  .btn:hover { border-color: var(--blue); color: var(--blue); }
+  .btn.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.pri:hover { background: var(--blue-dark); border-color: var(--blue-dark); color: #fff; }
+  .btn.lg { padding: 10px 20px; font-size: 14px; font-weight: 500; border-radius: 10px; }
+  .btn.sm { font-size: 12px; padding: 4px 10px; }
+  .btn.ghost { border-style: dashed; color: var(--ink-3); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:disabled:hover { border-color: var(--line-2); color: inherit; }
+  .btn.pri:disabled:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+  .btn[aria-disabled="true"]:hover { border-color: var(--line-2); color: inherit; }
+
+  .tag { display: inline-flex; align-items: center; font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--ink-2); background: var(--card); white-space: nowrap; }
+  .tag.ok { background: var(--green-soft); border-color: transparent; color: var(--green); }
+  .tag.warn { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+  .tag.bad { background: var(--red-soft); border-color: transparent; color: var(--red); }
+  .tag.blue { background: var(--blue-soft); border-color: transparent; color: var(--blue); }
+  .tag.violet { background: var(--violet-soft); border-color: transparent; color: var(--violet); }
+  .tag.gray { background: var(--bg); border-color: transparent; color: var(--ink-2); }
+  .mono { font: 11px var(--mono); color: var(--ink-3); }
+
+  /* ===== 步骤条 ===== */
+  .wz-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 16px; }
+  .wz-step { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); }
+  .wz-step b { width: 20px; height: 20px; border-radius: 999px; background: var(--line); color: var(--ink-2); display: grid; place-items: center; font-size: 11px; font-weight: 600; flex: none; }
+  .wz-step.done { color: var(--ink-2); cursor: pointer; }
+  .wz-step.done b { background: var(--green); color: #fff; }
+  .wz-step.done:hover { color: var(--blue); }
+  .wz-step.on { color: var(--blue); font-weight: 500; cursor: default; }
+  .wz-step.on b { background: var(--blue); color: #fff; }
+  .wz-step.lock { cursor: not-allowed; }
+  .wz-step-line { flex: 1; max-width: 70px; min-width: 18px; height: 1px; background: var(--line-2); }
+  .wz-step.lock + .wz-step-line { background: var(--line); }
+
+  .wstage { display: none; }
+  .wstage.on { display: block; }
+
+  /* ===== 卡片壳 ===== */
+  .stage { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 24px 26px 22px; }
+  .stage-t { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  .stage-d { font-size: 13px; color: var(--ink-2); margin-top: 6px; line-height: 1.65; }
+  .scan-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid #F2F4F7; }
+  .scan-row:first-child { border-top: 0; }
+  .scan-ic { width: 30px; height: 30px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--ink-2); flex: none; }
+  .scan-n { font-size: 13px; font-weight: 500; }
+  .scan-p { font: 11px var(--mono); color: var(--ink-3); margin-top: 2px; }
+  .scan-c { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+  .scan-c b { color: var(--ink); font-weight: 600; }
+  .bar { width: 96px; height: 5px; border-radius: 999px; background: var(--bg); overflow: hidden; flex: none; }
+  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 999px; }
+
+  /* ===== 第 1 步 ===== */
+  /* ===== 第 1 步 · 读取本机工具 ===== */
+  .s1-eyebrow { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); }
+  .s1-eyebrow i { width: 6px; height: 6px; border-radius: 999px; background: var(--blue); flex: none; }
+  .s1-title { font-size: 22px; font-weight: 650; letter-spacing: -.015em; margin-top: 8px; }
+  .s1-sub { font-size: 14px; line-height: 1.65; color: var(--ink-2); margin-top: 6px; }
+  .s1-pane { margin-top: 18px; }
+  .s1-pane .pane-h { padding-bottom: 12px; }
+  .spin { width: 11px; height: 11px; border-radius: 999px; border: 1.5px solid var(--line-2); border-top-color: var(--blue); display: inline-block; animation: spin .7s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .trow { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #F2F4F7; }
+  .trow:first-child { border-top: 0; }
+  .trow-m { min-width: 0; flex: 1; }
+  .trow-n { display: block; font-size: 13px; font-weight: 500; }
+  .trow-p { display: block; font: 11px var(--mono); color: var(--ink-3); margin-top: 2px; word-break: break-all; }
+  .trow-s { flex: none; font-size: 12px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 6px; }
+  .trow-s.ok { color: var(--ink-2); }
+  .trow-s .chk { width: 14px; height: 14px; border-radius: 999px; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-size: 9px; }
+  .s1-sum { display: none; align-items: baseline; gap: 6px; margin-top: 14px; padding: 12px 15px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
+  .s1-sum.on { display: flex; }
+  .s1-sum b { font-size: 24px; font-weight: 650; letter-spacing: -.02em; line-height: 1; }
+  .s1-sum span { font-size: 12px; color: var(--ink-3); }
+  .s1-sum .sp { flex: 1; }
+  .s1-sum .nn { font-size: 11.5px; color: var(--ink-2); }
+  .bar-wait { font-size: 13px; color: var(--ink-3); padding: 0 2px; }
+
+  /* ===== 第 2 步：双栏 ===== */
+  .grid2 { display: grid; grid-template-columns: .72fr 1.28fr; gap: 14px; align-items: start; }
+  .grid3 { display: grid; grid-template-columns: 1.32fr .68fr; gap: 14px; align-items: start; min-width: 0; }
+  .pane { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); min-width: 0; }
+  .pane-h { display: flex; align-items: center; gap: 8px; padding: 14px 16px 0; }
+  .pane-t { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .pane-h .sp { flex: 1; }
+  .pane-b { padding: 14px 16px 16px; }
+
+  .bigmark { display: flex; align-items: baseline; gap: 6px; margin-top: 12px; }
+  .bigmark b { font-size: 34px; font-weight: 650; letter-spacing: -.03em; line-height: 1; }
+  .bigmark span { font-size: 12px; color: var(--ink-3); }
+  .cat { margin-top: 16px; }
+  .cat:first-of-type { margin-top: 16px; }
+  .cat-h { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+  .cat-h .ci { width: 13px; height: 13px; color: var(--ink-3); display: inline-flex; flex: none; }
+  .cat-h .ci svg { width: 13px; height: 13px; }
+  .cat-h .n { font-weight: 600; color: var(--ink); }
+  .cat-h .c { color: var(--ink-2); font-size: 12px; }
+  .cat-h .p { margin-left: auto; font: 11px var(--mono); color: var(--ink-3); }
+  .cat-bar { height: 4px; border-radius: 999px; background: var(--bg); margin-top: 7px; overflow: hidden; }
+  .cat-bar i { display: block; height: 100%; border-radius: 999px; min-width: 3px; }
+  .legend-note { font-size: 11px; color: var(--ink-3); margin-top: 16px; padding-top: 12px; border-top: 1px solid #F2F4F7; line-height: 1.6; }
+
+  .legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); padding: 12px 16px 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend em { width: 7px; height: 7px; border-radius: 999px; font-style: normal; }
+  .legend .c1 { background: var(--amber); }
+  .legend .c2 { background: var(--green); }
+  .legend .c3 { background: var(--ink-3); }
+
+  /* 虚线折叠行 */
+  .fold { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px dashed var(--line-2); border-radius: var(--r); padding: 9px 12px; font-size: 12px; color: var(--ink-2); margin-top: 10px; transition: .12s; }
+  .fold:hover { border-color: var(--blue); color: var(--blue); background: #FCFDFF; }
+  .fold .tick { color: var(--green); font-weight: 600; }
+  .fold .sp { flex: 1; }
+  .fold .arr { color: var(--ink-3); font-size: 11px; }
+  .fold-body { display: none; border: 1px dashed var(--line-2); border-top: 0; border-radius: 0 0 var(--r) var(--r); margin-top: -4px; padding: 8px 12px 10px; }
+  .fold-body.on { display: block; }
+  .ro-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); padding: 4px 0; }
+  .ro-item .d { width: 4px; height: 4px; border-radius: 999px; background: var(--line-2); flex: none; }
+  .ro-item .m { margin-left: auto; font: 11px var(--mono); color: var(--ink-3); }
+
+  /* ===== 重名组 ===== */
+  .glist { margin-top: 12px; }
+  .grp { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
+  .grp + .grp { margin-top: 8px; }
+  .grp.exp { border-color: var(--line-2); }
+  .grp.flash { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .page-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .toast { position: fixed; right: 24px; bottom: 84px; background: var(--ink); color: #fff; border-radius: 10px; padding: 11px 15px; font-size: 13px; box-shadow: 0 10px 30px rgba(16,24,40,.25); display: none; z-index: 60; max-width: 340px; }
+  .toast.on { display: block; }
+  .modal { display: none; position: fixed; inset: 0; z-index: 80; padding: 24px; }
+  .modal.on { display: grid; place-items: center; }
+  .modal-mask { position: absolute; inset: 0; background: rgba(16,24,40,.42); }
+  .modal-card { position: relative; width: 100%; max-width: 480px; background: var(--card); border-radius: var(--r-card); padding: 20px 22px; box-shadow: 0 24px 64px rgba(16,24,40,.24); }
+  .m-t { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  .m-p { font-size: 12.5px; color: var(--ink-2); margin-top: 8px; line-height: 1.65; }
+  .m-list { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--r); background: #FCFCFD; padding: 9px 12px; display: grid; gap: 5px; }
+  .m-item { display: flex; align-items: center; gap: 7px; font: 11.5px var(--mono); color: var(--ink-2); }
+  .m-item i { width: 4px; height: 4px; border-radius: 999px; background: var(--amber); flex: none; }
+  .m-act { display: flex; align-items: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .m-act .sp { flex: 1; }
+  .grp-h { display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; }
+  .grp.exp .grp-h { border-bottom: 1px solid #F2F4F7; }
+  .grp-l1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grp-l1 .sp { flex: 1; min-width: 8px; }
+  .grp-l2 { min-width: 0; }
+  .grp-nm { min-width: 0; flex: 1 1 220px; }
+  .grp-t { display: block; font-size: 13px; font-weight: 600; letter-spacing: -.005em; }
+  .grp-s { display: block; font: 11px var(--mono); color: var(--ink-3); margin-top: 3px; word-break: break-all; }
+  .grp-body { display: none; padding: 0 14px 14px; }
+  .grp.exp .grp-body { display: block; }
+  .grp-h .tag { flex: none; }
+
+  .cps { display: grid; gap: 6px; margin-top: 12px; }
+  .cp { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; background: #FCFCFD; min-width: 0; flex-wrap: wrap; }
+  .cp-t { font-size: 12.5px; font-weight: 600; flex: none; }
+  .cp-m { font-size: 11px; color: var(--ink-2); flex: none; }
+  .cp-p { font: 11px var(--mono); color: var(--ink-3); margin-left: auto; flex: 1 1 150px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+  /* 并排 diff */
+  .df-cap { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-3); margin-top: 14px; }
+  .df-cap i { flex: 1; height: 1px; background: #F2F4F7; }
+  .df { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .df-col { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--card); min-width: 0; }
+  .df-h { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #FCFCFD; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; }
+  .df-h .mono { margin-left: auto; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .df-body { font: 11.5px/1.75 var(--mono); color: var(--ink-2); padding: 4px 0; }
+  .df-l { display: flex; align-items: flex-start; gap: 6px; padding: 1px 10px 1px 0; border-left: 2px solid transparent; white-space: pre-wrap; word-break: break-word; }
+  .df-l u { text-decoration: none; width: 13px; text-align: center; flex: none; color: var(--ink-3); font-family: var(--font); }
+  .df-l.own { background: var(--green-soft); border-left-color: #6CC28F; color: var(--green); }
+  .df-l.own u { color: #4CA173; }
+  .df-more { padding: 6px 10px; font: 10.5px var(--font); color: var(--ink-3); border-top: 1px solid #F2F4F7; }
+
+  /* 动作区 */
+  .act { margin-top: 14px; padding-top: 13px; border-top: 1px solid #F2F4F7; }
+  .act-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .act-row .sp { flex: 1; }
+  .act-row .link.skip { margin-left: auto; }
+  .act-note { font-size: 11.5px; color: var(--ink-2); margin-top: 10px; line-height: 1.6; }
+  .link { font-size: 11.5px; color: var(--ink-2); text-decoration: none; cursor: pointer; }
+  .link:hover { color: var(--blue); text-decoration: underline; }
+  .link.weak { color: var(--ink-3); font-size: 11px; }
+  .link-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .link-row .sp { flex: 1; }
+
+  /* 合并过程 */
+  .mrg { margin-top: 12px; }
+  .mrg-tip { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); background: var(--blue-soft); border-radius: var(--r); padding: 9px 12px; }
+  .mrg-tip .dotp { width: 6px; height: 6px; border-radius: 999px; background: var(--blue); flex: none; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  .prev { display: none; margin-top: 10px; }
+  .prev.on { display: block; }
+  .prev-h { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
+  .prev-t { font-size: 12px; font-weight: 600; }
+  .prev-h .sp { flex: 1; }
+  .prev-ta { width: 100%; min-height: 156px; resize: vertical; border: 1px solid var(--line-2); border-radius: 9px; padding: 10px 12px; font: 11.5px/1.8 var(--mono); color: var(--ink); background: #FCFCFD; }
+  .prev-act { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+  /* 结论行 */
+  .verdict { display: none; align-items: flex-start; gap: 8px; padding: 1px 0 2px; font-size: 12.5px; color: var(--ink-2); }
+  .verdict.on { display: flex; }
+  .verdict .vok { width: 16px; height: 16px; border-radius: 999px; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-size: 10px; flex: none; margin-top: 1px; }
+  .verdict .sp { flex: 1; }
+  .verdict .link { flex: none; white-space: nowrap; }
+  .grp.done .grp-bench { display: none; }
+  .grp-bench { padding: 0 14px 14px; display: none; }
+  .grp.exp:not(.done) .grp-bench { display: block; }
+
+  /* ===== 第 2 步开场 / 说明 / 工具链 ===== */
+  .s2-open { margin-bottom: 16px; }
+  .s2-sub { font-size: 14px; line-height: 1.65; color: var(--ink-2); margin-top: 6px; }
+  .pane-note { font-size: 13px; color: var(--ink-2); padding: 8px 16px 0; line-height: 1.6; }
+  .grp-chain { display: block; font: 11px var(--mono); color: var(--ink-2); }
+  .act-lead { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .act-lead .link { font-size: 12.5px; color: var(--ink-2); text-decoration: underline; }
+  .act-lead .link:hover { color: var(--blue); }
+  .act-lead .note { font-size: 10.5px; color: var(--ink-3); }
+  .wr-foot { display: none; margin-top: 10px; font-size: 11.5px; color: var(--ink-3); line-height: 1.6; }
+  .wr-foot.on { display: block; }
+  .s4-sub { font-size: 14px; line-height: 1.65; margin-top: 6px; }
+  .s3-sub { font-size: 14px; color: var(--ink-2); margin-top: 6px; line-height: 1.65; }
+
+  /* ===== 底部行动条 ===== */
+  .actbar { grid-column: 2; border-top: 1px solid var(--line); background: var(--card); padding: 11px 28px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .actbar .sp { flex: 1; }
+  .actbar .status { font-size: 12.5px; color: var(--ink-2); }
+  .actbar .status b { font-weight: 600; color: var(--ink); }
+  .actbar .act-end { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .actbar .demo { font-size: 10.5px; color: var(--ink-3); border: 1px dashed var(--line-2); border-radius: 6px; padding: 2px 7px; }
+  .actbar .demo:hover { color: var(--violet); border-color: var(--violet); }
+
+  /* ===== 第 3 步 ===== */
+  .wr-h { display: flex; align-items: flex-start; gap: 10px; }
+  .wr-h .sp { flex: 1; }
+  .stage-t.sm { font-size: 15px; }
+  .wr-hero { display: flex; align-items: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .wr-hero b { font-size: 34px; font-weight: 650; letter-spacing: -.03em; line-height: 1; }
+  .wr-hero span { font-size: 12px; color: var(--ink-3); padding-bottom: 3px; }
+  .wr-hero .rt { margin-left: auto; font-size: 11.5px; color: var(--ink-2); padding-bottom: 3px; }
+  .wr-track { height: 6px; border-radius: 999px; background: var(--bg); margin-top: 12px; overflow: hidden; }
+  .wr-track i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--blue); transition: width .22s linear; }
+  .wr-track i.ok { background: var(--green); }
+  .wr-meta { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--ink-3); }
+  .wr-meta .sp { flex: 1; }
+  .wr-hero { display: none; }
+  .wr-hero.on { display: flex; }
+  .wr-track { display: none; }
+  .wr-track.on { display: block; }
+  .wr-meta { display: none; }
+  .wr-meta.on { display: flex; }
+  .wr-done { display: none; margin-top: 16px; }
+  .wr-done.on { display: block; }
+  .wr-ok { font-size: 13px; color: var(--green); font-weight: 500; }
+  .wr-ok b { font-weight: 650; }
+  .wr-cnt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .wr-c { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; }
+  .wr-c b { display: block; font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+  .wr-c span { font-size: 11px; color: var(--ink-3); }
+  .wr-c.bad b { color: var(--red); }
+  .wr-c.ok b { color: var(--green); }
+  .wr-fail { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11.5px; color: var(--ink-2); background: var(--red-soft); border-radius: var(--r); padding: 8px 11px; }
+  .wr-fail .sp { flex: 1; }
+  .wr-fail .mono { color: var(--ink-2); }
+  .wr-skip { display: none; align-items: center; gap: 8px; margin-top: 10px; font-size: 11.5px; color: var(--amber); background: var(--amber-soft); border-radius: var(--r); padding: 8px 11px; }
+  .wr-skip.on { display: flex; }
+
+  .pane-gray { background: #FBFBFC; }
+  .g-item { display: flex; gap: 9px; padding: 11px 0; border-top: 1px solid #F2F4F7; font-size: 12px; color: var(--ink-2); line-height: 1.6; }
+  .g-item:first-child { border-top: 0; padding-top: 4px; }
+  .g-item b { color: var(--ink); font-weight: 600; }
+  .g-ck { width: 15px; height: 15px; border-radius: 999px; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-size: 9px; flex: none; margin-top: 2px; }
+
+  /* ===== 第 4 步 ===== */
+  .s4-card { max-width: 760px; margin: 0 auto; }
+  .s4-hero { display: flex; align-items: center; gap: 12px; }
+  .s4-ic { width: 34px; height: 34px; border-radius: 999px; background: var(--green-soft); color: var(--green); display: grid; place-items: center; flex: none; }
+  .s4-ic svg { width: 17px; height: 17px; }
+  .s4-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 4px; }
+  .s4-c { border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px; }
+  .s4-c b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+  .s4-c span { font-size: 11.5px; color: var(--ink-3); }
+  .s4-out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #F2F4F7; }
+  .s4-out .sp { flex: 1; }
+  .btn.fill { background: #F2F4F7; border-color: transparent; color: var(--ink); }
+  .btn.fill:hover { background: #E9ECF2; border-color: transparent; color: var(--ink); }
+  .s4-roll { display: flex; margin-top: 12px; }
+  .s4-note { font-size: 11.5px; color: var(--ink-3); margin-top: 12px; line-height: 1.6; }
+
+  @media (min-width: 901px) {
+    .grid2 > .pane:first-child { position: sticky; top: 0; }
+  }
+  @media (max-width: 1100px) {
+    .df { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 56px 1fr auto; }
+    .side { display: none; }
+    .actbar { grid-column: 1; padding: 10px 14px; }
+    .main { padding: 16px 14px 18px; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .df { grid-template-columns: 1fr; }
+    .s4-grid, .wr-cnt { grid-template-columns: repeat(2, 1fr); }
+    .s4-out { grid-template-columns: 1fr; }
+    .s1-title { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><div class="bmark">A</div><div class="bname">AssetPlex</div></div>
+    <button class="gsearch" type="button">搜索资产、工具和命令<span class="kbd">Ctrl K</span></button>
+    <div class="avatar">用户</div>
+  </header>
+
+  <aside class="side" id="side">
+    <div class="nav-lab">工作区</div>
+    <button class="nav-item on" type="button"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5.5 8 2l6 3.5v5L8 14l-6-3.5z"/><path d="M2 5.5 8 9l6-3.5M8 9v5"/></svg>资产收纳</button>
+    <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6.5h12"/></svg>资产查看</button>
+    <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3M8 11.5v.5"/></svg>资产诊断</button>
+    <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 6a5 5 0 0 0-8.5-2M3 10a5 5 0 0 0 8.5 2"/><path d="M13 2.5V6H9.5M3 13.5V10h3.5"/></svg>分发同步</button>
+    <div class="nav-lab">系统</div>
+    <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>系统设置</button>
+    <div class="side-foot">
+      <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 5.5v3M8 10v.5"/></svg>新手引导</button>
+      <div class="ver">AssetPlex v0.2.0</div>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="wrap">
+      <div class="page-h">
+        <div>
+          <h1 class="h1">资产收纳</h1>
+          <p class="sub">工具会换，资产不该跟着消失。收进本机一个独立文件夹，换工具、换电脑都带得走。</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding-top:4px">
+          <span class="tag warn" id="pendingTag" style="display:none">3 组待你决定</span>
+        </div>
+      </div>
+
+      <div class="wz-head" id="wzSteps">
+        <button class="wz-step" data-goto="1" type="button"><b>1</b>盘点</button>
+        <span class="wz-step-line"></span>
+        <button class="wz-step lock" data-goto="2" type="button"><b>2</b>结果</button>
+        <span class="wz-step-line"></span>
+        <button class="wz-step lock" data-goto="3" type="button"><b>3</b>收纳</button>
+        <span class="wz-step-line"></span>
+        <button class="wz-step lock" data-goto="4" type="button"><b>4</b>完成</button>
+      </div>
+
+      <!-- ================= 第 1 步 · 盘点 ================= -->
+      <div class="wstage" data-step="1">
+        <div class="s1">
+          <div class="s1-eyebrow"><i></i><span>第 1 步 · 盘点</span></div>
+          <div class="s1-title">正在读取本机工具</div>
+          <div class="s1-sub">只读取各工具的配置目录，不改动任何文件。</div>
+
+          <div class="pane s1-pane">
+            <div class="pane-h">
+              <span class="pane-t">配置目录</span>
+              <span class="sp"></span>
+              <span class="tag blue" id="s1State"><span class="spin" style="border-top-color:var(--blue)"></span>读取中</span>
+            </div>
+            <div class="pane-b" id="s1List">
+              <div class="trow">
+                <span class="scan-ic">T</span>
+                <span class="trow-m">
+                  <span class="trow-n">TRAE 中国版</span>
+                  <span class="trow-p" data-p>C:\Users\demo\.trae-cn</span>
+                </span>
+                <span class="trow-s" data-st><span class="spin"></span>正在读取</span>
+              </div>
+              <div class="trow">
+                <span class="scan-ic">C</span>
+                <span class="trow-m">
+                  <span class="trow-n">Claude Code</span>
+                  <span class="trow-p" data-p>C:\Users\demo\.claude</span>
+                </span>
+                <span class="trow-s" data-st><span class="spin"></span>正在读取</span>
+              </div>
+              <div class="trow">
+                <span class="scan-ic">W</span>
+                <span class="trow-m">
+                  <span class="trow-n">WorkBuddy</span>
+                  <span class="trow-p" data-p>C:\Users\demo\.workbuddy</span>
+                </span>
+                <span class="trow-s" data-st><span class="spin"></span>正在读取</span>
+              </div>
+              <div class="trow">
+                <span class="scan-ic">Q</span>
+                <span class="trow-m">
+                  <span class="trow-n">Qoder</span>
+                  <span class="trow-p" data-p>C:\Users\demo\.qoder</span>
+                </span>
+                <span class="trow-s" data-st><span class="spin"></span>正在读取</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="s1-sum" id="s1Sum">
+            <b>350</b><span>个资产</span>
+            <span class="sp"></span>
+            <span class="nn">来自 3 个已安装工具 · 5 个类别</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 第 2 步 · 结果 ================= -->
+      <div class="wstage" data-step="2">
+        <div class="s2-open">
+          <div class="h1">盘点完成，你有 386 个资产</div>
+          <p class="s2-sub">这些资产分布在 3 个工具里，此前没有任何一处能看到全貌。</p>
+        </div>
+        <div class="grid2">
+          <!-- 左：资产构成 -->
+          <div class="pane">
+            <div class="pane-h">
+              <span class="pane-t">资产构成</span>
+              <span class="sp"></span>
+              <span class="mono" style="font-family:var(--font);font-size:11px">4 个工具</span>
+            </div>
+            <div class="pane-b" style="padding-top:0">
+              <div class="bigmark"><b>386</b><span>个资产</span></div>
+              <div class="cat">
+                <div class="cat-h">
+                  <span class="ci"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c0-2.5 2.2-4 5-4s5 1.5 5 4"/></svg></span>
+                  <span class="n">身份</span><span class="c">6</span><span class="p">2%</span>
+                </div>
+                <div class="cat-bar"><i style="width:2%;background:var(--violet)"></i></div>
+              </div>
+              <div class="cat">
+                <div class="cat-h">
+                  <span class="ci"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2l1.5 4.5L14 8l-4.5 1.5L8 14l-1.5-4.5L2 8l4.5-1.5z"/></svg></span>
+                  <span class="n">技能</span><span class="c">214</span><span class="p">55%</span>
+                </div>
+                <div class="cat-bar"><i style="width:55%;background:var(--blue)"></i></div>
+              </div>
+              <div class="cat">
+                <div class="cat-h">
+                  <span class="ci"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h8v11l-4-2.8-4 2.8z"/></svg></span>
+                  <span class="n">记忆</span><span class="c">47</span><span class="p">12%</span>
+                </div>
+                <div class="cat-bar"><i style="width:12%;background:#5B8DEF"></i></div>
+              </div>
+              <div class="cat">
+                <div class="cat-h">
+                  <span class="ci"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 2v2.5M10 2v2.5"/><path d="M4.5 4.5h7V8a3.5 3.5 0 0 1-7 0z"/><path d="M8 11.5V14"/></svg></span>
+                  <span class="n">MCP 工具</span><span class="c">37</span><span class="p">10%</span>
+                </div>
+                <div class="cat-bar"><i style="width:10%;background:var(--ink-3)"></i></div>
+              </div>
+              <div class="cat">
+                <div class="cat-h">
+                  <span class="ci"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.5" y="5.5" width="9" height="7" rx="2"/><path d="M8 2v3.5"/><circle cx="6.2" cy="9" r=".7" fill="currentColor" stroke="none"/><circle cx="9.8" cy="9" r=".7" fill="currentColor" stroke="none"/></svg></span>
+                  <span class="n">子智能体</span><span class="c">77</span><span class="p">20%</span>
+                </div>
+                <div class="cat-bar"><i style="width:20%;background:#8B7FE8"></i></div>
+              </div>
+              <div class="cat">
+                <div class="cat-h">
+                  <span class="ci"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="3.5" cy="8" r=".9" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r=".9" fill="currentColor" stroke="none"/></svg></span>
+                  <span class="n">其他</span><span class="c">5</span><span class="p">1%</span>
+                </div>
+                <div class="cat-bar"><i style="width:1%;background:var(--line-2)"></i></div>
+              </div>
+              <div class="legend-note">二进制文件不计入构成，写入时默认跳过。</div>
+            </div>
+          </div>
+
+          <!-- 右：同一份资产在多处维护 -->
+          <div class="pane">
+            <div class="pane-h">
+              <span class="pane-t">同一份资产在多处维护</span>
+              <span class="sp"></span>
+              <span class="tag gray">20 组</span>
+            </div>
+            <div class="pane-note">内容一旦分叉，各工具行为会不一致，改哪份都可能丢改动。</div>
+            <div class="legend">
+              <span><em class="c1"></em>内容已分叉 3</span>
+              <span><em class="c2"></em>内容一致 12</span>
+              <span><em class="c3"></em>仅部分工具 5</span>
+            </div>
+            <div class="pane-b" style="padding-top:8px">
+              <button class="fold" data-act="fold-same" type="button">
+                <span class="tick">✓</span>
+                <span>12 组内容一致，已自动合并（只留一份，不再问你）</span>
+                <span class="sp"></span><span class="arr" data-arr>展开</span>
+              </button>
+              <div class="fold-body" id="foldSame">
+                <div class="ro-item"><span class="d"></span><span>coding-style</span><span class="m">TRAE 中国版 · Qoder</span></div>
+                <div class="ro-item"><span class="d"></span><span>api-client</span><span class="m">WorkBuddy · Qoder</span></div>
+                <div class="ro-item"><span class="d"></span><span>输出格式偏好</span><span class="m">TRAE 中国版 · WorkBuddy</span></div>
+                <div class="ro-item"><span class="d"></span><span>filesystem 连接</span><span class="m">TRAE 中国版 · Claude Code</span></div>
+                <div class="ro-item"><span class="d"></span><span>提交信息规范</span><span class="m">Qoder · Claude Code</span></div>
+              </div>
+
+              <div class="glist" id="groups">
+                <!-- 组 1：profile.md（默认展开为决策台） -->
+                <div class="grp exp" data-g="0">
+                  <div class="grp-h">
+                    <div class="grp-l1">
+                      <span class="grp-t">profile.md</span>
+                      <span class="sp"></span>
+                      <span class="tag bad">2 个工具各有一版</span>
+                      <span class="tag warn" data-ask>待你决定</span>
+                      <button class="btn sm" data-act="toggle" type="button">收起</button>
+                    </div>
+                    <div class="grp-l2">
+                      <span class="grp-chain">trae-cn · workbuddy</span>
+                      <span class="grp-s">identity/profile.md</span>
+                    </div>
+                  </div>
+                  <div class="verdict" data-verdict>
+                    <span class="vok">✓</span><span data-vtext></span><span class="sp"></span>
+                    <button class="link" data-act="undo" type="button">重新决定</button>
+                  </div>
+                  <div class="grp-bench">
+                    <div class="cps">
+                      <div class="cp">
+                        <span class="cp-t">TRAE 中国版</span>
+                        <span class="tag gray">版本 8c1a2f</span>
+                        <span class="cp-m">2.1 KB</span>
+                        <span class="cp-p">memory/user_profile.md</span>
+                      </div>
+                      <div class="cp">
+                        <span class="cp-t">WorkBuddy</span>
+                        <span class="tag gray">版本 3d90be</span>
+                        <span class="cp-m">1.7 KB</span>
+                        <span class="cp-p">IDENTITY.md</span>
+                      </div>
+                    </div>
+                    <div class="df-cap">差异对比（左右两版逐行对照）<i></i></div>
+                    <div class="df">
+                      <div class="df-col">
+                        <div class="df-h"><span>TRAE 中国版</span><span class="mono">memory/user_profile.md</span></div>
+                        <div class="df-body">
+                          <div class="df-l"><u> </u>## 关于我</div>
+                          <div class="df-l"><u> </u>- **角色**：AI 方案架构师</div>
+                          <div class="df-l own"><u>+</u>- **行业**：近 10 年 toB</div>
+                          <div class="df-l"><u> </u>- **表达**：先给结论</div>
+                          <div class="df-l"><u> </u>- **边界**：不透露客户与项目细节</div>
+                          <div class="df-l"><u> </u>- **语言**：中文为主，术语保留英文</div>
+                          <div class="df-l"><u> </u>- **格式**：先结论，再分点，最后给不确定项</div>
+                          <div class="df-l"><u> </u>- **不确定时**：直接说不确定，不猜</div>
+                        </div>
+                        <div class="df-more">内容过长，仅显示前 8 行 · 展开全部</div>
+                      </div>
+                      <div class="df-col">
+                        <div class="df-h"><span>WorkBuddy</span><span class="mono">IDENTITY.md</span></div>
+                        <div class="df-body">
+                          <div class="df-l"><u> </u>## 关于我</div>
+                          <div class="df-l"><u> </u>- **角色**：AI 架构师</div>
+                          <div class="df-l"><u> </u>- **表达**：先给结论，少客套</div>
+                          <div class="df-l own"><u>+</u>- **协作**：不要反复确认</div>
+                          <div class="df-l"><u> </u>- **边界**：不透露客户与项目细节</div>
+                          <div class="df-l"><u> </u>- **语言**：中文为主，术语保留英文</div>
+                          <div class="df-l"><u> </u>- **格式**：能用表格就不用长段落</div>
+                          <div class="df-l"><u> </u>- **不确定时**：先问一句再动手</div>
+                        </div>
+                        <div class="df-more">内容过长，仅显示前 8 行 · 展开全部</div>
+                      </div>
+                    </div>
+                    <div class="act">
+                      <div class="act-row">
+                        <button class="btn pri" data-act="merge" type="button">合并</button>
+                        <button class="btn" data-act="keep" data-side="left" type="button">保留 TRAE 中国版</button>
+                        <button class="btn" data-act="keep" data-side="right" type="button">保留 WorkBuddy 版</button>
+                        <button class="link skip" data-act="skip" type="button">跳过这组</button>
+                      </div>
+                      <div class="act-note">合并：文本类交给模型，配置类由程序按结构合并 · 未配置模型时自动用程序合并</div>
+                      <div class="link-row"><span class="sp"></span><button class="link weak" data-act="keep-both" type="button">两版都留（改名后都收进来）</button></div>
+                      <div class="mrg" data-mrg></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 组 2：SKILL.md（默认收起） -->
+                <div class="grp" data-g="1">
+                  <div class="grp-h">
+                    <div class="grp-l1">
+                      <span class="grp-t">SKILL.md</span>
+                      <span class="sp"></span>
+                      <span class="tag bad">2 个工具各有一版</span>
+                      <span class="tag warn" data-ask>待你决定</span>
+                      <button class="btn sm" data-act="toggle" type="button">查看详情</button>
+                    </div>
+                    <div class="grp-l2">
+                      <span class="grp-chain">trae-cn · claude-code</span>
+                      <span class="grp-s">skills/sample-report/SKILL.md</span>
+                    </div>
+                  </div>
+                  <div class="verdict" data-verdict>
+                    <span class="vok">✓</span><span data-vtext></span><span class="sp"></span>
+                    <button class="link" data-act="undo" type="button">重新决定</button>
+                  </div>
+                  <div class="grp-bench">
+                    <div class="cps">
+                      <div class="cp">
+                        <span class="cp-t">TRAE 中国版</span>
+                        <span class="tag gray">版本 5a71c0</span>
+                        <span class="cp-m">4.6 KB</span>
+                        <span class="cp-p">skills/sample-report/SKILL.md</span>
+                      </div>
+                      <div class="cp">
+                        <span class="cp-t">WorkBuddy</span>
+                        <span class="tag gray">版本 c2047e</span>
+                        <span class="cp-m">4.1 KB</span>
+                        <span class="cp-p">skills/sample-report/SKILL.md</span>
+                      </div>
+                    </div>
+                    <div class="df-cap">差异对比（左右两版逐行对照）<i></i></div>
+                    <div class="df">
+                      <div class="df-col">
+                        <div class="df-h"><span>TRAE 中国版</span><span class="mono">4.6 KB · 128 行</span></div>
+                        <div class="df-body">
+                          <div class="df-l"><u> </u>## 什么时候用</div>
+                          <div class="df-l"><u> </u>把多份素材整理成结构化报告。</div>
+                          <div class="df-l own"><u>+</u>## 输入要求</div>
+                          <div class="df-l own"><u>+</u>至少 2 份来源，标注出处与时间。</div>
+                          <div class="df-l"><u> </u>## 输出格式</div>
+                          <div class="df-l"><u> </u>先结论，再分点，最后给不确定项。</div>
+                          <div class="df-l"><u> </u>## 例子</div>
+                          <div class="df-l"><u> </u>给一段会议记录，产出三段式报告。</div>
+                        </div>
+                        <div class="df-more">内容过长，仅显示前 8 行 · 展开全部</div>
+                      </div>
+                      <div class="df-col">
+                        <div class="df-h"><span>WorkBuddy</span><span class="mono">4.1 KB · 116 行</span></div>
+                        <div class="df-body">
+                          <div class="df-l"><u> </u>## 什么时候用</div>
+                          <div class="df-l"><u> </u>把多份素材整理成结构化报告。</div>
+                          <div class="df-l own"><u>+</u>## 步骤</div>
+                          <div class="df-l own"><u>+</u>1. 列来源　2. 抽事实　3. 写结论</div>
+                          <div class="df-l"><u> </u>## 输出格式</div>
+                          <div class="df-l"><u> </u>先结论，再分点，最后给不确定项。</div>
+                          <div class="df-l"><u> </u>## 例子</div>
+                          <div class="df-l"><u> </u>给三份竞品资料，产出一页对比表。</div>
+                        </div>
+                        <div class="df-more">内容过长，仅显示前 8 行 · 展开全部</div>
+                      </div>
+                    </div>
+                    <div class="act">
+                      <div class="act-row">
+                        <button class="btn pri" data-act="merge" type="button">合并</button>
+                        <button class="btn" data-act="keep" data-side="left" type="button">保留 TRAE 中国版</button>
+                        <button class="btn" data-act="keep" data-side="right" type="button">保留 WorkBuddy 版</button>
+                        <button class="link skip" data-act="skip" type="button">跳过这组</button>
+                      </div>
+                      <div class="act-note">合并：文本类交给模型，配置类由程序按结构合并 · 未配置模型时自动用程序合并</div>
+                      <div class="link-row"><span class="sp"></span><button class="link weak" data-act="keep-both" type="button">两版都留（改名后都收进来）</button></div>
+                      <div class="mrg" data-mrg></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 组 3：记忆（人类可读名为主标题） -->
+                <div class="grp" data-g="2">
+                  <div class="grp-h">
+                    <div class="grp-l1">
+                      <span class="grp-t">记忆 · WorkBuddy 跨会话记忆</span>
+                      <span class="sp"></span>
+                      <span class="tag bad">箱内已有同名版本</span>
+                      <span class="tag warn" data-ask>待你决定</span>
+                      <button class="btn sm" data-act="toggle" type="button">查看详情</button>
+                    </div>
+                    <div class="grp-l2">
+                      <span class="grp-chain">workbuddy · trae-cn</span>
+                      <span class="grp-s">f89efbe1-7039-4090-a9f9-4f994a0c588c_memory.md</span>
+                    </div>
+                  </div>
+                  <div class="verdict" data-verdict>
+                    <span class="vok">✓</span><span data-vtext></span><span class="sp"></span>
+                    <button class="link" data-act="undo" type="button">重新决定</button>
+                  </div>
+                  <div class="grp-bench">
+                    <div class="cps">
+                      <div class="cp">
+                        <span class="cp-t">WorkBuddy</span>
+                        <span class="tag gray">版本 71b3d8</span>
+                        <span class="cp-m">1.2 KB</span>
+                        <span class="cp-p">f89efbe1-7039-4090-a9f9-4f994a0c588c_memory.md</span>
+                      </div>
+                      <div class="cp">
+                        <span class="cp-t">资产箱内</span>
+                        <span class="tag gray">版本 3c9f41</span>
+                        <span class="cp-m">0.9 KB</span>
+                        <span class="cp-p">memory/…_memory.md</span>
+                      </div>
+                    </div>
+                    <div class="df-cap">差异对比（左右两版逐行对照）<i></i></div>
+                    <div class="df">
+                      <div class="df-col">
+                        <div class="df-h"><span>WorkBuddy</span><span class="mono">1.2 KB</span></div>
+                        <div class="df-body">
+                          <div class="df-l"><u> </u>- 环境：PowerShell 5.1</div>
+                          <div class="df-l own"><u>+</u>- 踩坑：脚本按 GBK 解析中文</div>
+                          <div class="df-l own"><u>+</u>- 偏好：先给结论，再给依据</div>
+                          <div class="df-l"><u> </u>- 路径：一律用绝对路径</div>
+                          <div class="df-l"><u> </u>- 偏好：中文回答，术语保留英文</div>
+                          <div class="df-l"><u> </u>- 习惯：先读现有文件再动手</div>
+                          <div class="df-l"><u> </u>- 校验：改完立即跑测试</div>
+                          <div class="df-l"><u> </u>- 记忆：跨会话保留结论，不保留闲聊</div>
+                        </div>
+                        <div class="df-more">内容过长，仅显示前 8 行 · 展开全部</div>
+                      </div>
+                      <div class="df-col">
+                        <div class="df-h"><span>资产箱内</span><span class="mono">0.9 KB</span></div>
+                        <div class="df-body">
+                          <div class="df-l"><u> </u>- 环境：PowerShell 5.1</div>
+                          <div class="df-l"><u> </u>- 路径：一律用绝对路径</div>
+                          <div class="df-l own"><u>+</u>- 习惯：改代码后先跑测试</div>
+                          <div class="df-l"><u> </u>- 工具：TRAE 中国版、WorkBuddy</div>
+                          <div class="df-l"><u> </u>- 项目：AssetPlex 本地优先</div>
+                          <div class="df-l"><u> </u>- 口径：先给结论，再给依据</div>
+                          <div class="df-l"><u> </u>- 语言：中文为主，术语保留英文</div>
+                          <div class="df-l"><u> </u>- 边界：不写客户与项目细节</div>
+                        </div>
+                        <div class="df-more">内容过长，仅显示前 8 行 · 展开全部</div>
+                      </div>
+                    </div>
+                    <div class="act">
+                      <div class="act-row">
+                        <button class="btn pri" data-act="merge" type="button">合并</button>
+                        <button class="btn" data-act="keep" data-side="left" type="button">保留 WorkBuddy 版</button>
+                        <button class="btn" data-act="keep" data-side="right" type="button">保留箱内版</button>
+                        <button class="link skip" data-act="skip" type="button">跳过这组</button>
+                      </div>
+                      <div class="act-note">合并：文本类交给模型，配置类由程序按结构合并 · 未配置模型时自动用程序合并</div>
+                      <div class="link-row"><span class="sp"></span><button class="link weak" data-act="keep-both" type="button">两版都留（改名后都收进来）</button></div>
+                      <div class="mrg" data-mrg></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button class="fold" data-act="fold-rest" type="button">
+                <span>其余 2 组未展开，可在资产库中查看</span>
+                <span class="sp"></span><span class="arr" data-arr>展开</span>
+              </button>
+              <div class="fold-body" id="foldRest">
+                <div class="ro-item"><span class="d"></span><span>mcp.json</span><span class="m">TRAE 中国版 · Qoder（结构化配置，按 key 合并）</span></div>
+                <div class="ro-item"><span class="d"></span><span>coding-style.md</span><span class="m">Qoder · Claude Code（有差异）</span></div>
+              </div>
+              <button class="fold" data-act="fold-inbox" type="button">
+                <span>190 项已在箱内（点击查看）</span>
+                <span class="sp"></span><span class="arr" data-arr>展开</span>
+              </button>
+              <div class="fold-body" id="foldInbox">
+                <div class="ro-item"><span class="d"></span><span>TRAE 中国版</span><span class="m">174 项 · 内容未变化</span></div>
+                <div class="ro-item"><span class="d"></span><span>WorkBuddy</span><span class="m">16 项 · 内容未变化</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 第 3 步 · 收纳 ================= -->
+      <div class="wstage" data-step="3">
+        <div class="grid3">
+          <div class="pane" style="padding:22px 24px">
+            <div class="wr-h">
+              <div>
+                <div class="stage-t sm">写入进度</div>
+                <div class="s3-sub">不只是收纳，也是迁移的起点：换工具、换电脑，搬这一份就够。</div>
+              </div>
+              <span class="sp"></span>
+              <span class="tag gray" id="wrState">准备就绪</span>
+            </div>
+
+            <div class="wr-hero on" id="wrHero">
+              <b>190</b><span>项待写入</span>
+              <span class="rt">二进制文件默认跳过</span>
+            </div>
+            <div class="wr-track on" id="wrTrack"><i id="wrBar"></i></div>
+            <div class="wr-meta on" id="wrMeta"><span id="wrLabel">尚未开始</span><span class="sp"></span><span id="wrCount">0 / 190</span></div>
+
+            <div class="wr-done" id="wrDone">
+              <div class="wr-ok">已收藏 <b>190</b> 个资产，资产库现有 <b>576</b> 个</div>
+              <div class="wr-cnt">
+                <div class="wr-c ok"><b>182</b><span>新增</span></div>
+                <div class="wr-c"><b>5</b><span>合并</span></div>
+                <div class="wr-c"><b>2</b><span>跳过</span></div>
+                <div class="wr-c bad"><b>1</b><span>失败</span></div>
+              </div>
+              <div class="wr-skip" id="wrSkip">
+                <span>因未决重名跳过 <b id="wrSkipN">2</b> 组</span>
+                <span>资产箱里的同名文件保持不动</span>
+              </div>
+              <div class="wr-fail">
+                <span class="mono">identity/profile.md · 目标被占用</span>
+                <span class="sp"></span>
+                <button class="btn sm" data-act="retry" type="button">只重试失败项</button>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid #F2F4F7;flex-wrap:wrap">
+              <button class="btn pri lg" data-act="write-all" type="button" id="btnWriteAll">全部收进</button>
+              <span style="font-size:11.5px;color:var(--ink-3)">写入后可在版本与回退里逐条撤销</span>
+            </div>
+            <div class="wr-foot" id="wrFoot">这一份可以一直维护下去：改名、合版本、加规则，都在这里做，不用再去翻各个工具。</div>
+          </div>
+
+          <div class="pane pane-gray">
+            <div class="pane-h" style="padding-bottom:0"><span class="pane-t">会发生什么</span></div>
+            <div class="pane-b">
+              <div class="g-item"><span class="g-ck">✓</span><span><b>原文件保持不动</b><br>只读取工具侧配置，不写入、不删除</span></div>
+              <div class="g-item"><span class="g-ck">✓</span><span><b>同名内容跳过</b><br>不覆盖资产库里已有的版本</span></div>
+              <div class="g-item"><span class="g-ck">✓</span><span><b>随时可撤销</b><br>本次写入的条目可逐条回退</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 第 4 步 · 完成 ================= -->
+      <div class="wstage" data-step="4">
+        <div class="stage s4-card">
+          <div class="s4-hero">
+            <span class="s4-ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5 6.3 11.5 13 4.5"/></svg></span>
+            <div>
+              <div class="stage-t">收进完成</div>
+              <div class="stage-d s4-sub">这些资产从今天起归你一个人管。以后装新工具，来这里分发一次就够。</div>
+            </div>
+          </div>
+          <div class="s4-grid">
+            <div class="s4-c"><b>182</b><span>本次新收进</span></div>
+            <div class="s4-c"><b>2</b><span>重名已合并</span></div>
+            <div class="s4-c"><b id="s4Later">2</b><span>重名留待以后</span></div>
+            <div class="s4-c"><b>576</b><span>资产箱总数</span></div>
+          </div>
+          <div class="s4-out">
+            <button class="btn pri lg" data-act="exit-assets" type="button">去查看资产</button>
+            <button class="btn fill lg" data-act="exit-diag" type="button">去诊断资产</button>
+            <button class="btn fill lg" data-act="exit-sync" type="button">去分发资产</button>
+          </div>
+          <div class="s4-roll"><button class="link" data-act="exit-rollback" type="button">回退本次写入</button></div>
+          <div class="s4-note">本次写入的条目可逐条回退，入口在系统设置 → 版本与回退。</div>
+        </div>
+      </div>
+
+
+    </div>
+  </main>
+
+  <div class="actbar" id="actbar">
+    <button class="btn" data-act="prev" type="button" id="btnPrev">上一步</button>
+    <div class="act-lead" id="actLead">
+      <button class="link" data-act="skip-to-assets" type="button">跳过，直接进入资产库</button>
+      <span class="note">原文件不会被删除，可随时保留各工具自己的版本</span>
+    </div>
+    <button class="demo" data-act="demo-zero" type="button" id="btnDemo">演示：无可收进项</button>
+    <span class="sp"></span>
+    <div class="act-end">
+      <span class="status" id="barStatus">正在读取本机工具…</span>
+      <span class="bar-wait" id="barWait">读取完成后可继续</span>
+      <button class="btn pri lg" data-act="primary" type="button" id="btnPrimary">查看盘点结果</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal-mask" data-act="modal-cancel"></div>
+  <div class="modal-card">
+    <div class="m-t" id="mTitle">还有 2 组重名没决定</div>
+    <p class="m-p">这几组这次会跳过，资产箱里的同名文件保持不动。</p>
+    <div class="m-list" id="mList"></div>
+    <div class="m-act">
+      <button class="btn pri" data-act="modal-fix" type="button">回去先处理</button>
+      <button class="btn" data-act="modal-skip" type="button">跳过这些，继续收进</button>
+      <span class="sp"></span>
+      <button class="link" data-act="modal-cancel" type="button">取消</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var TOTAL = 190;
+  var LABELS = [['TRAE 中国版', 'WorkBuddy 版'], ['TRAE 中国版', 'WorkBuddy 版'], ['WorkBuddy 版', '箱内版']];
+  var DRAFTS = [
+    '## 关于我\n- **角色**：AI 方案架构师\n- **行业**：近 10 年 toB\n- **表达**：先给结论，少客套\n- **协作**：不要反复确认\n- **边界**：不透露客户与项目细节',
+    '## 什么时候用\n把多份素材整理成结构化报告。\n\n## 输入要求\n至少 2 份来源，标注出处与时间。\n\n## 步骤\n1. 列来源  2. 抽事实  3. 写结论\n\n## 输出格式\n先结论，再分点，最后给不确定项。',
+    '- 环境：PowerShell 5.1\n- 踩坑：脚本按 GBK 解析中文\n- 偏好：先给结论，再给依据\n- 路径：一律用绝对路径\n- 习惯：改代码后先跑测试'
+  ];
+
+  var S = {
+    step: 1, max: 1, demoZero: false,
+    writing: false, writeDone: false, pct: 0, skipped: 0,
+    groups: [
+      { open: true, decided: false, verdict: '', merging: false, preview: false, timer: 0 },
+      { open: false, decided: false, verdict: '', merging: false, preview: false, timer: 0 },
+      { open: false, decided: false, verdict: '', merging: false, preview: false, timer: 0 }
+    ]
+  };
+
+  /* 读取阶段的 mock 目录与结果 */
+  var TOOLS = [
+    { p: 'C:\\Users\\demo\\.trae-cn', c: 86, installed: true },
+    { p: 'C:\\Users\\demo\\.claude', c: 74, installed: true },
+    { p: 'C:\\Users\\demo\\.workbuddy', c: 190, installed: true },
+    { p: 'C:\\Users\\demo\\.qoder', c: 0, installed: false }
+  ];
+  var READ_STEP_MS = 400;    // 每个工具完成间隔
+  var READ_DONE_MS = 1750;   // 卡头翻「读取完成」+ 汇总条出现
+  var READ = { started: false, done: false, k: 0, timers: [] };
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var mainEl = $('#main');
+  var barStatus = $('#barStatus');
+  var btnPrimary = $('#btnPrimary');
+  var btnPrev = $('#btnPrev');
+  var btnDemo = $('#btnDemo');
+  var groupEls = $$('#groups .grp');
+
+  function collected() { return S.demoZero ? 0 : TOTAL; }
+  function pending() { return S.groups.filter(function (g) { return !g.decided; }).length; }
+
+  function toast(msg) {
+    var t = $('#toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; t.id = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+
+  /* ---------- 步骤条 ---------- */
+  function renderSteps() {
+    $$('.wz-step').forEach(function (el) {
+      var i = Number(el.dataset.goto);
+      el.classList.remove('on', 'done', 'lock');
+      if (i === S.step) { el.classList.add('on'); }
+      else if (i <= S.max) { el.classList.add('done'); }
+      else { el.classList.add('lock'); }
+      if (i < S.step && i <= S.max) { el.classList.add('done'); }
+      el.querySelector('b').textContent = (i <= S.max && i !== S.step) ? '✓' : String(i);
+      el.disabled = !(i <= S.max) || i === S.step;
+    });
+  }
+
+  /* ---------- 行动条 ---------- */
+  function setPrimary(label, disabled) {
+    btnPrimary.textContent = label;
+    btnPrimary.disabled = !!disabled;
+  }
+  function renderBar() {
+    btnDemo.style.display = S.step === 2 ? '' : 'none';
+    btnDemo.textContent = S.demoZero ? '演示：恢复 190 项可收进' : '演示：无可收进项';
+    btnPrev.style.display = S.step === 1 ? 'none' : '';
+    btnPrimary.style.display = '';
+    $('#barWait').style.display = 'none';
+    $('#actLead').style.display = S.step === 2 ? '' : 'none';
+
+    if (S.step === 1) {
+      btnPrev.style.display = 'none';
+      barStatus.textContent = READ.done
+        ? '读取完成 · 350 个资产，来自 3 个已安装工具'
+        : '正在读取本机工具，不会改动任何文件';
+      if (READ.done) { setPrimary('查看盘点结果'); }
+      else {
+        btnPrimary.style.display = 'none';
+        $('#barWait').style.display = '';
+      }
+      return;
+    }
+    if (S.step === 2) {
+      btnPrev.setAttribute('aria-disabled', 'false');
+      var c = collected(), p = pending();
+      barStatus.textContent = c > 0
+        ? '已选 ' + c + ' 项待收进 · ' + p + ' 组重名待决定'
+        : (p > 0 ? '没有可收进的新资产 · ' + p + ' 组重名待决定' : '没有需要你决定的新资产');
+      if (c > 0) { setPrimary('全部收进资产库 · ' + c + ' 项'); }
+      else if (p > 0) { setPrimary('先处理 ' + p + ' 组重名'); }
+      else { setPrimary('重新盘点'); }
+      return;
+    }
+    if (S.step === 3) {
+      btnPrev.setAttribute('aria-disabled', S.writing ? 'true' : 'false');
+      btnPrev.title = S.writing ? '写入进行中，请稍候' : '';
+      if (S.writing) { barStatus.textContent = '写入进行中，请稍候'; setPrimary('正在写入资产库…', true); }
+      else if (S.writeDone) { barStatus.textContent = '写入完成：新增 182 · 合并 5 · 跳过 2 · 失败 1'; setPrimary('看结果'); }
+      else { barStatus.textContent = TOTAL + ' 项待写入，原文件保持不动'; setPrimary('全部收进'); }
+      return;
+    }
+    barStatus.textContent = '本次写入的条目可逐条回退';
+    setPrimary('去查看资产');
+    btnPrev.setAttribute('aria-disabled', 'false');
+    btnPrev.title = '';
+    btnDemo.style.display = 'none';
+  }
+
+  /* ---------- 重名组 ---------- */
+  function renderGroups() {
+    groupEls.forEach(function (el, i) {
+      var g = S.groups[i];
+      el.classList.toggle('exp', g.open && !g.decided);
+      el.classList.toggle('done', g.decided);
+      var toggle = $('.grp-h .btn', el);
+      toggle.style.display = g.decided ? 'none' : '';
+      toggle.textContent = g.open ? '收起' : '查看详情';
+      $('[data-ask]', el).style.display = g.decided ? 'none' : '';
+      var v = $('[data-verdict]', el);
+      v.classList.toggle('on', g.decided);
+      $('[data-vtext]', el).textContent = g.verdict;
+    });
+  }
+
+  function decide(i, text) {
+    var g = S.groups[i];
+    g.decided = true;
+    g.verdict = text;
+    g.open = false;
+    g.merging = false;
+    g.preview = false;
+    clearTimeout(g.timer);
+    $('[data-mrg]', groupEls[i]).innerHTML = '';
+    render();
+  }
+
+  function focusFirstPending() {
+    var i = -1;
+    for (var k = 0; k < S.groups.length; k++) { if (!S.groups[k].decided) { i = k; break; } }
+    if (i < 0) { return; }
+    S.groups[i].open = true;
+    renderGroups();
+    var el = groupEls[i];
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash');
+    setTimeout(function () { el.classList.remove('flash'); }, 1400);
+  }
+
+  function startMerge(i) {
+    var g = S.groups[i];
+    if (g.merging || g.preview || g.decided) { return; }
+    var box = $('[data-mrg]', groupEls[i]);
+    g.merging = true;
+    box.innerHTML = '<div class="mrg-tip"><span class="dotp"></span><span>将调用 1 次模型 · 只发给你自己配置的端点</span></div>';
+    g.timer = setTimeout(function () {
+      g.merging = false;
+      g.preview = true;
+      box.innerHTML =
+        '<div class="prev on">' +
+          '<div class="prev-h"><span class="prev-t">合并后内容（未落盘）</span><span class="sp"></span><span class="tag ok">AI 合并</span></div>' +
+          '<textarea class="prev-ta" spellcheck="false">' + DRAFTS[i] + '</textarea>' +
+          '<div class="prev-act">' +
+            '<button class="btn pri sm" data-act="confirm-merge" type="button">确认合并</button>' +
+            '<button class="btn sm" data-act="prog-merge" type="button">改用程序合并</button>' +
+          '</div>' +
+        '</div>';
+    }, 1200);
+  }
+
+  /* ---------- 第 3 步 ---------- */
+  function renderStep3() {
+    var st = $('#wrState');
+    $('#wrHero').classList.toggle('on', !S.writeDone);
+    $('#wrTrack').classList.toggle('on', true);
+    $('#wrMeta').classList.toggle('on', !S.writeDone);
+    $('#wrDone').classList.toggle('on', S.writeDone);
+    if (S.writing) { st.textContent = '写入中'; st.className = 'tag blue'; }
+    else if (S.writeDone) { st.textContent = '已完成'; st.className = 'tag ok'; }
+    else { st.textContent = '准备就绪'; st.className = 'tag gray'; }
+    var b = $('#btnWriteAll');
+    if (S.writing) { b.textContent = '正在写入资产库…'; b.disabled = true; }
+    else if (S.writeDone) { b.textContent = '已全部收进'; b.disabled = true; }
+    else { b.textContent = '全部收进'; b.disabled = false; }
+    var skip = $('#wrSkip');
+    skip.classList.toggle('on', S.writeDone && S.skipped > 0);
+    $('#wrSkipN').textContent = String(S.skipped);
+    $('#wrFoot').classList.toggle('on', S.writeDone);
+    $('#s4Later').textContent = String(S.skipped);
+  }
+
+  function startWrite() {
+    if (S.writing || S.writeDone) { return; }
+    S.writing = true; S.pct = 0;
+    $('#wrBar').classList.remove('ok');
+    renderStep3(); renderBar();
+    var bar = $('#wrBar');
+    var tick = setInterval(function () {
+      S.pct = Math.min(100, S.pct + 2.5);
+      bar.style.width = S.pct + '%';
+      $('#wrLabel').textContent = '写入中 · 逐条留一版历史';
+      $('#wrCount').textContent = Math.round(S.pct / 100 * TOTAL) + ' / ' + TOTAL;
+      if (S.pct >= 100) {
+        clearInterval(tick);
+        S.writing = false; S.writeDone = true;
+        bar.classList.add('ok');
+        $('#wrLabel').textContent = '已完成';
+        $('#wrCount').textContent = TOTAL + ' / ' + TOTAL;
+        renderStep3(); renderBar();
+      }
+    }, 40);
+  }
+
+  /* ---------- 总渲染 ---------- */
+  function render() {
+    $$('.wstage').forEach(function (el) { el.classList.toggle('on', Number(el.dataset.step) === S.step); });
+    $$('.wz-step-line').forEach(function (l) { l.style.display = ''; });
+    renderSteps(); renderGroups(); renderBar(); renderStep3();
+    var pt = $('#pendingTag');
+    if (pt) {
+      var pn = pending();
+      pt.style.display = (S.step === 2 && pn > 0) ? '' : 'none';
+      pt.textContent = pn + ' 组待你决定';
+    }
+    if (S.step === 1) { startRead(); }
+  }
+
+  function go(n) {
+    if (n > S.max) { S.max = n; }
+    S.step = n;
+    render();
+    mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------- 第 1 步：自动读取本机工具 ---------- */
+  function renderRead() {
+    $$('#s1List .trow').forEach(function (row, i) {
+      var t = TOOLS[i];
+      var st = $('[data-st]', row);
+      var pEl = $('[data-p]', row);
+      if (i >= READ.k) {
+        st.className = 'trow-s';
+        st.innerHTML = '<span class="spin"></span>正在读取';
+        pEl.textContent = t.p;
+        return;
+      }
+      if (t.installed) {
+        st.className = 'trow-s ok';
+        st.innerHTML = t.c + ' 个资产 <span class="chk">✓</span>';
+        pEl.textContent = t.p;
+      } else {
+        st.className = 'trow-s';
+        st.innerHTML = '<span class="tag gray">未安装</span>';
+        pEl.textContent = t.p + ' · 未检测到配置目录';
+      }
+    });
+    var head = $('#s1State');
+    if (READ.done) {
+      head.className = 'tag ok';
+      head.textContent = '✓ 读取完成';
+    } else {
+      head.className = 'tag blue';
+      head.innerHTML = '<span class="spin" style="border-top-color:var(--blue)"></span>读取中';
+    }
+    $('#s1Sum').classList.toggle('on', READ.done);
+  }
+
+  function startRead() {
+    if (READ.started) { return; }
+    READ.started = true;
+    renderRead();
+    renderBar();
+    TOOLS.forEach(function (t, i) {
+      READ.timers.push(setTimeout(function () {
+        READ.k = i + 1;
+        renderRead();
+      }, READ_STEP_MS * (i + 1)));
+    });
+    READ.timers.push(setTimeout(function () {
+      READ.done = true;
+      renderRead();
+      renderBar();
+    }, READ_DONE_MS));
+  }
+
+  function resetRead() {
+    READ.timers.forEach(function (h) { clearTimeout(h); });
+    READ.timers = [];
+    READ.started = false;
+    READ.done = false;
+    READ.k = 0;
+    renderRead();
+    renderBar();
+    startRead();
+  }
+
+  /* ---------- 未决重名确认弹窗 ---------- */
+  var GNAMES = ['profile.md', 'SKILL.md', '记忆 · WorkBuddy 跨会话记忆'];
+
+  function pendingNames() {
+    var out = [];
+    S.groups.forEach(function (g, i) { if (!g.decided) { out.push(GNAMES[i]); } });
+    return out;
+  }
+  function openModal() {
+    var names = pendingNames();
+    $('#mTitle').textContent = '还有 ' + names.length + ' 组重名没决定';
+    var html = names.slice(0, 5).map(function (n) {
+      return '<div class="m-item"><i></i><span>' + n + '</span></div>';
+    }).join('');
+    if (names.length > 5) {
+      html += '<div class="m-item"><i></i><span>等 ' + (names.length - 5) + ' 组</span></div>';
+    }
+    $('#mList').innerHTML = html;
+    $('#modal').classList.add('on');
+  }
+  function closeModal() { $('#modal').classList.remove('on'); }
+
+  /* ---------- 事件委托 ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act],[data-goto]');
+    if (!t) { return; }
+    if (t.dataset.goto && !t.disabled) { go(Number(t.dataset.goto)); return; }
+
+    var act = t.dataset.act;
+    var grp = t.closest('.grp');
+    var gi = grp ? groupEls.indexOf(grp) : -1;
+
+    switch (act) {
+      case 'prev':
+        if (S.step === 3 && S.writing) { toast('写入进行中，请稍候'); return; }
+        if (S.step > 1) { go(S.step - 1); }
+        break;
+      case 'primary':
+        if (S.step === 1) { if (READ.done) { go(2); } }
+        else if (S.step === 2) {
+          if (collected() > 0) {
+            if (pending() > 0) { openModal(); } else { go(3); }
+          }
+          else if (pending() > 0) { focusFirstPending(); }
+          else { S.max = 1; resetRead(); go(1); }
+        }
+        else if (S.step === 3) {
+          if (S.writeDone) { go(4); } else { startWrite(); }
+        }
+        else if (S.step === 4) { toast('原型出口：去查看资产（/assets）'); }
+        break;
+      case 'modal-cancel': closeModal(); break;
+      case 'modal-fix': closeModal(); focusFirstPending(); break;
+      case 'modal-skip':
+        S.skipped = pending();
+        closeModal();
+        go(3);
+        break;
+      case 'demo-zero':
+        S.demoZero = !S.demoZero;
+        renderBar();
+        break;
+      case 'write-all': startWrite(); break;
+      case 'retry':
+        t.disabled = true;
+        t.textContent = '已重试 1 项 · 成功';
+        break;
+      case 'toggle':
+        if (gi < 0) { return; }
+        S.groups[gi].open = !S.groups[gi].open;
+        renderGroups();
+        break;
+      case 'undo':
+        if (gi < 0) { return; }
+        S.groups[gi].decided = false;
+        S.groups[gi].verdict = '';
+        S.groups[gi].open = true;
+        render();
+        break;
+      case 'keep':
+        if (gi < 0) { return; }
+        decide(gi, '已保留 ' + LABELS[gi][t.dataset.side === 'left' ? 0 : 1] + '（覆盖箱内同名，旧版已存快照）');
+        break;
+      case 'skip':
+        if (gi < 0) { return; }
+        decide(gi, '本次跳过');
+        break;
+      case 'keep-both':
+        if (gi < 0) { return; }
+        decide(gi, '两版都留：已分别改名，各自收进一份，旧版不做覆盖');
+        break;
+      case 'merge': startMerge(gi); break;
+      case 'confirm-merge':
+        decide(gi, '已合并，写入 1 项 · 旧版已存快照，可在版本与回退里找回');
+        break;
+      case 'prog-merge':
+        decide(gi, '已按程序合并，写入 1 项 · 旧版已存快照，可在版本与回退里找回');
+        break;
+      case 'fold-same': case 'fold-rest': case 'fold-inbox': {
+        var map = { 'fold-same': '#foldSame', 'fold-rest': '#foldRest', 'fold-inbox': '#foldInbox' };
+        var body = $(map[act]);
+        body.classList.toggle('on');
+        var arr = t.querySelector('[data-arr]');
+        if (arr) { arr.textContent = body.classList.contains('on') ? '收起' : '展开'; }
+        break;
+      }
+      case 'exit-assets': toast('原型出口：去查看资产（/assets）'); break;
+      case 'skip-to-assets': toast('原型出口：跳过本次收进，直接进入资产库（/assets）'); break;
+      case 'exit-diag': toast('原型出口：去诊断资产（/diagnosis）'); break;
+      case 'exit-sync': toast('原型出口：去分发资产（/distribution）'); break;
+      case 'exit-rollback': toast('原型出口：系统设置 → 版本与回退'); break;
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('#modal').classList.contains('on')) { closeModal(); }
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
