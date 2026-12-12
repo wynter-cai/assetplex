@@ -5,9 +5,10 @@
  * 盘点数字全部来自真实扫描；请求未返回前只显示检测状态，不伪造进度。
  */
 
-import { ArrowRight, Check, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { ScanProgressCard, ScanSummaryBar } from '@/components/scan/ScanProgress';
 import { ToolBadge } from './onboarding-visual';
 import {
   ONB_HERO_TITLE,
@@ -15,7 +16,6 @@ import {
   ONB_SECONDARY,
   ONB_TITLE,
   OnbActions,
-  OnbCard,
   OnbHeader,
   OnbScreen,
 } from './ScreenFrame';
@@ -168,63 +168,7 @@ export function WelcomeScreen({
   );
 }
 
-/** 单工具盘点行：扫描未返回时显示检测状态；返回后显示真实数量 */
-function ToolScanRow({
-  tool,
-  scan,
-}: {
-  tool: OnboardingToolSummary;
-  scan: ScanWithInsights | null;
-}): JSX.Element {
-  const inventory = scan?.inventories.find((t) => t.toolName === tool.toolId);
-  const failed = scan !== null && tool.installed && inventory === undefined;
-  let status: JSX.Element;
-  if (!tool.installed) {
-    status = (
-      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-12 text-muted-foreground">
-        未安装
-      </span>
-    );
-  } else if (scan === null) {
-    status = (
-      <span className="flex shrink-0 items-center gap-1.5 text-12 text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-        正在读取
-      </span>
-    );
-  } else if (failed) {
-    status = <span className="shrink-0 text-12 font-medium text-warning">读取失败</span>;
-  } else {
-    status = (
-      <span className="flex shrink-0 items-center gap-2">
-        <span
-          className="text-14 font-semibold tabular-nums text-foreground"
-          data-testid={`scan-count-${tool.toolId}`}
-        >
-          {inventory?.items.length ?? 0}
-          <span className="ml-1 text-12 font-normal text-muted-foreground">个资产</span>
-        </span>
-        <Check className="h-3.5 w-3.5 text-success" strokeWidth={3} aria-hidden="true" />
-      </span>
-    );
-  }
-
-  return (
-    <li className="flex items-center gap-3.5 px-4 py-3">
-      <ToolBadge toolId={tool.toolId} name={tool.displayName} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-13 font-medium leading-snug text-foreground">
-          {tool.displayName}
-        </p>
-        <p className="mt-0.5 truncate font-mono text-[11px] leading-4 text-muted-foreground/80">
-          {tool.configDir}
-          {!tool.installed ? ' · 未检测到配置目录' : ''}
-        </p>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">{status}</div>
-    </li>
-  );
-}
+/** 单工具盘点行已抽到 `@/components/scan/ScanProgress`，两处共用同一套三态 */
 
 export function ScanScreen({
   tools,
@@ -240,13 +184,6 @@ export function ScanScreen({
   onNext: () => void;
   onSkip: () => void;
 }): JSX.Element {
-  const installedInventories = (scan?.inventories ?? []).filter((t) => t.installed);
-  const total = scan === null ? null : installedInventories.reduce((sum, t) => sum + t.items.length, 0);
-  const installedCount = tools.filter((t) => t.installed).length;
-  const categoryCount = new Set(
-    installedInventories.flatMap((t) => t.items.map((item) => item.category)),
-  ).size;
-
   return (
     <OnbScreen testId="onboarding-scan">
       <OnbHeader
@@ -255,40 +192,11 @@ export function ScanScreen({
         description="只读取各工具的配置目录，不改动任何文件。"
       />
 
-      <OnbCard className="mt-6 overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-          <p className="text-12 font-medium text-muted-foreground">配置目录</p>
-          {scan === null ? (
-            <span className="flex items-center gap-1.5 text-12 font-medium text-primary">
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-              读取中
-            </span>
-          ) : (
-            <span className="flex items-center gap-1.5 text-12 font-medium text-success">
-              <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-              读取完成
-            </span>
-          )}
-        </div>
-
-        {scan === null && error === null && (
-          <div aria-hidden="true" className="h-0.5 w-full overflow-hidden bg-primary/10">
-            <div className="h-full w-1/3 animate-pulse rounded-full bg-primary/60" />
-          </div>
-        )}
-
-        {tools.length > 0 ? (
-          <ul className="divide-y divide-border/70">
-            {tools.map((tool) => (
-              <ToolScanRow key={tool.toolId} tool={tool} scan={scan} />
-            ))}
-          </ul>
-        ) : (
-          <p className="px-4 py-6 text-center text-12 text-muted-foreground">
-            未检测到任何工具适配器
-          </p>
-        )}
-      </OnbCard>
+      <ScanProgressCard
+        className="mt-6"
+        tools={tools}
+        inventories={scan?.inventories ?? null}
+      />
 
       {error !== null && (
         <p
@@ -299,28 +207,11 @@ export function ScanScreen({
         </p>
       )}
 
-      {total !== null && (
-        <div
-          className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-2 rounded-lg border bg-card px-5 py-4"
-          data-testid="scan-total"
-          aria-live="polite"
-        >
-          <p className="flex items-baseline gap-2">
-            <span className="text-[36px] font-semibold leading-none tracking-tight tabular-nums text-foreground">
-              {total}
-            </span>
-            <span className="text-13 text-muted-foreground">个资产</span>
-          </p>
-          <p className="pb-0.5 text-12 text-muted-foreground">
-            来自 {installedCount} 个已安装工具
-            {categoryCount > 0 ? ` · ${categoryCount} 个类别` : ''}
-          </p>
-        </div>
-      )}
+      {scan !== null && <ScanSummaryBar className="mt-4" inventories={scan.inventories} />}
 
       <OnbActions
         primary={
-          total !== null ? (
+          scan !== null ? (
             <Button
               className={ONB_PRIMARY}
               onClick={onNext}

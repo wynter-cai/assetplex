@@ -14,6 +14,7 @@ import type {
   DiscoveredItem,
   ImportItem,
   IntakeDecision,
+  OnboardingInsights,
 } from '@/types/api';
 
 export type IntakeBucket = 'collect' | 'already' | 'conflict' | 'skip';
@@ -31,13 +32,6 @@ export interface ItemRow {
   item: DiscoveredItem;
   key: string;
   bucket: IntakeBucket;
-}
-
-export interface ToolGroup {
-  tool: string;
-  rows: ItemRow[];
-  collect: ItemRow[];
-  already: ItemRow[];
 }
 
 export interface ConflictGroup {
@@ -97,25 +91,6 @@ export function toRows(items: DiscoveredItem[], ctx: IntakeContext): ItemRow[] {
   return items.map((item) => ({ item, key: itemKey(item), bucket: bucketFor(item, ctx) }));
 }
 
-/** 按工具分组；重名项不进入普通工具组，由重名区单独处理 */
-export function groupByTool(rows: ItemRow[]): ToolGroup[] {
-  const order: string[] = [];
-  const map = new Map<string, ToolGroup>();
-  for (const row of rows) {
-    if (row.bucket === 'conflict') continue;
-    let group = map.get(row.item.tool);
-    if (group === undefined) {
-      group = { tool: row.item.tool, rows: [], collect: [], already: [] };
-      map.set(row.item.tool, group);
-      order.push(row.item.tool);
-    }
-    group.rows.push(row);
-    if (row.bucket === 'collect') group.collect.push(row);
-    else if (row.bucket === 'already') group.already.push(row);
-  }
-  return order.map((tool) => map.get(tool)!);
-}
-
 /** 重名按 hubTargetPath 聚组，组内每个工具一版 */
 export function groupConflicts(rows: ItemRow[]): ConflictGroup[] {
   const map = new Map<string, ConflictGroup>();
@@ -135,6 +110,38 @@ export function groupConflicts(rows: ItemRow[]): ConflictGroup[] {
     group.versions.push(row);
   }
   return Array.from(map.values());
+}
+
+/**
+ * 内容一致的重名组（spec 01 Scenario 3 / spec 02 Scenario 1）
+ *
+ * 只有每个副本都读到内容哈希、且全部相同，才判「一致」自动合并；
+ * 拿不到哈希时按「需要人看」处理，不猜。
+ */
+export function consistentGroupKeys(
+  groups: ConflictGroup[],
+  insights?: OnboardingInsights,
+): Set<string> {
+  const copies = new Map<string, string[]>();
+  for (const group of insights?.duplicateGroups ?? []) {
+    const hashes: string[] = [];
+    for (const copy of group.copies ?? []) {
+      if (copy.contentHash === undefined) {
+        hashes.length = 0;
+        break;
+      }
+      hashes.push(copy.contentHash);
+    }
+    if (hashes.length >= 2) copies.set(group.hubTargetPath, hashes);
+  }
+
+  const result = new Set<string>();
+  for (const group of groups) {
+    const hashes = copies.get(group.key);
+    if (hashes === undefined) continue;
+    if (new Set(hashes).size === 1) result.add(group.key);
+  }
+  return result;
 }
 
 /** 重名两版都留：在扩展名前加工具后缀，避免覆盖箱内同名文件 */

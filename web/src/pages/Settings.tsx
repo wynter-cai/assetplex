@@ -120,6 +120,14 @@ export default function Settings(): JSX.Element {
       ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
+  // 深链：收纳完成页的「回退本次写入」直接落到「版本与回退」分组
+  useEffect(() => {
+    if (!draft) return;
+    const target = window.location.hash.replace(/^#/, '').replace(/^settings-/, '');
+    if (target === '' || !SETTINGS_SECTIONS.some((section) => section.id === target)) return;
+    document.getElementById(`settings-${target}`)?.scrollIntoView?.({ block: 'start' });
+  }, [draft]);
+
   if (!draft) return <div>加载中...</div>;
 
   return (
