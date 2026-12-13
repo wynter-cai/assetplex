@@ -49,9 +49,17 @@ export function SelectView(props: {
           </li>
         ))}
       </ul>
-      <Button size="sm" className="h-8 text-xs" onClick={props.onGenerate} disabled={props.disabled}>
-        生成修复草案
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground">草案阶段库内零变化，只有确认后才落盘</span>
+        <Button
+          size="sm"
+          className="ml-auto h-8 text-xs"
+          onClick={props.onGenerate}
+          disabled={props.disabled}
+        >
+          生成修复草案
+        </Button>
+      </div>
     </div>
   );
 }
@@ -62,7 +70,7 @@ export function DraftView(props: {
   onTextChange: (value: string) => void;
   onBackToSelect: () => void;
   onRegenerate: () => void;
-  /** 仅在草案视图提供；确认视图下不再显示「应用并分发」按钮 */
+  /** 仅在草案视图提供；确认视图下不再显示「下一步：确认应用」按钮 */
   onConfirm?: () => void;
 }): JSX.Element {
   return (
@@ -86,16 +94,21 @@ export function DraftView(props: {
           ))}
         </ul>
       )}
-      <div className="flex items-center gap-2">
-        <Button size="sm" className="h-8 text-xs" onClick={() => props.onBackToSelect()}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => props.onBackToSelect()}>
           返回重选
         </Button>
         <Button variant="outline" size="sm" className="h-8 text-xs" onClick={props.onRegenerate}>
           重新生成
         </Button>
         {props.onConfirm !== undefined && (
-          <Button size="sm" className="h-8 text-xs" onClick={props.onConfirm} disabled={props.draftText === ''}>
-            应用并分发
+          <Button
+            size="sm"
+            className="ml-auto h-8 text-xs"
+            onClick={props.onConfirm}
+            disabled={props.draftText === ''}
+          >
+            下一步：确认应用
           </Button>
         )}
       </div>
@@ -161,6 +174,8 @@ export function ResultView(props: {
   toolCandidates: AssetWriteToolCandidate[];
   onUndo: () => void;
   onRollback: (writeId: string) => void;
+  /** 手动复检入口；未传入时不渲染「重新复检」 */
+  onRecheck?: () => void;
 }): JSX.Element {
   const displayName = (tool: string): string =>
     props.toolCandidates.find((t) => t.name === tool)?.displayName ?? tool;
@@ -185,9 +200,16 @@ export function ResultView(props: {
           ))}
         </ul>
       )}
-      <Button variant="outline" size="sm" className="h-8 text-xs" onClick={props.onUndo}>
-        撤销本次修复
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" className="h-8 text-xs" onClick={props.onUndo}>
+          撤销本次修复
+        </Button>
+        {props.onRecheck !== undefined && (
+          <Button variant="outline" size="sm" className="h-8 text-xs" onClick={props.onRecheck}>
+            重新复检
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

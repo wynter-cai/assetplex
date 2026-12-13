@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { FixFlow } from './FixFlow';
 import { api } from '@/lib/api';
 import type { DiagnosisReport, FixDraftResponse, AssetWriteToolCandidate } from '@/types/api';
@@ -68,13 +68,13 @@ function renderFlow(kind: 'skill' | 'identity' = 'skill'): void {
 /** 推进到草案就绪视图 */
 async function toDraft(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: /生成修复草案/ }));
-  await waitFor(() => expect(screen.getByRole('button', { name: /应用并分发/ })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: /下一步：确认应用/ })).toBeEnabled());
 }
 
 /** 推进到一屏确认视图 */
 async function toConfirm(): Promise<void> {
   await toDraft();
-  fireEvent.click(screen.getByRole('button', { name: /应用并分发/ }));
+  fireEvent.click(screen.getByRole('button', { name: /下一步：确认应用/ }));
   await waitFor(() => expect(screen.getByText(/旧版本将存入备份区/)).toBeInTheDocument());
 }
 
@@ -137,6 +137,22 @@ describe('FixFlow 选择与草案（Scenario 1）', () => {
     fireEvent.click(screen.getByRole('button', { name: /生成修复草案/ }));
     await waitFor(() => expect(screen.getByText(/超出审视上限/)).toBeInTheDocument());
     expect(screen.getByRole('button', { name: /返回重选/ })).toBeInTheDocument();
+  });
+});
+
+describe('FixFlow 四步指示条（refine-asset-view-detail）', () => {
+  it('初始处于第 1 步：选定问题带 aria-current=step', () => {
+    renderFlow();
+    const bar = screen.getByTestId('fix-step-bar');
+    expect(within(bar).getByText(/1 选定问题/)).toHaveAttribute('aria-current', 'step');
+    expect(within(bar).getByText(/2 草案/)).not.toHaveAttribute('aria-current');
+  });
+
+  it('草案步：旧「应用并分发」消失，主按钮改为「下一步：确认应用」', async () => {
+    renderFlow();
+    await toDraft();
+    expect(screen.queryByRole('button', { name: /应用并分发/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /下一步：确认应用/ })).toBeInTheDocument();
   });
 });
 
@@ -285,5 +301,14 @@ describe('FixFlow 自动复检（refactor-asset-pipeline T9）', () => {
     fireEvent.click(screen.getByRole('button', { name: /撤销本次修复/ }));
     await waitFor(() => expect(onUndone).toHaveBeenCalledTimes(1));
     expect(onRecheck).not.toHaveBeenCalled();
+  });
+
+  it('结果步：传入了 onRecheck 时结果视图提供「重新复检」入口', async () => {
+    const onRecheck = vi.fn().mockResolvedValue(report);
+    renderWithRecheck(onRecheck, { autoRecheck: false });
+    await toConfirm();
+    fireEvent.click(screen.getByRole('button', { name: /确认应用并分发/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /撤销本次修复/ })).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /重新复检/ })).toBeInTheDocument();
   });
 });

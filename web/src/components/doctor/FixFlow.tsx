@@ -14,6 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { ConfirmView, DraftView, ResultView, SelectView } from './FixFlowViews';
+import { FixStepBar, stepOf } from './FixStepBar';
 import type { DiagnosisReport, DoctorApplyResponse, DoctorAssetKind, FixDraftResponse, AssetWriteToolCandidate } from '@/types/api';
 
 export interface FixFlowProps {
@@ -170,6 +171,8 @@ export function FixFlow(props: FixFlowProps): JSX.Element {
 
   return (
     <div role="region" aria-label="修复流" className="rounded border border-border bg-background p-3 space-y-2">
+      <FixStepBar current={stepOf(view.kind)} />
+
       {view.kind === 'select' && (
         <SelectView
           issues={fixableIssues}
@@ -259,6 +262,9 @@ export function FixFlow(props: FixFlowProps): JSX.Element {
           toolCandidates={toolCandidates}
           onUndo={() => undoFix(view.apply.backupRef)}
           onRollback={rollbackDispatch}
+          {...(props.onRecheck === undefined
+            ? {}
+            : { onRecheck: () => { void runRecheck(); } })}
         />
       )}
 
