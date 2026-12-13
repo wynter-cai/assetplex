@@ -14,7 +14,6 @@ export function PendingConflictDialog({
   nothingToCollect = false,
   onFix,
   onSkip,
-  onGoAssets,
   onCancel,
 }: {
   open: boolean;
@@ -22,11 +21,10 @@ export function PendingConflictDialog({
   names: string[];
   /** 与 names 一一对应的原始文件名（UUID 记忆组用来区分同名标题） */
   details?: Array<string | null>;
-  /** 本次没有可收进的新资产：此时「跳过继续」无处可去，改为引导去处理/去资产库 */
+  /** 本次没有可收进的新资产：文案说明跳过后的去向 */
   nothingToCollect?: boolean;
   onFix: () => void;
   onSkip: () => void;
-  onGoAssets: () => void;
   onCancel: () => void;
 }): JSX.Element | null {
   if (!open) return null;
@@ -50,7 +48,7 @@ export function PendingConflictDialog({
         </h2>
         <p className="mt-2 text-13 leading-relaxed text-muted-foreground">
           {nothingToCollect
-            ? '本次没有可收进的新资产，这几组决定之后才会写入资产库。'
+            ? '本次没有可收进的新资产。这几组这次会跳过，资产箱里的同名文件保持不动。'
             : '这几组这次会跳过，资产箱里的同名文件保持不动。'}
         </p>
         <ul className="mt-3 space-y-1 rounded-md bg-muted/40 px-3 py-2">
@@ -73,15 +71,9 @@ export function PendingConflictDialog({
         </ul>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button onClick={onFix}>{nothingToCollect ? '去处理第 1 组' : '回去先处理'}</Button>
-          {nothingToCollect ? (
-            <Button variant="outline" onClick={onGoAssets}>
-              去查看资产
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={onSkip}>
-              跳过这些，继续收进
-            </Button>
-          )}
+          <Button variant="outline" onClick={onSkip}>
+            跳过这些，继续收进
+          </Button>
           <button
             type="button"
             onClick={onCancel}

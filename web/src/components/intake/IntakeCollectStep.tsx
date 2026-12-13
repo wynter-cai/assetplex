@@ -41,6 +41,7 @@ export function IntakeCollectStep({
           { label: '跳过', value: result.skipped, tone: 'text-muted-foreground' },
           { label: '失败', value: result.errors, tone: 'text-destructive' },
         ];
+  const empty = result === null && pendingCount === 0;
 
   return (
     <section data-testid="intake-step-collect" className="space-y-4">
@@ -56,13 +57,22 @@ export function IntakeCollectStep({
             不只是收纳，也是迁移的起点：换工具、换电脑，搬这一份就够。
           </p>
 
-          <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border bg-muted/20 px-5 py-4">
-            <span className="text-[32px] font-semibold leading-none tabular-nums text-foreground">
-              {pendingCount}
-            </span>
-            <span className="text-13 text-muted-foreground">项待写入</span>
-            <span className="ml-auto text-[11px] text-muted-foreground">二进制文件默认跳过</span>
-          </div>
+          {empty ? (
+            <div className="mt-5 rounded-lg border border-dashed bg-muted/20 px-5 py-6">
+              <p className="text-14 font-medium text-foreground">没有可收进的新资产</p>
+              <p className="mt-1 text-12 leading-relaxed text-muted-foreground">
+                这次没有需要写入的条目，资产箱里的文件保持原样。
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border bg-muted/20 px-5 py-4">
+              <span className="text-[32px] font-semibold leading-none tabular-nums text-foreground">
+                {pendingCount}
+              </span>
+              <span className="text-13 text-muted-foreground">项待写入</span>
+              <span className="ml-auto text-[11px] text-muted-foreground">二进制文件默认跳过</span>
+            </div>
+          )}
 
           {skippedGroups > 0 && (
             <p className="mt-3 rounded-md bg-warning-soft px-3 py-2 text-12 text-warning">

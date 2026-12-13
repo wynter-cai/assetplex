@@ -33,6 +33,9 @@ export function IntakeResultStep({
   displayNameOf,
   focusKey,
   planned,
+  bulkSkippedCount = 0,
+  onSkipAll,
+  onUndoSkipAll,
   onDecide,
   onReset,
 }: {
@@ -50,6 +53,10 @@ export function IntakeResultStep({
   focusKey: string | null;
   /** 本次将要写入的条目（只读展示用） */
   planned: ImportItem[];
+  /** 「全部跳过」一次性跳过的组数 */
+  bulkSkippedCount?: number;
+  onSkipAll?: () => void;
+  onUndoSkipAll?: () => void;
   onDecide: (group: ConflictGroup, outcome: DecisionOutcome) => void;
   onReset: (group: ConflictGroup) => void;
 }): JSX.Element {
@@ -91,6 +98,9 @@ export function IntakeResultStep({
             copiesFor={copiesFor}
             displayNameOf={displayNameOf}
             focusKey={focusKey}
+            bulkSkippedCount={bulkSkippedCount}
+            onSkipAll={onSkipAll}
+            onUndoSkipAll={onUndoSkipAll}
             onDecide={onDecide}
             onReset={onReset}
           />

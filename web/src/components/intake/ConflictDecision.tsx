@@ -217,10 +217,13 @@ export function ConflictDecision({
 
       {showDiff && !binary && left !== undefined && right !== undefined && (
         <DiffView
+          variant="columns"
           leftPath={left.item.absolutePath}
           rightPath={right.item.absolutePath}
           leftLabel={displayNameOf(left.item.tool)}
           rightLabel={displayNameOf(right.item.tool)}
+          leftMeta={left.item.relativePath}
+          rightMeta={right.item.relativePath}
         />
       )}
 

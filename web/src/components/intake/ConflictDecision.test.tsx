@@ -185,6 +185,66 @@ describe('Scenario 3：差异视图', () => {
     expect(await screen.findByText('内容过长，仅显示截断后的内容')).toBeDefined();
   });
 
+  it('按定稿原型并排展示：共同行不高亮，只高亮本侧独有行', async () => {
+    vi.mocked(api.getDiffPair).mockResolvedValue({
+      leftPath: 'd:/demo/.trae-cn/rules/coding-style.md',
+      rightPath: 'd:/demo/.workbuddy/rules/coding-style.md',
+      leftContent: '## 共同\n- 左侧独有\n- 共同说明',
+      rightContent: '## 共同\n- 右侧独有\n- 共同说明',
+      truncated: { left: false, right: false },
+    });
+    renderDecision();
+    fireEvent.click(screen.getByRole('button', { name: '查看差异' }));
+
+    expect(await screen.findByText('差异对比（左右两版逐行对照）')).toBeDefined();
+    const own = await screen.findByText('- 左侧独有');
+    expect(own.closest('[data-diff-own="true"]')).not.toBeNull();
+    const common = screen.getAllByText('- 共同说明')[0];
+    expect(common.closest('[data-diff-own="true"]')).toBeNull();
+    expect(screen.getAllByText('TRAE 中国版').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('WorkBuddy').length).toBeGreaterThan(0);
+  });
+
+  it('每侧只展示前 8 行，展开全部后可看到第 9 行', async () => {
+    const leftLines = Array.from({ length: 9 }, (_, index) => `L${index + 1}`);
+    const rightLines = Array.from({ length: 9 }, (_, index) => `R${index + 1}`);
+    vi.mocked(api.getDiffPair).mockResolvedValue({
+      leftPath: 'd:/demo/.trae-cn/rules/coding-style.md',
+      rightPath: 'd:/demo/.workbuddy/rules/coding-style.md',
+      leftContent: leftLines.join('\n'),
+      rightContent: rightLines.join('\n'),
+      truncated: { left: false, right: false },
+    });
+    renderDecision();
+    fireEvent.click(screen.getByRole('button', { name: '查看差异' }));
+
+    expect(await screen.findByText('L8')).toBeDefined();
+    expect(screen.queryByText('L9')).toBeNull();
+    expect(screen.getByText('R8')).toBeDefined();
+    expect(screen.queryByText('R9')).toBeNull();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /内容过长，仅显示前 8 行/ })[0]);
+    expect(screen.getByText('L9')).toBeDefined();
+    expect(screen.queryByText('R9')).toBeNull();
+  });
+
+  it('前 8 行都相同但差异在后面时，默认从差异处开窗展示', async () => {
+    const common = Array.from({ length: 10 }, (_, index) => `共同 ${index + 1}`);
+    vi.mocked(api.getDiffPair).mockResolvedValue({
+      leftPath: 'd:/demo/.trae-cn/rules/coding-style.md',
+      rightPath: 'd:/demo/.workbuddy/rules/coding-style.md',
+      leftContent: [...common, '- 左侧独有'].join('\n'),
+      rightContent: [...common, '- 右侧独有'].join('\n'),
+      truncated: { left: false, right: false },
+    });
+    renderDecision();
+    fireEvent.click(screen.getByRole('button', { name: '查看差异' }));
+
+    expect(await screen.findByText('- 左侧独有')).toBeDefined();
+    expect(screen.getByText('- 右侧独有')).toBeDefined();
+    expect(screen.getAllByText('… 前 8 行相同 …')).toHaveLength(2);
+  });
+
   it('差异读取失败给出可读错误与重试', async () => {
     vi.mocked(api.getDiffPair).mockRejectedValue(new Error('文件已被移动'));
     renderDecision();

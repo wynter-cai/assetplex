@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { intakeAssetName } from '@/lib/asset-name';
 import { ConflictDecision, type DecisionOutcome } from './ConflictDecision';
 import type { ConflictChoice, ConflictGroup } from '@/lib/intake-plan';
@@ -71,6 +72,9 @@ export function MultiCopyList({
   copiesFor,
   displayNameOf,
   focusKey,
+  bulkSkippedCount = 0,
+  onSkipAll,
+  onUndoSkipAll,
   onDecide,
   onReset,
 }: {
@@ -90,6 +94,10 @@ export function MultiCopyList({
   displayNameOf: (tool: string) => string;
   /** 由「先处理 N 组重名」「回去先处理」触发：展开并滚到该组 */
   focusKey: string | null;
+  /** 「全部跳过」一次性跳过的组数（>0 时显示可撤销提示） */
+  bulkSkippedCount?: number;
+  onSkipAll?: () => void;
+  onUndoSkipAll?: () => void;
   onDecide: (group: ConflictGroup, outcome: DecisionOutcome) => void;
   onReset: (group: ConflictGroup) => void;
 }): JSX.Element {
@@ -146,6 +154,7 @@ export function MultiCopyList({
   const rest = groups.slice(visibleEnd);
   const inboxCount = alreadyByTool.reduce((sum, entry) => sum + entry.count, 0);
   const totalGroups = groups.length + consistentGroups.length;
+  const pendingCount = groups.filter((group) => !choices.has(group.key)).length;
   /** 对齐定稿原型：普通文件保留扩展名，UUID 记忆类用可读名 */
   const nameOf = (group: ConflictGroup): string =>
     intakeAssetName(group.key, group.versions[0]?.item.tool ?? '', group.category).title;
@@ -176,9 +185,16 @@ export function MultiCopyList({
       <div className="border-b px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-14 font-semibold">同一份资产在多处维护</h3>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-12 tabular-nums text-muted-foreground">
-            {totalGroups} 组
-          </span>
+          <div className="flex items-center gap-2">
+            {pendingCount > 0 && onSkipAll !== undefined && (
+              <Button size="sm" variant="outline" onClick={onSkipAll}>
+                全部跳过
+              </Button>
+            )}
+            <span className="rounded-full bg-muted px-2 py-0.5 text-12 tabular-nums text-muted-foreground">
+              {totalGroups} 组
+            </span>
+          </div>
         </div>
         <p className="mt-1.5 text-12 leading-relaxed text-muted-foreground">
           内容一旦分叉，各工具行为会不一致，改哪份都可能丢改动。
@@ -196,6 +212,16 @@ export function MultiCopyList({
             </span>
           ))}
         </div>
+        {bulkSkippedCount > 0 && onUndoSkipAll !== undefined && (
+          <button
+            type="button"
+            aria-label="重新决定全部跳过的组"
+            onClick={onUndoSkipAll}
+            className="mt-3 rounded-md bg-warning-soft px-3 py-1.5 text-12 text-warning underline-offset-4 hover:underline"
+          >
+            已跳过 {bulkSkippedCount} 组，可重新决定
+          </button>
+        )}
       </div>
 
       {consistentGroups.length > 0 && (

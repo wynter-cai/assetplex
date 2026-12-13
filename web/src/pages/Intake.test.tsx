@@ -768,15 +768,35 @@ describe('资产收纳 · 定稿原型对齐（步骤条 / 折叠区定位 / 弹
     expect(dialog.textContent).toContain('f89efbe1-7039-4090-a9f9-4f994a0c588c_memory.md.bak');
   });
 
-  it('无可收进项时提醒框的「去查看资产」是可走通的出口', async () => {
+  it('无可收进项时提醒框可一键全部跳过，并落到可退出的空收纳步', async () => {
     const { items, decisions } = conflictPairs(['rules/dup-1.md']);
     vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith(items, decisions));
     renderPage();
     await enterResultStep();
 
     fireEvent.click(await screen.findByRole('button', { name: '先处理 1 组重名' }));
-    fireEvent.click(await screen.findByRole('button', { name: '去查看资产' }));
+    expect(screen.getByRole('dialog').textContent).toContain('跳过这些，继续收进');
+    fireEvent.click(screen.getByRole('button', { name: '跳过这些，继续收进' }));
+
+    expect(await screen.findByTestId('intake-step-collect')).toBeDefined();
+    expect(screen.getByText('没有可收进的新资产')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: '去查看资产' }));
     expect(await screen.findByText('资产库页')).toBeDefined();
+  });
+
+  it('结果页支持一键全部跳过所有未决组，并可重新决定', async () => {
+    const { items, decisions } = conflictPairs(['rules/dup-1.md', 'rules/dup-2.md']);
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith(items, decisions));
+    renderPage();
+    await enterResultStep();
+
+    fireEvent.click(await screen.findByRole('button', { name: '全部跳过' }));
+    expect(await screen.findByText('已跳过 2 组，可重新决定')).toBeDefined();
+    expect(screen.getAllByText('本次跳过')).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: '重新决定全部跳过的组' }));
+    expect(await screen.findByRole('button', { name: '先处理 2 组重名' })).toBeDefined();
+    expect(screen.queryByText('本次跳过')).toBeNull();
   });
 });
 

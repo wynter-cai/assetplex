@@ -1,9 +1,19 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { Loader2, AlertCircle, RotateCcw } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+/** 两侧共用的展示选项 */
+interface CommonProps {
+  /** columns：定稿原型的两栏逐行对照（收纳重名决策台用）；split：原有左右对齐视图 */
+  variant?: 'split' | 'columns';
+  leftMeta?: string;
+  rightMeta?: string;
+}
 
 /** 工具侧 vs 资产箱（原用法）：hubTargetPath 为库内相对路径 */
-interface HubModeProps {
+interface HubModeProps extends CommonProps {
   sourcePath: string;
   hubTargetPath: string;
   leftPath?: never;
@@ -13,7 +23,7 @@ interface HubModeProps {
 }
 
 /** 两个绝对路径对比（收纳重名决策台：两个工具各有一版） */
-interface PairModeProps {
+interface PairModeProps extends CommonProps {
   leftPath: string;
   rightPath: string;
   sourcePath?: never;
@@ -163,6 +173,130 @@ function lineNumClass(type: DiffLine['type']): string {
   }
 }
 
+/** 定稿原型：每栏只预览前 8 行，超出后给「展开全部」 */
+const PREVIEW_LINES = 8;
+
+function toLines(content: string): string[] {
+  return content.replace(/\r\n/g, '\n').split('\n');
+}
+
+/** 本侧独有的行（去掉首尾空白后，另一侧不存在）；空行不算差异 */
+function ownFlags(lines: string[], otherLines: string[]): boolean[] {
+  const other = new Set(
+    otherLines.map((line) => line.trim()).filter((line) => line !== ''),
+  );
+  return lines.map((line) => line.trim() !== '' && !other.has(line.trim()));
+}
+
+/**
+ * 定稿原型的差异对照：左右两栏各自列自己的内容，只把本侧独有的行标绿。
+ * 不做行号对齐、不统计增删改，避免两份文件差异较大时整屏都是高亮。
+ */
+function ColumnsDiff({
+  leftLabel,
+  rightLabel,
+  leftMeta,
+  rightMeta,
+  leftContent,
+  rightContent,
+  truncated,
+}: {
+  leftLabel: string;
+  rightLabel: string;
+  leftMeta: string;
+  rightMeta: string;
+  leftContent: string;
+  rightContent: string;
+  truncated: boolean;
+}): JSX.Element {
+  const [expanded, setExpanded] = useState({ left: false, right: false });
+  const columns = [
+    { side: 'left' as const, label: leftLabel, meta: leftMeta, content: leftContent },
+    { side: 'right' as const, label: rightLabel, meta: rightMeta, content: rightContent },
+  ];
+
+  return (
+    <div className="mt-1" data-testid="diff-columns">
+      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <span>差异对比（左右两版逐行对照）</span>
+        <span aria-hidden="true" className="h-px flex-1 bg-border/70" />
+      </div>
+      {truncated && (
+        <p className="mt-2 rounded-md bg-warning-soft px-2.5 py-1.5 text-[11px] text-warning">
+          内容过长，仅显示截断后的内容
+        </p>
+      )}
+      <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+        {columns.map((column) => {
+          const lines = toLines(column.content);
+          const otherLines = toLines(
+            column.side === 'left' ? rightContent : leftContent,
+          );
+          const flags = ownFlags(lines, otherLines);
+          const open = expanded[column.side];
+          // 前 8 行常常是两份文件共有的开头；若差异在更后面，默认从差异处开窗，
+          // 保证一打开就能看到高亮，而不是两栏一模一样的前 8 行。
+          const firstOwn = flags.indexOf(true);
+          const start = open || firstOwn < PREVIEW_LINES ? 0 : Math.max(0, firstOwn - 2);
+          const shown = open ? lines : lines.slice(start, start + PREVIEW_LINES);
+          return (
+            <div
+              key={column.side}
+              className="min-w-0 overflow-hidden rounded-[9px] border bg-card"
+            >
+              <div className="flex items-center gap-2 border-b bg-muted/30 px-2.5 py-2 text-12 font-semibold">
+                <span className="shrink-0">{column.label}</span>
+                <span className="ml-auto min-w-0 truncate font-mono text-[11px] font-normal text-muted-foreground">
+                  {column.meta}
+                </span>
+              </div>
+              <div className="py-1 font-mono text-[11.5px] leading-[1.75]">
+                {!open && start > 0 && (
+                  <div className="px-2.5 py-0.5 text-[10.5px] text-muted-foreground">
+                    … 前 {start} 行相同 …
+                  </div>
+                )}
+                {shown.map((line, index) => {
+                  const own = flags[start + index] === true;
+                  return (
+                    <div
+                      key={`${column.side}-${index}`}
+                      data-diff-line="true"
+                      data-diff-own={own ? 'true' : undefined}
+                      className={cn(
+                        'flex items-start gap-1.5 border-l-2 border-transparent py-px pr-2.5 whitespace-pre-wrap break-words',
+                        own
+                          ? 'border-success bg-success-soft text-success'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      <span className="w-[13px] shrink-0 text-center font-sans text-[11px]">
+                        {own ? '+' : '\u00A0'}
+                      </span>
+                      <span className="min-w-0">{line === '' ? '\u00A0' : line}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              {lines.length > PREVIEW_LINES && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpanded((prev) => ({ ...prev, [column.side]: !prev[column.side] }))
+                  }
+                  className="block w-full border-t px-2.5 py-1.5 text-left text-[10.5px] text-muted-foreground hover:text-foreground"
+                >
+                  {open ? '收起，仅显示前 8 行' : '内容过长，仅显示前 8 行 · 展开全部'}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function DiffView(props: Props) {
   const pair = 'leftPath' in props && props.leftPath !== undefined;
   const hubProps = props as HubModeProps;
@@ -241,6 +375,20 @@ export function DiffView(props: Props) {
         <span className="text-success">✓</span>
         内容完全相同，无需合并
       </div>
+    );
+  }
+
+  if (props.variant === 'columns' && pair) {
+    return (
+      <ColumnsDiff
+        leftLabel={leftLabel}
+        rightLabel={rightLabel}
+        leftMeta={props.leftMeta ?? `${sourceLines.length} 行`}
+        rightMeta={props.rightMeta ?? `${hubLines.length} 行`}
+        leftContent={leftContent}
+        rightContent={rightContent}
+        truncated={truncated !== null}
+      />
     );
   }
 

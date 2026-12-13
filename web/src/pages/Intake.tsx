@@ -69,6 +69,8 @@ interface IntakeState {
   importError: string;
   /** 用户选择「跳过这些，继续收进」时跳过的组数 */
   skippedGroups: number;
+  /** 「全部跳过」一次性跳过的组（可一键恢复为待决定） */
+  bulkSkipped: string[];
   /** 需要展开并滚动到的重名组 */
   focusGroup: string | null;
   /** 走到过的最远步骤（步骤条回看用；重新盘点时归位到 1） */
@@ -96,6 +98,7 @@ function emptyState(over: Partial<IntakeState> = {}): IntakeState {
     attempted: [],
     importError: '',
     skippedGroups: 0,
+    bulkSkipped: [],
     focusGroup: null,
     maxStep: 1,
     ...over,
@@ -297,7 +300,40 @@ export default function Intake(): JSX.Element {
       }
 
       // 决定完成后撤掉「已定位到…」提示，否则会一直挂在操作条上
-      return { ...prev, choices, kept, drafts, renames, selected, focusGroup: null };
+      return {
+        ...prev,
+        choices,
+        kept,
+        drafts,
+        renames,
+        selected,
+        focusGroup: null,
+        bulkSkipped: prev.bulkSkipped.filter((key) => key !== group.key),
+      };
+    });
+  };
+
+  /** 一键把所有未决组标记为跳过，并保留「可重新决定」入口 */
+  const skipAllPending = (): void => {
+    const keys = pendingGroups.map((group) => group.key);
+    if (keys.length === 0) return;
+    setState((prev) => {
+      const choices = new Map(prev.choices);
+      const selected = new Set(prev.selected);
+      for (const group of conflictGroups) {
+        if (choices.has(group.key)) continue;
+        choices.set(group.key, 'skip');
+        group.versions.forEach((row) => selected.delete(row.key));
+      }
+      return { ...prev, choices, selected, bulkSkipped: keys, focusGroup: null };
+    });
+  };
+
+  const undoSkipAll = (): void => {
+    setState((prev) => {
+      const choices = new Map(prev.choices);
+      prev.bulkSkipped.forEach((key) => choices.delete(key));
+      return { ...prev, choices, bulkSkipped: [] };
     });
   };
 
@@ -315,7 +351,7 @@ export default function Intake(): JSX.Element {
         selected.delete(row.key);
         renames.delete(row.key);
       });
-      return { ...prev, choices, kept, drafts, renames, selected };
+      return { ...prev, choices, kept, drafts, renames, selected, bulkSkipped: prev.bulkSkipped.filter((key) => key !== group.key) };
     });
   };
 
@@ -376,7 +412,9 @@ export default function Intake(): JSX.Element {
     }
     if (state.phase === 'collect') {
       if (state.writing) return '正在写入资产库…';
-      return state.result === null ? '全部收进' : '看结果';
+      if (state.result !== null) return '看结果';
+      if (state.attempted.length === 0 && selectedCount === 0) return '去查看资产';
+      return '全部收进';
     }
     return '去查看资产';
   })();
@@ -400,6 +438,10 @@ export default function Intake(): JSX.Element {
       return;
     }
     if (state.phase === 'collect') {
+      if (state.result === null && state.attempted.length === 0 && selectedCount === 0) {
+        navigate('/assets');
+        return;
+      }
       if (state.result === null) {
         void execute();
         return;
@@ -454,6 +496,9 @@ export default function Intake(): JSX.Element {
       if (state.writing) return '写入进行中，请稍候';
       if (state.result !== null) {
         return `写入完成：新增 ${state.result.created} · 合并 ${state.result.merged} · 跳过 ${state.result.skipped} · 失败 ${state.result.errors}`;
+      }
+      if (state.attempted.length === 0 && selectedCount === 0) {
+        return '没有可收进的新资产，可直接去资产库查看';
       }
       return `${selectedCount} 项待写入，原文件保持不动`;
     }
@@ -531,6 +576,9 @@ export default function Intake(): JSX.Element {
           displayNameOf={displayNameOf}
           focusKey={focusKey}
           planned={planned}
+          bulkSkippedCount={state.bulkSkipped.length}
+          onSkipAll={skipAllPending}
+          onUndoSkipAll={undoSkipAll}
           onDecide={decide}
           onReset={resetGroup}
         />
@@ -592,10 +640,6 @@ export default function Intake(): JSX.Element {
         onSkip={() => {
           setDialogOpen(false);
           enterCollect(pendingGroups.length);
-        }}
-        onGoAssets={() => {
-          setDialogOpen(false);
-          navigate('/assets');
         }}
         onCancel={() => setDialogOpen(false)}
       />
