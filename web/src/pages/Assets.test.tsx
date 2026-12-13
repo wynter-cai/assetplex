@@ -129,7 +129,6 @@ describe('Assets 装配视图与工具切换', () => {
     expect(await screen.findByTestId('assembly-view')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: '资产查看' })).toBeInTheDocument();
     expect(api.getAssembly).toHaveBeenCalledWith('vault');
-    expect(screen.getByText('我的资产箱 = 完整来源；某个工具 = 它启动时实际读到的顺序')).toBeInTheDocument();
     const switcher = within(screen.getByRole('group', { name: '装配视角' }));
     expect(switcher.getByRole('button', { name: '我的资产箱' })).toHaveAttribute('aria-pressed', 'true');
     expect(switcher.getByRole('button', { name: 'demo-tool' })).toBeInTheDocument();
@@ -161,7 +160,7 @@ describe('Assets 装配视图与工具切换', () => {
     const user = userEvent.setup();
     renderAssets();
     await screen.findByTestId('assembly-view');
-    await user.click(screen.getByRole('tab', { name: '资产清单' }));
+    await user.click(screen.getByRole('tab', { name: '清单视图' }));
 
     expect(await screen.findByRole('table', { name: '资产清单表格' })).toBeInTheDocument();
     expect(screen.queryByTestId('assembly-view')).not.toBeInTheDocument();
@@ -170,6 +169,30 @@ describe('Assets 装配视图与工具切换', () => {
     await user.click(screen.getByRole('tab', { name: '装配视图' }));
     expect(await screen.findByTestId('assembly-view')).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: '资产清单表格' })).not.toBeInTheDocument();
+  });
+
+  it('切到清单视图后页头 H1 仍然存在', async () => {
+    const user = userEvent.setup();
+    renderAssets();
+    await screen.findByTestId('assembly-view');
+    await user.click(screen.getByRole('tab', { name: '清单视图' }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('/assets?view=list'),
+    );
+    expect(screen.getByRole('heading', { level: 1, name: '资产查看' })).toBeInTheDocument();
+  });
+
+  it('清单视图下不渲染装配视角工具组', async () => {
+    const user = userEvent.setup();
+    renderAssets();
+    await screen.findByTestId('assembly-view');
+    await user.click(screen.getByRole('tab', { name: '清单视图' }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('/assets?view=list'),
+    );
+    expect(screen.queryByRole('group', { name: '装配视角' })).toBeNull();
   });
 
   it('旧类别链接仍进入资产清单，并按类别过滤', async () => {

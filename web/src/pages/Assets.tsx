@@ -138,22 +138,50 @@ export default function Assets(): JSX.Element {
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-4">
-      {view === 'assembly' && (
-        <PageHeader
-          title="资产查看"
-          subtitle="装配视图看模型每次启动按什么顺序读你；资产清单看每个东西的具体内容。"
-        />
-      )}
-      <Tabs
-        value={view}
-        onValueChange={(value) => changeView(value as AssetView)}
-        className="shrink-0"
-      >
-        <TabsList aria-label="资产查看方式" className="h-auto w-full justify-start rounded-lg p-1 sm:w-auto">
-          <TabsTrigger value="assembly">装配视图</TabsTrigger>
-          <TabsTrigger value="list">资产清单</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <PageHeader
+        title="资产查看"
+        subtitle="装配视图看模型每次启动按什么顺序读你；清单视图看每个东西的具体内容。"
+      />
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <Tabs
+          value={view}
+          onValueChange={(value) => changeView(value as AssetView)}
+          className="shrink-0"
+        >
+          <TabsList aria-label="资产查看方式" className="h-auto w-auto justify-start rounded-lg p-1">
+            <TabsTrigger value="assembly">装配视图</TabsTrigger>
+            <TabsTrigger value="list">清单视图</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {view === 'assembly' && (
+          <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-border sm:block" />
+        )}
+        {view === 'assembly' && (
+          <div className="flex min-w-0 flex-col gap-2">
+            <div role="group" aria-label="装配视角" className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={activeTool === 'vault' ? 'default' : 'outline'}
+                aria-pressed={activeTool === 'vault'}
+                onClick={() => setSelectedTool('vault')}
+              >
+                我的资产箱
+              </Button>
+              {toolOptions}
+            </div>
+            {toolsQuery.isLoading && <p role="status" className="mt-2 text-xs text-muted-foreground">正在读取工具列表…</p>}
+            {tools !== undefined && connectedTools.length === 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">连接工具后可看到各工具的实际装载顺序</p>
+            )}
+            {toolsQuery.isError && (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                工具列表暂时无法读取，当前仅显示我的资产箱。
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       {view === 'list' && !externalCategory ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -169,36 +197,6 @@ export default function Assets(): JSX.Element {
           data-testid="assembly-scroll"
           className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto"
         >
-          <section aria-label="工具切换" className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-medium text-muted-foreground">装配视角</span>
-              <div role="group" aria-label="装配视角" className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={activeTool === 'vault' ? 'default' : 'outline'}
-                  aria-pressed={activeTool === 'vault'}
-                  onClick={() => setSelectedTool('vault')}
-                >
-                  我的资产箱
-                </Button>
-                {toolOptions}
-              </div>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              我的资产箱 = 完整来源；某个工具 = 它启动时实际读到的顺序
-            </p>
-            {toolsQuery.isLoading && <p role="status" className="mt-2 text-xs text-muted-foreground">正在读取工具列表…</p>}
-            {tools !== undefined && connectedTools.length === 0 && (
-              <p className="mt-2 text-xs text-muted-foreground">连接工具后可看到各工具的实际装载顺序</p>
-            )}
-            {toolsQuery.isError && (
-              <p role="alert" className="mt-2 text-xs text-destructive">
-                工具列表暂时无法读取，当前仅显示我的资产箱。
-              </p>
-            )}
-          </section>
-
           {assemblyQuery.isLoading && (
             <div role="status" className="rounded-lg border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
               正在读取装配数据…
