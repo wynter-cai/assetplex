@@ -100,10 +100,11 @@ export function AssetDetailMeta(props: AssetDetailMetaProps): JSX.Element {
     summaryQuery.isLoading,
     summaryQuery.isError || summary?.available === false,
   );
+  // 卡片内是多段行内文案，必须 flex-col 才能各占一行（prototype 的 .diag-card 即列布局）
   const diagnosisCardClass =
     lastRun?.overall === 'healthy'
-      ? 'rounded-md border border-success/35 bg-card p-3 space-y-1.5'
-      : 'rounded-md border border-warning/35 bg-card p-3 space-y-1.5';
+      ? 'flex flex-col gap-1.5 rounded-md border border-success/35 bg-card p-3'
+      : 'flex flex-col gap-1.5 rounded-md border border-warning/35 bg-card p-3';
 
   // 切换资产时清掉「已复制」，避免把上一个资产的复制结果带过来
   useEffect(() => {
