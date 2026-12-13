@@ -106,18 +106,21 @@ export function AssetDetailDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" data-testid="asset-detail-overlay">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-6"
+      data-testid="asset-detail-overlay"
+    >
       <div className="absolute inset-0 bg-foreground/30" aria-hidden="true" onClick={onClose} />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label="资产详情"
-        className="relative z-10 flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l bg-background shadow-xl"
+        className="relative z-10 flex h-[88vh] w-[min(1120px,92vw)] flex-col overflow-hidden rounded-xl border bg-background shadow-2xl max-lg:h-[94vh] max-lg:w-full"
       >
-        <header className="flex items-start justify-between gap-3 border-b px-4 py-3">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold">{asset.name}</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">{categoryLabel}</p>
+            <h2 className="truncate text-16 font-semibold">{asset.name}</h2>
+            <p className="mt-1 text-12 text-muted-foreground">{categoryLabel}</p>
           </div>
           <Button
             ref={closeRef}
@@ -131,107 +134,116 @@ export function AssetDetailDrawer({
           </Button>
         </header>
 
-        <div className="flex-1 space-y-5 p-4">
-          <dl data-testid="asset-detail-meta" className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">类别</dt>
-            <dd>{categoryLabel}</dd>
-            <dt className="text-muted-foreground">职能</dt>
-            <dd>{functionLabel}</dd>
-            <dt className="text-muted-foreground">来源</dt>
-            <dd>{ORIGIN_LABELS[asset.origin] ?? ORIGIN_LABELS.unknown}</dd>
-            <dt className="text-muted-foreground">更新时间</dt>
-            <dd>{formatModified(asset.lastModifiedAt)}</dd>
-            <dt className="text-muted-foreground">绝对路径</dt>
-            <dd className="min-w-0">
-              <button
-                type="button"
-                aria-label="复制绝对路径"
-                title="点击复制完整路径"
-                onClick={() => void handleCopy()}
-                className="block w-full break-all whitespace-normal text-left font-mono text-xs text-primary underline-offset-2 hover:underline"
-              >
-                {absolutePath}
-              </button>
-              {copied && (
-                <span role="status" className="mt-1 block text-xs text-success">
-                  已复制
-                </span>
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          {/* 左栏：正文 */}
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-4">
+            <section className="space-y-2">
+              <h3 className="text-sm font-medium">正文预览</h3>
+              {detailQuery.isLoading ? (
+                <p className="text-xs text-muted-foreground">正在读取正文…</p>
+              ) : detailQuery.data === null || detailQuery.data === undefined ? (
+                <p className="text-xs text-muted-foreground">正文暂时无法读取</p>
+              ) : (
+                <div className="max-h-80 overflow-auto rounded-md border">
+                  <AssetEditor
+                    asset={{ ...asset, content: detailQuery.data.content }}
+                    category={asset.category}
+                    mode="view"
+                    {...(vaultRoot === undefined ? {} : { vaultRoot })}
+                    onClose={onClose}
+                    onSave={async () => undefined}
+                    showHeader={false}
+                    showFooter={false}
+                    showDoctor={false}
+                  />
+                </div>
               )}
-            </dd>
-          </dl>
+            </section>
+          </div>
 
-          <section data-testid="asset-detail-distribution" className="space-y-2">
-            <h3 className="text-sm font-medium">分发状态</h3>
-            <DistributionBadge distributions={distributionsFor(distributionsView, asset.id)} />
-            {asset.distribution === null ? (
-              <p className="text-xs text-muted-foreground">分发状态暂不可用</p>
-            ) : asset.distribution.tools.length === 0 ? (
-              <p className="text-xs text-muted-foreground">还没有连接工具</p>
-            ) : (
-              <ul className="divide-y rounded-md border">
-                {asset.distribution.tools.map((tool) => (
-                  <li
-                    key={tool.toolId}
-                    data-testid={`distribution-row-${tool.toolId}`}
-                    className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs"
-                  >
-                    <span className="truncate">{tool.toolName}</span>
-                    <span className={tool.synced ? 'text-success' : 'text-muted-foreground'}>
-                      {tool.synced ? '已分发' : reasonLabel(tool.reason)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {asset.distribution?.tools.some((tool) => tool.reason === 'failed') === true && (
-              <Link to="/distribution" className="inline-block text-xs text-primary hover:underline">
-                去分发页处理
-              </Link>
-            )}
-            {asset.distribution?.partial === true && (
-              <p className="text-xs text-warning">部分工具状态暂不可用，数字可能不完整</p>
-            )}
-          </section>
+          {/* 右栏：信息窄轨 */}
+          <aside className="w-full shrink-0 space-y-5 overflow-y-auto border-t bg-muted/40 p-4 max-lg:max-h-[42%] lg:w-[300px] lg:border-l lg:border-t-0">
+            <dl
+              data-testid="asset-detail-meta"
+              className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-2 text-sm"
+            >
+              <dt className="text-muted-foreground">类别</dt>
+              <dd>{categoryLabel}</dd>
+              <dt className="text-muted-foreground">职能</dt>
+              <dd>{functionLabel}</dd>
+              <dt className="text-muted-foreground">来源</dt>
+              <dd>{ORIGIN_LABELS[asset.origin] ?? ORIGIN_LABELS.unknown}</dd>
+              <dt className="text-muted-foreground">更新时间</dt>
+              <dd>{formatModified(asset.lastModifiedAt)}</dd>
+              <dt className="text-muted-foreground">绝对路径</dt>
+              <dd className="min-w-0">
+                <button
+                  type="button"
+                  aria-label="复制绝对路径"
+                  title="点击复制完整路径"
+                  onClick={() => void handleCopy()}
+                  className="block w-full break-all whitespace-normal text-left font-mono text-xs text-primary underline-offset-2 hover:underline"
+                >
+                  {absolutePath}
+                </button>
+                {copied && (
+                  <span role="status" className="mt-1 block text-xs text-success">
+                    已复制
+                  </span>
+                )}
+              </dd>
+            </dl>
 
-          <section className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                aria-expanded={showVersionNote}
-                onClick={() => setShowVersionNote((visible) => !visible)}
-              >
-                版本历史
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to={`/diagnosis?asset=${encodeURIComponent(asset.id)}`}>去诊断</Link>
-              </Button>
-            </div>
-            {showVersionNote && <AssetVersionHistory hubPath={asset.hubPath} />}
-          </section>
+            <section data-testid="asset-detail-distribution" className="space-y-2">
+              <h3 className="text-sm font-medium">分发状态</h3>
+              <DistributionBadge distributions={distributionsFor(distributionsView, asset.id)} />
+              {asset.distribution === null ? (
+                <p className="text-xs text-muted-foreground">分发状态暂不可用</p>
+              ) : asset.distribution.tools.length === 0 ? (
+                <p className="text-xs text-muted-foreground">还没有连接工具</p>
+              ) : (
+                <ul className="divide-y rounded-md border">
+                  {asset.distribution.tools.map((tool) => (
+                    <li
+                      key={tool.toolId}
+                      data-testid={`distribution-row-${tool.toolId}`}
+                      className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs"
+                    >
+                      <span className="truncate">{tool.toolName}</span>
+                      <span className={tool.synced ? 'text-success' : 'text-muted-foreground'}>
+                        {tool.synced ? '已分发' : reasonLabel(tool.reason)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {asset.distribution?.tools.some((tool) => tool.reason === 'failed') === true && (
+                <Link to="/distribution" className="inline-block text-xs text-primary hover:underline">
+                  去分发页处理
+                </Link>
+              )}
+              {asset.distribution?.partial === true && (
+                <p className="text-xs text-warning">部分工具状态暂不可用，数字可能不完整</p>
+              )}
+            </section>
 
-          <section className="space-y-2">
-            <h3 className="text-sm font-medium">正文预览</h3>
-            {detailQuery.isLoading ? (
-              <p className="text-xs text-muted-foreground">正在读取正文…</p>
-            ) : detailQuery.data === null || detailQuery.data === undefined ? (
-              <p className="text-xs text-muted-foreground">正文暂时无法读取</p>
-            ) : (
-              <div className="max-h-80 overflow-auto rounded-md border">
-                <AssetEditor
-                  asset={{ ...asset, content: detailQuery.data.content }}
-                  category={asset.category}
-                  mode="view"
-                  {...(vaultRoot === undefined ? {} : { vaultRoot })}
-                  onClose={onClose}
-                  onSave={async () => undefined}
-                  showHeader={false}
-                  showFooter={false}
-                  showDoctor={false}
-                />
+            <section className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-expanded={showVersionNote}
+                  onClick={() => setShowVersionNote((visible) => !visible)}
+                >
+                  版本历史
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/diagnosis?asset=${encodeURIComponent(asset.id)}`}>去诊断</Link>
+                </Button>
               </div>
-            )}
-          </section>
+              {showVersionNote && <AssetVersionHistory hubPath={asset.hubPath} />}
+            </section>
+          </aside>
         </div>
       </aside>
     </div>
