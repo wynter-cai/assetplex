@@ -266,11 +266,19 @@ export default function Intake(): JSX.Element {
       const selected = new Set(prev.selected);
       group.versions.forEach((row) => selected.delete(row.key));
 
-      if (outcome.keptKey !== undefined) kept.set(group.key, outcome.keptKey);
-      else kept.delete(group.key);
+      if (outcome.choice === 'keep' || outcome.choice === 'merge') {
+        if (outcome.keptKey !== undefined) {
+          kept.set(group.key, outcome.keptKey);
+          // 保留/合并后，留下的那一版必须进入待收进清单，否则流程走不进收纳步
+          selected.add(outcome.keptKey);
+        } else {
+          kept.delete(group.key);
+        }
+      } else {
+        kept.delete(group.key);
+      }
 
       if (outcome.choice === 'merge') {
-        if (outcome.keptKey !== undefined) selected.add(outcome.keptKey);
         // 未采纳草案时必须清空：落盘只走机械合并，不落 AI 内容
         if (outcome.mergeDraft !== undefined) drafts.set(group.key, outcome.mergeDraft);
         else drafts.delete(group.key);

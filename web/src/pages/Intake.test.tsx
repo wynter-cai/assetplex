@@ -383,6 +383,36 @@ describe('资产收纳 · 第 2 步 结果（Scenario 2 / 3 / 4 / 10）', () => 
     expect(screen.queryByText('1 组待你决定')).toBeNull();
   });
 
+  it('决定保留后，留下的版本进入待收进清单，可走到收纳步', async () => {
+    const a = makeItem({
+      category: 'skill',
+      hubTargetPath: 'skills/sample/SKILL.md',
+      relativePath: 'skills/sample/SKILL.md',
+      absolutePath: 'd:/demo/.trae-cn/skills/sample/SKILL.md',
+    });
+    const b = makeItem({
+      tool: 'workbuddy',
+      category: 'skill',
+      hubTargetPath: 'skills/sample/SKILL.md',
+      relativePath: 'skills/sample/SKILL.md',
+      absolutePath: 'd:/demo/.workbuddy/skills/sample/SKILL.md',
+    });
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(
+      scanWith([a, b], [
+        decisionFor(a, 'name-conflict', '箱内已有同名版本'),
+        decisionFor(b, 'name-conflict', '箱内已有同名版本'),
+      ]),
+    );
+    renderPage();
+    await enterResultStep();
+
+    fireEvent.click(screen.getByRole('button', { name: /查看详情/ }));
+    fireEvent.click(await screen.findByRole('button', { name: '保留 TRAE 中国版' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: '全部收进资产库 · 1 项' }));
+    expect(await screen.findByTestId('intake-step-collect')).toBeDefined();
+  });
+
   it('UUID 形态的记忆资产用可读名做标题，原名降为次要行', async () => {
     const a = makeItem({
       category: 'memory',
