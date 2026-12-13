@@ -3,7 +3,7 @@
  *
  * 视觉重做：由「一排圆点 + 标签」改为分段进度轨——
  * 每段 = 序号/完成态 + 标签 + 一条进度线，当前段实心、已完成段浅色、未到段留白。
- * props 接口保持不变（labels / current / onSelect）；不传 onSelect 时纯展示。
+ * 不传 onSelect 时纯展示；传 maxReached 时未到达步骤禁用（原型 lock 态）、走过的可回看。
  */
 
 import { Check } from 'lucide-react';
@@ -13,32 +13,39 @@ export function StepIndicator({
   labels,
   current,
   onSelect,
+  maxReached,
 }: {
   labels: string[];
   current: number;
   /** 点击阶段直达；不传则保持纯展示 */
   onSelect?: (step: number) => void;
+  /** 已到达的最远步骤；提供后未到达的步骤禁用（原型 lock 态），走过的可回看 */
+  maxReached?: number;
 }): JSX.Element {
   const clickable = onSelect !== undefined;
+  const reached = maxReached ?? current;
 
   return (
     <div className="flex w-full items-start gap-1.5 sm:gap-3">
       {labels.map((label, index) => {
         const step = index + 1;
         const active = step === current;
-        const done = step < current;
+        const done = step <= reached && step !== current;
+        const locked = clickable && maxReached !== undefined && !active && !done;
+        const enabled = clickable && !locked && !active;
         return (
           <button
             key={step}
             type="button"
-            onClick={clickable ? () => onSelect(step) : undefined}
-            disabled={!clickable}
+            onClick={enabled ? () => onSelect(step) : undefined}
+            disabled={!enabled}
             aria-current={active ? 'step' : undefined}
             aria-label={`第 ${step} 步：${label}${done ? '（已完成）' : ''}`}
             data-testid={`step-${step}`}
             className={cn(
               'group flex min-w-0 flex-1 flex-col gap-2 rounded-md text-left transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-              clickable ? 'cursor-pointer hover:opacity-80' : 'cursor-default',
+              enabled ? 'cursor-pointer hover:opacity-80' : 'cursor-default',
+              locked && 'cursor-not-allowed',
             )}
           >
             <span className="flex min-w-0 items-center gap-1.5">

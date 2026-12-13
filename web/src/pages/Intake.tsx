@@ -71,6 +71,8 @@ interface IntakeState {
   skippedGroups: number;
   /** 需要展开并滚动到的重名组 */
   focusGroup: string | null;
+  /** 走到过的最远步骤（步骤条回看用；重新盘点时归位到 1） */
+  maxStep: number;
 }
 
 function emptyState(over: Partial<IntakeState> = {}): IntakeState {
@@ -95,6 +97,7 @@ function emptyState(over: Partial<IntakeState> = {}): IntakeState {
     importError: '',
     skippedGroups: 0,
     focusGroup: null,
+    maxStep: 1,
     ...over,
   };
 }
@@ -409,7 +412,7 @@ export default function Intake(): JSX.Element {
 
   const selectStep = (step: number): void => {
     if (state.writing) return;
-    if (step > stepOf(state.phase)) return;
+    if (step > state.maxStep || step === stepOf(state.phase)) return;
     if (step === 1) setState((prev) => ({ ...prev, phase: 'scan', focusGroup: null }));
     else if (step === 2) setState((prev) => ({ ...prev, phase: 'result' }));
     else if (step === 3) setState((prev) => ({ ...prev, phase: 'collect' }));
@@ -454,6 +457,9 @@ export default function Intake(): JSX.Element {
   ];
   const focusKey = state.focusGroup;
   const step = stepOf(state.phase);
+  useEffect(() => {
+    setState((prev) => (step > prev.maxStep ? { ...prev, maxStep: step } : prev));
+  }, [step]);
 
   return (
     <div className="space-y-5">
@@ -474,6 +480,7 @@ export default function Intake(): JSX.Element {
       <StepIndicator
         labels={['盘点', '结果', '收纳', '完成']}
         current={step}
+        maxReached={state.maxStep}
         onSelect={selectStep}
       />
 

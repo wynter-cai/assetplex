@@ -643,6 +643,40 @@ describe('资产收纳 · 步骤回看（Scenario 9）', () => {
     expect(screen.getByRole('button', { name: '查看盘点结果' })).toBeDefined();
   });
 
+  it('未到达的步骤在步骤条上禁用，点击无响应（原型 lock 态）', async () => {
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith([makeItem()]));
+    renderPage();
+    await screen.findByRole('button', { name: '查看盘点结果' });
+
+    // 首屏（第 1 步）：后面三步都还没走到，禁用且点击不进入
+    expect(screen.getByTestId('step-2')).toBeDisabled();
+    expect(screen.getByTestId('step-3')).toBeDisabled();
+    expect(screen.getByTestId('step-4')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('step-2'));
+    expect(screen.getByText('正在读取本机工具')).toBeDefined();
+
+    // 结果步（第 2 步）：收纳与完成仍不可直达
+    await enterResultStep();
+    expect(screen.getByTestId('step-3')).toBeDisabled();
+    expect(screen.getByTestId('step-4')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('step-3'));
+    expect(screen.queryByTestId('intake-step-collect')).toBeNull();
+    expect(screen.getByTestId('intake-step-result')).toBeDefined();
+  });
+
+  it('走过的步骤仍可点，回退后步骤条还能前进（原型 maxReached 语义）', async () => {
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith([makeItem()]));
+    renderPage();
+    await enterResultStep();
+
+    fireEvent.click(screen.getByTestId('step-1'));
+    expect(await screen.findByText('正在读取本机工具')).toBeDefined();
+    expect(screen.getByTestId('step-2')).not.toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('step-2'));
+    expect(screen.getByTestId('intake-step-result')).toBeDefined();
+  });
+
   it('写入进行中上一步禁用', async () => {
     const run = deferred<ImportResult>();
     vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith([makeItem()]));
