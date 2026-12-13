@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AssetDetailDrawer } from './AssetDetailDrawer';
 import { api } from '@/lib/api';
-import type { AssetListItem } from '@/types/api';
+import type { AssetListItem, DiagnosisReport } from '@/types/api';
 
 /**
  * spec: redesign-asset-lifecycle D6/E1/E3
@@ -38,16 +38,36 @@ function item(overrides: Partial<AssetListItem> = {}): AssetListItem {
   };
 }
 
-function renderDrawer(asset: AssetListItem, onClose = vi.fn()): { onClose: typeof onClose } {
+function renderDrawer(
+  asset: AssetListItem,
+  onClose = vi.fn(),
+): { onClose: typeof onClose; rerenderAsset: (next: AssetListItem) => void } {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const element = (next: AssetListItem): JSX.Element => (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <AssetDetailDrawer asset={asset} open onClose={onClose} />
+        <AssetDetailDrawer asset={next} open onClose={onClose} />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { onClose };
+  const { rerender } = render(element(asset));
+  return { onClose, rerenderAsset: (next: AssetListItem) => rerender(element(next)) };
+}
+
+function baseReport(overrides: Partial<DiagnosisReport> = {}): DiagnosisReport {
+  return {
+    kind: 'rule',
+    hubRelativePath: 'rules/demo.md',
+    overall: 'healthy',
+    issues: [],
+    criteriaUsed: [],
+    criteriaSkipped: 0,
+    cached: false,
+    mechanicalOnly: false,
+    model: '',
+    generatedAt: '2026-10-18T00:00:00.000Z',
+    ...overrides,
+  };
 }
 
 beforeEach(() => {
@@ -64,6 +84,17 @@ beforeEach(() => {
     totalBytes: 0,
   });
   vi.spyOn(api, 'getAsset').mockResolvedValue({ ...item(), content: '# 正文预览' });
+  vi.spyOn(api, 'getDoctorSummary').mockResolvedValue({
+    kind: 'rule',
+    hubRelativePath: 'rules/demo.md',
+    available: true,
+    state: 'never',
+    lastRun: null,
+    staleReasons: [],
+    aiConfigured: true,
+    willCallModel: true,
+  });
+  vi.spyOn(api, 'doctorDiagnose').mockResolvedValue(baseReport());
   vi.spyOn(api, 'getDistributions').mockResolvedValue({
     generatedAt: '2026-10-01T00:00:00.000Z',
     cached: false,
@@ -118,12 +149,60 @@ describe('AssetDetailDrawer 基础信息（E1）', () => {
     expect(await screen.findByTestId('distribution-dot-trae')).toBeInTheDocument();
   });
 
-  it('提供版本历史入口（P1 只读）与「去诊断」跳转', async () => {
+  it('提供版本历史入口（P1 只读）与「去诊断」入口', async () => {
     renderDrawer(item());
     const dialog = await screen.findByRole('dialog', { name: '资产详情' });
     expect(within(dialog).getByRole('button', { name: /版本历史/ })).toBeInTheDocument();
-    const diagnosis = within(dialog).getByRole('link', { name: '去诊断' });
-    expect(diagnosis).toHaveAttribute('href', '/diagnosis?asset=rules%2Fdemo.md');
+    expect(within(dialog).getByRole('button', { name: '去诊断' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: '去诊断' })).toBeNull();
+  });
+
+  it('点去诊断切到诊断视图且不发起诊断', async () => {
+    const diagnose = vi.spyOn(api, 'doctorDiagnose').mockResolvedValue(baseReport());
+    renderDrawer(item());
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+
+    await userEvent.click(within(dialog).getByRole('button', { name: '去诊断' }));
+
+    expect(await screen.findByRole('button', { name: '开始诊断' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /返回正文/ })).toBeInTheDocument();
+    // 切视图只是换个面板，零模型调用
+    expect(diagnose).not.toHaveBeenCalled();
+    expect(within(dialog).queryByRole('button', { name: '去诊断' })).toBeNull();
+  });
+
+  it('返回正文恢复正文视图', async () => {
+    renderDrawer(item());
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+
+    await userEvent.click(within(dialog).getByRole('button', { name: '去诊断' }));
+    await screen.findByRole('button', { name: '开始诊断' });
+
+    await userEvent.click(screen.getByRole('button', { name: /返回正文/ }));
+
+    expect(await screen.findByRole('heading', { name: '正文预览' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '开始诊断' })).toBeNull();
+  });
+
+  it('不支持诊断的类别不显示去诊断', async () => {
+    renderDrawer(item({ category: 'mcp', hubPath: 'mcp/demo.json', id: 'mcp/demo.json' }));
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+
+    expect(within(dialog).queryByRole('button', { name: '去诊断' })).toBeNull();
+    expect(await within(dialog).findByText('该类别暂不支持诊断')).toBeInTheDocument();
+  });
+
+  it('重新打开同一资产回到正文视图', async () => {
+    const { rerenderAsset } = renderDrawer(item());
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+
+    await userEvent.click(within(dialog).getByRole('button', { name: '去诊断' }));
+    await screen.findByRole('button', { name: '开始诊断' });
+
+    rerenderAsset(item({ id: 'rules/other.md', hubPath: 'rules/other.md', name: '另一个规则' }));
+
+    expect(await screen.findByRole('heading', { name: '正文预览' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '开始诊断' })).toBeNull();
   });
 
   it('点击版本历史展示真实版本列表（P2，redesign-asset-lifecycle T18）', async () => {

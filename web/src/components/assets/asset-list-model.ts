@@ -145,6 +145,28 @@ export function doctorKindOf(category: string): DoctorAssetKind | null {
   return null;
 }
 
+/** 诊断能力：kind 为医生闭集类别，supported 按类别声明判定 */
+export interface DoctorSupport {
+  kind: DoctorAssetKind;
+  supported: boolean;
+}
+
+/**
+ * 类别 → 诊断能力
+ *
+ * kind 为 null 表示该类别根本不在医生闭集（mcp / criteria 等），调用方只说明暂不支持；
+ * 类别清单里查不到该 code 时按支持处理，避免首屏清单未就绪就误报「不支持」。
+ */
+export function doctorSupportOf(
+  category: string,
+  categories: readonly { code: string; doctorSupported: boolean }[],
+): DoctorSupport | null {
+  const kind = doctorKindOf(category);
+  if (kind === null) return null;
+  const declared = categories.find((entry) => entry.code === category);
+  return { kind, supported: declared === undefined || declared.doctorSupported };
+}
+
 /** 类别 + 名称排序的类别权重：声明顺序优先，未知类别排最后 */
 function categoryRank(categories: readonly CategoryLike[]): Map<string, number> {
   return new Map(categories.map((category, index) => [category.code, index]));

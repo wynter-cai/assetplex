@@ -23,10 +23,10 @@ import {
 } from '@/components/doctor/DiagnosisSummaryBar';
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast-store';
-import { pickCategory, useAssetCategories } from '@/lib/use-asset-categories';
+import { useAssetCategories } from '@/lib/use-asset-categories';
 import { distributionsFor, useDistributions } from '@/lib/use-distributions';
 import { AssetVersionHistory } from './AssetVersionHistory';
-import { ORIGIN_LABELS, doctorKindOf } from './asset-list-model';
+import { ORIGIN_LABELS, doctorSupportOf } from './asset-list-model';
 import type {
   AssetDistributionReason,
   AssetListItem,
@@ -82,10 +82,10 @@ export function AssetDetailMeta(props: AssetDetailMetaProps): JSX.Element {
   const { categories } = useAssetCategories();
   const distributionsView = useDistributions();
 
-  const kind = doctorKindOf(asset.category);
-  // 类别声明 doctorSupported=false 时不发请求，只说明暂不支持
-  const supported =
-    kind !== null && pickCategory(categories, asset.category)?.doctorSupported !== false;
+  // 类别声明 doctorSupported=false（或不在医生闭集）时不发请求，只说明暂不支持
+  const doctorSupport = doctorSupportOf(asset.category, categories);
+  const kind = doctorSupport?.kind ?? null;
+  const supported = doctorSupport?.supported === true;
   const summaryQuery = useQuery({
     queryKey: ['doctor-summary', kind, asset.hubPath],
     queryFn: () =>

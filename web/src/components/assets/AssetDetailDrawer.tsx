@@ -1,15 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DiagnosisPanel } from '@/components/doctor/DiagnosisPanel';
 import { AssetDetailContent } from './AssetDetailContent';
 import { AssetDetailMeta } from './AssetDetailMeta';
 import { FUNCTION_LABELS } from '@/components/skills/skill-labels';
 import { api } from '@/lib/api';
 import { useAssetCategories, pickCategory } from '@/lib/use-asset-categories';
 import { useEscapeKey } from '@/lib/use-escape-key';
+import { doctorSupportOf } from './asset-list-model';
 import type { AssetListItem } from '@/types/api';
 
 interface AssetDetailDrawerProps {
@@ -30,7 +31,8 @@ function basename(hubPath: string): string {
  * 资产详情抽屉（redesign-asset-lifecycle T12，版本历史 P2 落地 T18）
  *
  * spec D6/E1/E3：基础信息、正文预览、逐工具分发状态、版本历史（列出版本并可回退，I2）、
- * 「去诊断」跳转与可复制的绝对路径。E2 的「抽屉内应用建议」仍不实现。
+ * 浮层内「去诊断」切诊断视图（复用 DiagnosisPanel，切视图本身零模型调用）与可复制的绝对路径。
+ * E2 的「抽屉内应用建议」仍不实现。
  */
 export function AssetDetailDrawer({
   asset,
@@ -39,6 +41,7 @@ export function AssetDetailDrawer({
   returnFocusRef,
 }: AssetDetailDrawerProps): JSX.Element | null {
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const [view, setView] = useState<'content' | 'diagnose'>('content');
   const { categories } = useAssetCategories();
   const active = open && asset !== null;
 
@@ -61,8 +64,14 @@ export function AssetDetailDrawer({
     closeRef.current?.focus();
   }, [active, asset?.id]);
 
+  // 换资产时回到正文视图，避免把上一个资产的诊断视图带过去
+  useEffect(() => {
+    setView('content');
+  }, [asset?.id]);
+
   if (!active || asset === null) return null;
 
+  const doctorSupport = doctorSupportOf(asset.category, categories);
   const categoryLabel = pickCategory(categories, asset.category)?.label ?? asset.category;
   const functionLabel =
     asset.category === 'skill' && asset.functionCategory !== null
@@ -87,22 +96,40 @@ export function AssetDetailDrawer({
             <h2 className="truncate text-16 font-semibold">{asset.name}</h2>
             <p className="mt-1 text-12 text-muted-foreground">{categoryLabel}</p>
           </div>
-          <Button
-            ref={closeRef}
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 shrink-0 p-0"
-            aria-label="关闭详情"
-            onClick={onClose}
-          >
-            <X className="h-4 w-4" />
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            {view === 'content' && doctorSupport !== null && doctorSupport.supported && (
+              <Button type="button" size="sm" onClick={() => setView('diagnose')}>
+                去诊断
+              </Button>
+            )}
+            <Button
+              ref={closeRef}
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 shrink-0 p-0"
+              aria-label="关闭详情"
+              onClick={onClose}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          {/* 左栏：正文（滚动由 AssetDetailContent 内部承担） */}
+          {/* 左栏：正文或诊断视图（滚动各自承担） */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {detailQuery.isLoading ? (
+            {view === 'diagnose' && doctorSupport !== null ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className="flex shrink-0 items-center gap-3 border-b px-5 py-3">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setView('content')}>
+                    ← 返回正文
+                  </Button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+                  <DiagnosisPanel kind={doctorSupport.kind} hubRelativePath={asset.hubPath} />
+                </div>
+              </div>
+            ) : detailQuery.isLoading ? (
               <p className="px-5 py-4 text-xs text-muted-foreground">正在读取正文…</p>
             ) : detailQuery.data === null || detailQuery.data === undefined ? (
               <p className="px-5 py-4 text-xs text-muted-foreground">正文暂时无法读取</p>
@@ -122,9 +149,6 @@ export function AssetDetailDrawer({
               functionLabel={functionLabel}
               {...(vaultRoot === undefined ? {} : { vaultRoot })}
             />
-            <Button asChild variant="outline" size="sm" className="w-full">
-              <Link to={`/diagnosis?asset=${encodeURIComponent(asset.id)}`}>去诊断</Link>
-            </Button>
           </aside>
         </div>
       </aside>
