@@ -8,7 +8,7 @@
  */
 
 import { FUNCTION_LABELS } from '@/components/skills/skill-labels';
-import type { AssetListItem, AssetOrigin, SkillFunction } from '@/types/api';
+import type { AssetListItem, AssetOrigin, DoctorAssetKind, SkillFunction } from '@/types/api';
 
 /** 来源展示顺序（与 spec D3 的六值一致） */
 export const ORIGIN_ORDER: AssetOrigin[] = [
@@ -128,6 +128,21 @@ function matches(item: AssetListItem, filters: AssetListFilters): boolean {
   const keyword = filters.search.trim().toLowerCase();
   if (keyword !== '' && !item.name.toLowerCase().includes(keyword)) return false;
   return true;
+}
+
+/**
+ * 资产类别 → 诊断类别（医生闭集）
+ *
+ * mcp、criteria 等不在医生闭集内的类别返回 null：调用方据此说明「该类别暂不支持诊断」，
+ * 而不是拿一个猜出来的 kind 去请求诊断接口。
+ */
+export function doctorKindOf(category: string): DoctorAssetKind | null {
+  if (category === 'identity') return 'identity';
+  if (category === 'skill') return 'skill';
+  if (category === 'rule') return 'rule';
+  if (category === 'agent') return 'agent';
+  if (category === 'memory') return 'memory';
+  return null;
 }
 
 /** 类别 + 名称排序的类别权重：声明顺序优先，未知类别排最后 */

@@ -107,6 +107,8 @@ describe('AssetDetailDrawer 基础信息（E1）', () => {
 
   it('逐工具分发状态显示状态与原因，并复用 DistributionBadge', async () => {
     renderDrawer(item());
+    const dialog = await screen.findByRole('dialog', { name: '资产详情' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /分发/ }));
     const section = await screen.findByTestId('asset-detail-distribution');
     expect(within(section).getByText('TRAE')).toBeInTheDocument();
     expect(within(section).getByText('已分发')).toBeInTheDocument();

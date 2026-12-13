@@ -22,26 +22,26 @@ export interface DiagnosisSummaryBarProps {
   onConfigureAi: () => void;
 }
 
-const OVERALL_LABEL: Record<DiagnosisOverall, string> = {
+export const OVERALL_LABEL: Record<DiagnosisOverall, string> = {
   healthy: '健康',
   'needs-attention': '需关注',
   'at-risk': '有风险',
 };
 
-const STALE_REASON_LABEL: Record<'content' | 'rules' | 'model', string> = {
+export const STALE_REASON_LABEL: Record<'content' | 'rules' | 'model', string> = {
   content: '正文已变更',
   rules: '规则集已更新',
   model: '模型已更换',
 };
 
-function overallVariant(overall: DiagnosisOverall): 'success' | 'warning' | 'destructive' {
+export function overallVariant(overall: DiagnosisOverall): 'success' | 'warning' | 'destructive' {
   if (overall === 'healthy') return 'success';
   if (overall === 'needs-attention') return 'warning';
   return 'destructive';
 }
 
 /** 「3 天前 / 2 小时前」这类相对时间；解析不出来就返回空串，不显示假时间 */
-function relativeTime(iso: string): string {
+export function relativeTime(iso: string): string {
   const at = new Date(iso).getTime();
   if (Number.isNaN(at)) return '';
   const diff = Date.now() - at;
