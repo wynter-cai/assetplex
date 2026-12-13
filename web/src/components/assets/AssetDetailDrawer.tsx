@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AssetEditor, joinDisplayPath } from '@/components/vault/AssetEditor';
+import { joinDisplayPath } from '@/components/vault/AssetEditor';
+import { AssetDetailContent } from './AssetDetailContent';
 import { DistributionBadge } from '@/components/vault/DistributionBadge';
 import { AssetVersionHistory } from './AssetVersionHistory';
 import { FUNCTION_LABELS } from '@/components/skills/skill-labels';
@@ -39,6 +40,12 @@ function reasonLabel(reason: AssetDistributionReason | null): string {
   if (reason === 'unsupported') return '该工具不支持此类别';
   if (reason === 'failed') return '分发失败';
   return '未知';
+}
+
+/** hubPath 的最后一段即正文文件名（skills/weekly/SKILL.md → SKILL.md） */
+function basename(hubPath: string): string {
+  const segments = hubPath.split('/').filter((segment) => segment !== '');
+  return segments.length === 0 ? hubPath : segments[segments.length - 1];
 }
 
 /**
@@ -135,30 +142,18 @@ export function AssetDetailDrawer({
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          {/* 左栏：正文 */}
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-4">
-            <section className="space-y-2">
-              <h3 className="text-sm font-medium">正文预览</h3>
-              {detailQuery.isLoading ? (
-                <p className="text-xs text-muted-foreground">正在读取正文…</p>
-              ) : detailQuery.data === null || detailQuery.data === undefined ? (
-                <p className="text-xs text-muted-foreground">正文暂时无法读取</p>
-              ) : (
-                <div className="max-h-80 overflow-auto rounded-md border">
-                  <AssetEditor
-                    asset={{ ...asset, content: detailQuery.data.content }}
-                    category={asset.category}
-                    mode="view"
-                    {...(vaultRoot === undefined ? {} : { vaultRoot })}
-                    onClose={onClose}
-                    onSave={async () => undefined}
-                    showHeader={false}
-                    showFooter={false}
-                    showDoctor={false}
-                  />
-                </div>
-              )}
-            </section>
+          {/* 左栏：正文（滚动由 AssetDetailContent 内部承担） */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {detailQuery.isLoading ? (
+              <p className="px-5 py-4 text-xs text-muted-foreground">正在读取正文…</p>
+            ) : detailQuery.data === null || detailQuery.data === undefined ? (
+              <p className="px-5 py-4 text-xs text-muted-foreground">正文暂时无法读取</p>
+            ) : (
+              <AssetDetailContent
+                content={detailQuery.data.content}
+                fileName={basename(asset.hubPath)}
+              />
+            )}
           </div>
 
           {/* 右栏：信息窄轨 */}

@@ -96,7 +96,7 @@ describe('AssetDetailDrawer 基础信息（E1）', () => {
         .toHaveTextContent('D:\\AssetPlex\\rules\\demo.md'),
     );
 
-    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('heading', { name: '正文预览' })).toBeInTheDocument();
   });
 
   it('技能行显示九类职能标签', async () => {
@@ -150,7 +150,9 @@ describe('AssetDetailDrawer 基础信息（E1）', () => {
     });
     renderDrawer(item());
     await screen.findByRole('dialog', { name: '资产详情' });
-    await waitFor(() => expect(screen.getByText('# 正文预览')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: '正文预览' })).toBeInTheDocument(),
+    );
     expect(getVersions).not.toHaveBeenCalled();
   });
 

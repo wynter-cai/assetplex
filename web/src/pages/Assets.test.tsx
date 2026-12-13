@@ -370,7 +370,7 @@ describe('资产详情抽屉与链接（D6/E1/E3）', () => {
 
     const dialog = await screen.findByRole('dialog', { name: '资产详情' });
     expect(within(dialog).getByRole('heading', { name: '示例规则' })).toBeInTheDocument();
-    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('heading', { name: '正文预览' })).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('asset=rules%2Fdemo.md');
   });
 
@@ -400,7 +400,7 @@ describe('资产详情抽屉与链接（D6/E1/E3）', () => {
     fireEvent.click(row);
 
     const dialog = await screen.findByRole('dialog', { name: '资产详情' });
-    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('heading', { name: '正文预览' })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
@@ -428,7 +428,7 @@ describe('装配层条目接入详情抽屉（C6）', () => {
 
     const dialog = await screen.findByRole('dialog', { name: '资产详情' });
     expect(within(dialog).getByRole('heading', { name: '身份资产' })).toBeInTheDocument();
-    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('heading', { name: '正文预览' })).toBeInTheDocument();
     expect(screen.getByTestId('assembly-view')).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: '资产清单表格' })).not.toBeInTheDocument();
     const location = screen.getByTestId('location');
@@ -452,7 +452,7 @@ describe('装配层条目接入详情抽屉（C6）', () => {
     fireEvent.click(trigger);
 
     const dialog = await screen.findByRole('dialog', { name: '资产详情' });
-    expect(await within(dialog).findByText('# 正文预览')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('heading', { name: '正文预览' })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
