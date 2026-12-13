@@ -18,7 +18,7 @@ import { IntakeActionBar } from '@/components/intake/IntakeActionBar';
 import { PendingConflictDialog } from '@/components/intake/PendingConflictDialog';
 import type { DecisionOutcome } from '@/components/intake/ConflictDecision';
 import { api } from '@/lib/api';
-import { friendlyAssetName } from '@/lib/asset-name';
+import { intakeAssetName } from '@/lib/asset-name';
 import {
   bucketFor,
   buildImportItems,
@@ -422,6 +422,7 @@ export default function Intake(): JSX.Element {
     if (step === 1) setState((prev) => ({ ...prev, phase: 'scan', focusGroup: null }));
     else if (step === 2) setState((prev) => ({ ...prev, phase: 'result' }));
     else if (step === 3) setState((prev) => ({ ...prev, phase: 'collect' }));
+    else if (step === 4) setState((prev) => ({ ...prev, phase: 'done' }));
   };
 
   const status = ((): string => {
@@ -434,7 +435,7 @@ export default function Intake(): JSX.Element {
       // 刚点过「先处理 N 组重名」：明确告诉用户已经定位到哪一组，避免「点了没反应」的错觉
       const focused = conflictGroups.find((group) => group.key === state.focusGroup);
       if (focused !== undefined) {
-        const name = friendlyAssetName(
+        const name = intakeAssetName(
           focused.key,
           focused.versions[0]?.item.tool ?? '',
           focused.category,
@@ -473,6 +474,9 @@ export default function Intake(): JSX.Element {
   ];
   const focusKey = state.focusGroup;
   const step = stepOf(state.phase);
+  const pendingNames = pendingGroups.map((group) =>
+    intakeAssetName(group.key, group.versions[0]?.item.tool ?? '', group.category),
+  );
   useEffect(() => {
     setState((prev) => (step > prev.maxStep ? { ...prev, maxStep: step } : prev));
   }, [step]);
@@ -574,10 +578,8 @@ export default function Intake(): JSX.Element {
 
       <PendingConflictDialog
         open={dialogOpen}
-        names={pendingGroups.map(
-          (group) =>
-            friendlyAssetName(group.key, group.versions[0]?.item.tool ?? '', group.category).title,
-        )}
+        names={pendingNames.map((entry) => entry.title)}
+        details={pendingNames.map((entry) => entry.originalName)}
         nothingToCollect={selectedCount === 0}
         onFix={() => {
           setDialogOpen(false);

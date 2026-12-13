@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Intake from './Intake';
 import { api } from '@/lib/api';
@@ -665,6 +665,118 @@ describe('资产收纳 · 第 3 步 收纳与第 4 步 完成（Scenario 7 / 8�
 
     fireEvent.click(screen.getByRole('button', { name: '去诊断资产' }));
     expect(await screen.findByText('诊断页')).toBeDefined();
+  });
+});
+
+describe('资产收纳 · 定稿原型对齐（步骤条 / 折叠区定位 / 弹窗组名）', () => {
+  /** 造 N 组内容分叉的重名：每组两个工具各一版 */
+  function conflictPairs(paths: string[]): {
+    items: DiscoveredItem[];
+    decisions: IntakeDecision[];
+  } {
+    const items: DiscoveredItem[] = [];
+    const decisions: IntakeDecision[] = [];
+    for (const path of paths) {
+      const a = makeItem({
+        hubTargetPath: path,
+        relativePath: path,
+        absolutePath: `d:/demo/.trae-cn/${path}`,
+      });
+      const b = makeItem({
+        tool: 'workbuddy',
+        hubTargetPath: path,
+        relativePath: path,
+        absolutePath: `d:/demo/.workbuddy/${path}`,
+      });
+      items.push(a, b);
+      decisions.push(decisionFor(a, 'name-conflict', '箱内已有同名版本'));
+      decisions.push(decisionFor(b, 'name-conflict', '箱内已有同名版本'));
+    }
+    return { items, decisions };
+  }
+
+  it('走到完成步后从步骤条回看第 3 步，再点第 4 步能回到完成，不是死按钮', async () => {
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith([makeItem()]));
+    renderPage();
+    await enterResultStep();
+    fireEvent.click(await screen.findByRole('button', { name: '全部收进资产库 · 1 项' }));
+    fireEvent.click(await screen.findByRole('button', { name: '全部收进' }));
+    await waitFor(() => expect(api.executeImport).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole('button', { name: '看结果' }));
+    expect(await screen.findByTestId('intake-step-done')).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('step-3'));
+    expect(await screen.findByTestId('intake-step-collect')).toBeDefined();
+    expect(screen.getByTestId('step-4')).not.toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('step-4'));
+    expect(await screen.findByTestId('intake-step-done')).toBeDefined();
+  });
+
+  it('未决组排在折叠区时，去处理第 1 组仍能展开并定位到该组', async () => {
+    const paths = Array.from({ length: 5 }, (_, index) => `rules/dup-${index + 1}.md`);
+    const { items, decisions } = conflictPairs(paths);
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith(items, decisions));
+    renderPage();
+    await enterResultStep();
+
+    // 逐组跳过前 4 组，只剩排在第 5 位（默认折叠区）的那组
+    for (const path of paths.slice(0, 4)) {
+      const row = document.getElementById(`intake-group-${path}`);
+      expect(row).not.toBeNull();
+      fireEvent.click(within(row as HTMLElement).getByRole('button', { name: '查看详情' }));
+      fireEvent.click(await screen.findByRole('button', { name: '跳过这组' }));
+    }
+
+    fireEvent.click(await screen.findByRole('button', { name: '先处理 1 组重名' }));
+    fireEvent.click(await screen.findByRole('button', { name: '去处理第 1 组' }));
+
+    // 折叠区的目标组必须真的渲染出决策台，而不是只更新一句状态
+    expect(await screen.findByTestId('conflict-decision-rules/dup-5.md')).toBeDefined();
+    expect(screen.getByText('已定位到「dup-5.md」，请在下方决定')).toBeDefined();
+  });
+
+  it('弹窗超过 5 组时折叠为「另有 N 组」', async () => {
+    const paths = Array.from({ length: 6 }, (_, index) => `rules/dup-${index + 1}.md`);
+    const { items, decisions } = conflictPairs(paths);
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith(items, decisions));
+    renderPage();
+    await enterResultStep();
+
+    fireEvent.click(await screen.findByRole('button', { name: '先处理 6 组重名' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('还有 6 组重名没决定');
+    expect(dialog.textContent).toContain('另有 1 组');
+    expect(dialog.textContent).toContain('dup-1.md');
+  });
+
+  it('弹窗组名带扩展名；UUID 记忆组附带原始文件名以便区分', async () => {
+    const paths = [
+      'identity/profile.md',
+      'memory/f89efbe1-7039-4090-a9f9-4f994a0c588c_memory.md',
+      'memory/f89efbe1-7039-4090-a9f9-4f994a0c588c_memory.md.bak',
+    ];
+    const { items, decisions } = conflictPairs(paths);
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith(items, decisions));
+    renderPage();
+    await enterResultStep();
+
+    fireEvent.click(await screen.findByRole('button', { name: '先处理 3 组重名' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('profile.md');
+    expect(dialog.textContent).toContain('f89efbe1-7039-4090-a9f9-4f994a0c588c_memory.md');
+    expect(dialog.textContent).toContain('f89efbe1-7039-4090-a9f9-4f994a0c588c_memory.md.bak');
+  });
+
+  it('无可收进项时提醒框的「去查看资产」是可走通的出口', async () => {
+    const { items, decisions } = conflictPairs(['rules/dup-1.md']);
+    vi.mocked(api.scanToolsWithInsights).mockResolvedValue(scanWith(items, decisions));
+    renderPage();
+    await enterResultStep();
+
+    fireEvent.click(await screen.findByRole('button', { name: '先处理 1 组重名' }));
+    fireEvent.click(await screen.findByRole('button', { name: '去查看资产' }));
+    expect(await screen.findByText('资产库页')).toBeDefined();
   });
 });
 

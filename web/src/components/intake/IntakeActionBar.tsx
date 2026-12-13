@@ -34,7 +34,10 @@ export function IntakeActionBar({
   onSkipToAssets: () => void;
 }): JSX.Element {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-6 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
+    <div
+      data-testid="intake-action-bar"
+      className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-6 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6"
+    >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {step > 1 && (
           <Button

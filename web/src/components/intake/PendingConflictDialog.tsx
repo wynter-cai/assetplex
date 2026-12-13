@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 export function PendingConflictDialog({
   open,
   names,
+  details,
   nothingToCollect = false,
   onFix,
   onSkip,
@@ -19,6 +20,8 @@ export function PendingConflictDialog({
   open: boolean;
   /** 未决组名（最多列 5 条，其余折叠为一句） */
   names: string[];
+  /** 与 names 一一对应的原始文件名（UUID 记忆组用来区分同名标题） */
+  details?: Array<string | null>;
   /** 本次没有可收进的新资产：此时「跳过继续」无处可去，改为引导去处理/去资产库 */
   nothingToCollect?: boolean;
   onFix: () => void;
@@ -51,11 +54,19 @@ export function PendingConflictDialog({
             : '这几组这次会跳过，资产箱里的同名文件保持不动。'}
         </p>
         <ul className="mt-3 space-y-1 rounded-md bg-muted/40 px-3 py-2">
-          {names.slice(0, 5).map((name) => (
-            <li key={name} className="truncate text-12 text-foreground">
-              {name}
-            </li>
-          ))}
+          {names.slice(0, 5).map((name, index) => {
+            const detail = details?.[index] ?? null;
+            return (
+              <li key={`${name}-${index}`} className="min-w-0 text-12 text-foreground">
+                <span className="block truncate">{name}</span>
+                {detail !== null && (
+                  <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                    {detail}
+                  </span>
+                )}
+              </li>
+            );
+          })}
           {names.length > 5 && (
             <li className="text-12 text-muted-foreground">另有 {names.length - 5} 组</li>
           )}

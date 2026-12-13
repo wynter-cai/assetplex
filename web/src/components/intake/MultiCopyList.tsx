@@ -9,13 +9,24 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { friendlyAssetName } from '@/lib/asset-name';
+import { intakeAssetName } from '@/lib/asset-name';
 import { ConflictDecision, type DecisionOutcome } from './ConflictDecision';
 import type { ConflictChoice, ConflictGroup } from '@/lib/intake-plan';
 import type { OnboardingInsightCopy, OnboardingInsightGroup } from '@/types/api';
 
 /** 一次最多铺开几组差异，其余折叠成一行 */
 const MAX_ROWS = 4;
+
+/** 找最近一层可滚动祖先：定位重名组时用它补偿底部操作条占掉的高度 */
+function findScrollParent(el: HTMLElement): HTMLElement | null {
+  let node = el.parentElement;
+  while (node !== null) {
+    const overflowY = window.getComputedStyle(node).overflowY;
+    if (overflowY === 'auto' || overflowY === 'scroll') return node;
+    node = node.parentElement;
+  }
+  return null;
+}
 
 function Fold({
   label,
@@ -93,12 +104,24 @@ export function MultiCopyList({
     if (focusKey === null) return;
     setOpenKeys((keys) => (keys.includes(focusKey) ? keys : [...keys, focusKey]));
     setFlashKey(focusKey);
+    let innerRaf = 0;
+    let adjustTimer = 0;
     // 等展开后的布局完成再滚动：否则按折叠高度算位置，展开后底部会被操作条盖住
     const raf = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        document
-          .getElementById(`intake-group-${focusKey}`)
-          ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      innerRaf = window.requestAnimationFrame(() => {
+        const el = document.getElementById(`intake-group-${focusKey}`);
+        if (el === null || typeof el.scrollIntoView !== 'function') return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // 整组比可视区还高时，再把底部往上顶到操作条之上，保证决策区不被压住
+        adjustTimer = window.setTimeout(() => {
+          const bar = document.querySelector('[data-testid="intake-action-bar"]');
+          const limit = (bar?.getBoundingClientRect().top ?? window.innerHeight) - 12;
+          const bottom = el.getBoundingClientRect().bottom;
+          if (bottom <= limit) return;
+          const scroller = findScrollParent(el);
+          if (scroller !== null) scroller.scrollTop += bottom - limit;
+          else window.scrollBy(0, bottom - limit);
+        }, 480);
       });
     });
     const timer = window.setTimeout(() => {
@@ -106,6 +129,8 @@ export function MultiCopyList({
     }, 1800);
     return () => {
       window.cancelAnimationFrame(raf);
+      window.cancelAnimationFrame(innerRaf);
+      window.clearTimeout(adjustTimer);
       window.clearTimeout(timer);
     };
   }, [focusKey]);
@@ -114,10 +139,16 @@ export function MultiCopyList({
     setOpenKeys((keys) => (keys.includes(key) ? keys.filter((entry) => entry !== key) : [...keys, key]));
   };
 
-  const visible = groups.slice(0, MAX_ROWS);
-  const rest = groups.slice(MAX_ROWS);
+  const focusIndex =
+    focusKey === null ? -1 : groups.findIndex((group) => group.key === focusKey);
+  const visibleEnd = Math.max(MAX_ROWS, focusIndex + 1);
+  const visible = groups.slice(0, visibleEnd);
+  const rest = groups.slice(visibleEnd);
   const inboxCount = alreadyByTool.reduce((sum, entry) => sum + entry.count, 0);
   const totalGroups = groups.length + consistentGroups.length;
+  /** 对齐定稿原型：普通文件保留扩展名，UUID 记忆类用可读名 */
+  const nameOf = (group: ConflictGroup): string =>
+    intakeAssetName(group.key, group.versions[0]?.item.tool ?? '', group.category).title;
 
   const verdictText = (group: ConflictGroup): string => {
     const choice = choices.get(group.key);
@@ -176,9 +207,7 @@ export function MultiCopyList({
           <ul className="space-y-1">
             {consistentGroups.map((group) => (
               <li key={group.key} className="flex flex-wrap gap-x-2 text-12 text-muted-foreground">
-                <span className="text-foreground">
-                  {friendlyAssetName(group.key, group.versions[0]?.item.tool ?? '', group.category).title}
-                </span>
+                <span className="text-foreground">{nameOf(group)}</span>
                 <span>{group.versions.map((row) => displayNameOf(row.item.tool)).join(' · ')}</span>
               </li>
             ))}
@@ -191,7 +220,7 @@ export function MultiCopyList({
           {visible.map((group) => {
             const open = openKeys.includes(group.key);
             const choice = choices.get(group.key);
-            const display = friendlyAssetName(
+            const display = intakeAssetName(
               group.key,
               group.versions[0]?.item.tool ?? '',
               group.category,
@@ -200,9 +229,11 @@ export function MultiCopyList({
               <div
                 key={group.key}
                 id={`intake-group-${group.key}`}
+                data-focused={flashKey === group.key ? 'true' : undefined}
                 className={cn(
                   'scroll-mt-4 border-t border-border/60 transition-shadow',
-                  flashKey === group.key && 'bg-primary/[0.04] ring-2 ring-primary/40',
+                  flashKey === group.key &&
+                    'border-primary bg-primary/[0.06] ring-2 ring-primary/50',
                 )}
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5">
@@ -269,9 +300,7 @@ export function MultiCopyList({
           <ul className="space-y-1">
             {rest.map((group) => (
               <li key={group.key} className="flex flex-wrap gap-x-2 text-12 text-muted-foreground">
-                <span className="text-foreground">
-                  {friendlyAssetName(group.key, group.versions[0]?.item.tool ?? '', group.category).title}
-                </span>
+                <span className="text-foreground">{nameOf(group)}</span>
                 <span>{group.versions.map((row) => displayNameOf(row.item.tool)).join(' · ')}</span>
               </li>
             ))}

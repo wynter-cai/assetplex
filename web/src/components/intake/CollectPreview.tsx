@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { friendlyAssetName } from '@/lib/asset-name';
+import { intakeAssetName } from '@/lib/asset-name';
 import type { ImportItem } from '@/types/api';
 
 /** 与资产构成卡同一套类别口径（spec 01 Scenario 2），不另起名字 */
@@ -74,7 +74,7 @@ export function CollectPreview({ items }: { items: ImportItem[] }): JSX.Element 
                       className="flex flex-wrap items-baseline gap-x-2 text-[11px] text-muted-foreground"
                     >
                       <span className="text-12 text-foreground">
-                        {friendlyAssetName(item.hubTargetPath, item.tool, item.category).title}
+                        {intakeAssetName(item.hubTargetPath, item.tool, item.category).title}
                       </span>
                       <span className="truncate font-mono">{item.hubTargetPath}</span>
                     </li>

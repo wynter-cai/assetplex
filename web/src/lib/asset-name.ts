@@ -63,3 +63,19 @@ export function friendlyAssetName(
 
   return { title: stripExtension(fileName), originalName: null };
 }
+
+/**
+ * 收纳结果列表 / 弹窗用的组名（对齐高保真原型：普通文件保留扩展名）
+ *
+ * - UUID 记忆类：主标题用可读名，原始文件名放在 originalName 供次要行/弹窗区分
+ * - 其余：主标题直接用文件名（如 profile.md / SKILL.md），不再去扩展名
+ */
+export function intakeAssetName(
+  hubTargetPath: string,
+  tool: string,
+  category: string,
+): FriendlyAssetName {
+  const friendly = friendlyAssetName(hubTargetPath, tool, category);
+  if (friendly.originalName !== null) return friendly;
+  return { title: baseFileName(hubTargetPath), originalName: null };
+}
