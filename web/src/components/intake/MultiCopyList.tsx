@@ -86,13 +86,28 @@ export function MultiCopyList({
   const [showConsistent, setShowConsistent] = useState(false);
   const [showRest, setShowRest] = useState(false);
   const [showInbox, setShowInbox] = useState(false);
+  /** 刚被「先处理 N 组重名」定位到的组：短暂高亮，否则用户看不出页面发生了变化 */
+  const [flashKey, setFlashKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (focusKey === null) return;
     setOpenKeys((keys) => (keys.includes(focusKey) ? keys : [...keys, focusKey]));
-    document
-      .getElementById(`intake-group-${focusKey}`)
-      ?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    setFlashKey(focusKey);
+    // 等展开后的布局完成再滚动：否则按折叠高度算位置，展开后底部会被操作条盖住
+    const raf = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById(`intake-group-${focusKey}`)
+          ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    const timer = window.setTimeout(() => {
+      setFlashKey((current) => (current === focusKey ? null : current));
+    }, 1800);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
   }, [focusKey]);
 
   const toggle = (key: string): void => {
@@ -185,7 +200,10 @@ export function MultiCopyList({
               <div
                 key={group.key}
                 id={`intake-group-${group.key}`}
-                className="border-t border-border/60"
+                className={cn(
+                  'scroll-mt-4 border-t border-border/60 transition-shadow',
+                  flashKey === group.key && 'bg-primary/[0.04] ring-2 ring-primary/40',
+                )}
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5">
                   <span className="text-13 font-medium text-foreground">{display.title}</span>

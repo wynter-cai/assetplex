@@ -296,7 +296,8 @@ export default function Intake(): JSX.Element {
         group.versions.forEach((row) => renames.delete(row.key));
       }
 
-      return { ...prev, choices, kept, drafts, renames, selected };
+      // 决定完成后撤掉「已定位到…」提示，否则会一直挂在操作条上
+      return { ...prev, choices, kept, drafts, renames, selected, focusGroup: null };
     });
   };
 
@@ -386,16 +387,13 @@ export default function Intake(): JSX.Element {
       return;
     }
     if (state.phase === 'result') {
-      if (selectedCount > 0) {
-        if (pendingGroups.length > 0) {
-          setDialogOpen(true);
-          return;
-        }
-        enterCollect(0);
+      // 有未决重名就先弹提醒框（不在按钮上塞提醒）；没有才直接进收纳
+      if (pendingGroups.length > 0) {
+        setDialogOpen(true);
         return;
       }
-      if (pendingGroups.length > 0) {
-        setState((prev) => ({ ...prev, focusGroup: pendingGroups[0].key }));
+      if (selectedCount > 0) {
+        enterCollect(0);
         return;
       }
       void runScan();
@@ -433,6 +431,16 @@ export default function Intake(): JSX.Element {
       return `读取完成 · ${totalAssets} 个资产，来自 ${installedCount} 个已安装工具`;
     }
     if (state.phase === 'result') {
+      // 刚点过「先处理 N 组重名」：明确告诉用户已经定位到哪一组，避免「点了没反应」的错觉
+      const focused = conflictGroups.find((group) => group.key === state.focusGroup);
+      if (focused !== undefined) {
+        const name = friendlyAssetName(
+          focused.key,
+          focused.versions[0]?.item.tool ?? '',
+          focused.category,
+        ).title;
+        return `已定位到「${name}」，请在下方决定`;
+      }
       if (selectedCount > 0) {
         return `已选 ${selectedCount} 项待收进 · ${pendingGroups.length} 组重名待决定`;
       }
@@ -570,6 +578,7 @@ export default function Intake(): JSX.Element {
           (group) =>
             friendlyAssetName(group.key, group.versions[0]?.item.tool ?? '', group.category).title,
         )}
+        nothingToCollect={selectedCount === 0}
         onFix={() => {
           setDialogOpen(false);
           setState((prev) => ({
@@ -581,6 +590,10 @@ export default function Intake(): JSX.Element {
         onSkip={() => {
           setDialogOpen(false);
           enterCollect(pendingGroups.length);
+        }}
+        onGoAssets={() => {
+          setDialogOpen(false);
+          navigate('/assets');
         }}
         onCancel={() => setDialogOpen(false)}
       />

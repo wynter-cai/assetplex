@@ -493,7 +493,18 @@ describe('资产收纳 · 前进行动与拦截（Scenario 5 / 6）', () => {
     const primary = await screen.findByRole('button', { name: '先处理 1 组重名' });
     expect(screen.getByText('没有可收进的新资产 · 1 组重名待决定')).toBeDefined();
     fireEvent.click(primary);
+    // 提醒走弹窗，不塞在按钮上
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('还有 1 组重名没决定');
+    expect(dialog.textContent).toContain('本次没有可收进的新资产');
+    fireEvent.click(screen.getByRole('button', { name: '去处理第 1 组' }));
+
     expect(await screen.findByRole('button', { name: '保留 WorkBuddy 版' })).toBeDefined();
+    // 点了必须给出可见反馈，否则用户会以为按钮没反应
+    expect(screen.getByText(/已定位到「.*」，请在下方决定/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: '保留 TRAE 中国版' }));
+    expect(screen.queryByText(/已定位到「.*」，请在下方决定/)).toBeNull();
   });
 
   it('全都已在箱内：主按钮退回重新盘点，不留死路', async () => {
@@ -536,9 +547,7 @@ describe('资产收纳 · 前进行动与拦截（Scenario 5 / 6）', () => {
     fireEvent.click(await screen.findByRole('button', { name: '全部收进资产库 · 1 项' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('还有 1 组重名没决定');
-    expect(dialog.textContent).toContain(
-      '没决定的这几组这次会跳过，资产箱里的同名文件保持不动',
-    );
+    expect(dialog.textContent).toContain('这几组这次会跳过，资产箱里的同名文件保持不动');
 
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
     expect(screen.queryByRole('dialog')).toBeNull();
