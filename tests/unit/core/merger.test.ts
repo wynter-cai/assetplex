@@ -54,11 +54,11 @@ describe('merger', () => {
     });
 
     it('Hub 独有字段保留', () => {
-      const existing = '**姓名**：李四\n**公司**：字节跳动\n';
-      const newContent = '**姓名**：李四\n';
+      const existing = '**姓名**：示例用户\n**公司**：示例公司\n';
+      const newContent = '**姓名**：示例用户\n';
       const result = mergeFile('identity/profile.md', newContent, existing, 'trae-cn');
-      expect(result.content).toContain('**公司**：字节跳动'); // Hub 独有保留
-      expect(result.content).toContain('**姓名**：李四');
+      expect(result.content).toContain('**公司**：示例公司'); // Hub 独有保留
+      expect(result.content).toContain('**姓名**：示例用户');
     });
 
     it('非结构化内容追加到末尾', () => {
